@@ -25,7 +25,7 @@ certbot --nginx -d $H --non-interactive --agree-tos --register-unsafely-without-
 echo "OK https"
 fi
 cat > /etc/cron.d/divac-deploy <<CR
-* * * * * root cd $SRC && git fetch -q origin main && [ "\$(git rev-parse HEAD)" != "\$(git rev-parse origin/main)" ] && git reset -q --hard origin/main && rsync -a --delete --exclude .git --exclude deploy $SRC/ $WEB/
+* * * * * root cd $SRC && git fetch -q origin divac && [ "\$(git rev-parse HEAD)" != "\$(git rev-parse origin/divac)" ] && git reset -q --hard origin/divac && rsync -a --delete --exclude .git --exclude deploy $SRC/ $WEB/
 CR
 echo "OK autodeploy"
 sleep 1
