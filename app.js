@@ -178,18 +178,18 @@ function intro(){
   if(!anim){ loader.classList.add("done"); $$(".count").forEach(function(c){c.textContent=c.dataset.to}); return; }
   document.body.classList.add("is-loading");
   var tl=gsap.timeline();
-  tl.to(".loader__word span",{y:0,duration:.7,stagger:.06,ease:"power4.out"})
-    .to(".loader__bar i",{width:"100%",duration:.7,ease:"power2.inOut"},"-=.3")
-    .to(".loader__word span",{y:"-110%",duration:.5,stagger:.04,ease:"power3.in"})
-    .to(loader,{clipPath:"inset(0 0 100% 0)",duration:.8,ease:"power4.inOut"},"-=.15")
-    .add(function(){ loader.classList.add("done"); document.body.classList.remove("is-loading"); })
+  tl.to(".loader__word span",{y:0,duration:.5,stagger:.04,ease:"power4.out"})
+    .to(".loader__bar i",{width:"100%",duration:.45,ease:"power2.inOut"},"-=.25")
+    .to(".loader__word span",{y:"-110%",duration:.35,stagger:.03,ease:"power3.in"})
+    .to(loader,{yPercent:-100,duration:.65,ease:"power4.inOut"},"-=.1")
+    .add(function(){ loader.classList.add("done"); document.body.classList.remove("is-loading"); setTimeout(function(){ ScrollTrigger.refresh(); },1600); })
     .from(".hero__eyebrow",{y:20,opacity:0,duration:.6},"-=.35")
-    .from(".hero__title .line>span",{yPercent:110,duration:1,stagger:.1,ease:"power4.out"},"-=.5")
+    .from(".hero__title .line>span",{yPercent:110,duration:.9,stagger:.08,ease:"power4.out"},"-=.5")
     .from(".hero__sub",{y:24,opacity:0,duration:.8,ease:"power3.out"},"-=.6")
     .from(".hero__ctas .btn",{y:20,opacity:0,duration:.6,stagger:.08},"-=.55")
     .from(".hero__tags li",{y:14,opacity:0,duration:.5,stagger:.06},"-=.45")
-    .from(".portrait",{clipPath:"inset(100% 0 0 0 round 220px 220px 22px 22px)",duration:1.3,ease:"power4.inOut"},.95)
-    .from(".portrait img",{scale:1.35,duration:1.6,ease:"power3.out"},"<")
+    .from(".portrait",{y:80,opacity:0,duration:1.1,ease:"power3.out"},.75)
+    .from(".portrait img",{scale:1.2,duration:1.4,ease:"power3.out"},"<")
     .from(".badge",{scale:.6,opacity:0,duration:.7,stagger:.12,ease:"back.out(1.7)"},"-=.6")
     .add(function(){ count($(".badge .count")); },"<")
     .from(".ring",{opacity:0,scale:.5,duration:.8,ease:"power3.out"},"<")
@@ -226,14 +226,14 @@ function scrollFx(){
   ScrollTrigger.create({trigger:".steps",start:"top 70%",onEnter:function(){ if(window.innerWidth<=900) steps.forEach(function(s,i){ setTimeout(function(){s.classList.add("on")},300+i*250); }); }});
   // tiles
   $$(".tile").forEach(function(t,i){
-    gsap.from(t,{clipPath:"inset(100% 0 0 0 round 22px)",duration:1.2,delay:(i%3)*.08,ease:"power4.inOut",scrollTrigger:{trigger:t,start:"top 88%"}});
+    gsap.from(t,{y:70,opacity:0,duration:1,delay:(i%3)*.08,ease:"power3.out",scrollTrigger:{trigger:t,start:"top 90%"}});
     gsap.fromTo(t.querySelector(".tile__img"),{yPercent:-6},{yPercent:6,ease:"none",scrollTrigger:{trigger:t,start:"top bottom",end:"bottom top",scrub:true}});
   });
   // quotes + contact
   gsap.from(".quotes__in",{y:50,opacity:0,duration:1,ease:"power3.out",scrollTrigger:{trigger:".quotes",start:"top 75%"}});
   gsap.from(".chip",{y:20,opacity:0,duration:.6,stagger:.06,scrollTrigger:{trigger:".chips",start:"top 88%"}});
   gsap.from(".form",{y:60,opacity:0,duration:1,ease:"power3.out",scrollTrigger:{trigger:".form",start:"top 85%"}});
-  gsap.from(".map",{clipPath:"inset(0 100% 0 0 round 22px)",duration:1.2,ease:"power4.inOut",scrollTrigger:{trigger:".map",start:"top 88%"}});
+  gsap.from(".map",{y:40,opacity:0,duration:1,ease:"power3.out",scrollTrigger:{trigger:".map",start:"top 90%"}});
   // footer word
   gsap.from(".ftr__big",{yPercent:40,opacity:0,duration:1.4,ease:"power4.out",scrollTrigger:{trigger:".ftr",start:"top 85%"}});
 }
@@ -304,7 +304,7 @@ $$(".fld input,.fld textarea").forEach(function(el){ el.addEventListener("input"
 /* ---------- start ---------- */
 $$(".marquee__track,.logos__track").forEach(function(t){ t.innerHTML += t.innerHTML; });
 scrollFx(); intro(); onScroll(window.scrollY); activeNav();
-window.addEventListener("load",function(){ if(anim) ScrollTrigger.refresh(); });
+
 window.addEventListener("resize",rotSize);
-document.fonts && document.fonts.ready.then(function(){ rotSize(); if(anim) ScrollTrigger.refresh(); });
+document.fonts && document.fonts.ready.then(rotSize);
 })();
