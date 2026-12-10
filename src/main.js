@@ -9,6 +9,12 @@ import '@fontsource/cinzel-decorative/900.css'
 import '@fontsource/playfair-display-sc/cyrillic-700.css'
 import '@fontsource/playfair-display-sc/cyrillic-900.css'
 import '@fontsource/playfair-display-sc/700.css'
+import '@fontsource/pt-serif/400.css'
+import '@fontsource/alegreya/700.css'
+import '@fontsource/alegreya/cyrillic-700.css'
+import '@fontsource/pt-serif/700.css'
+import '@fontsource/pt-serif/cyrillic-400.css'
+import '@fontsource/pt-serif/cyrillic-700.css'
 import './style.css'
 import gsap from 'gsap'
 import { t, detectLang, setLang, getLang } from './i18n.js'
@@ -16,7 +22,7 @@ import { CT, cardHTML, cname, ename, enemyArt, avaArt, art, effects, suitIcon } 
 import { sfx, setSound, soundOn } from './sfx.js'
 import { openBattle } from './battle.js'
 
-const AV = '5'
+const AV = '6'
 window.__AV = AV
 const tw = window.Telegram?.WebApp
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
@@ -63,27 +69,24 @@ const rankName = i => CT.ranks?.[i]?.[2] || ''
 // ---------------- top bar ----------------
 const UI = n => art('ui2/' + n)
 export { UI }
+const U3 = n => art('ui3/' + n)
 function renderTop() {
   const s = S.st; if (!s) return
-  const pct = Math.min(100, (s.xp - s.xp0) / Math.max(1, s.xp1 - s.xp0) * 100)
+  const pct = Math.max(2, Math.min(100, (s.xp - s.xp0) / Math.max(1, s.xp1 - s.xp0) * 100))
   $('#hdr').innerHTML = `
-    <button class="h-ava" id="bMe"><img class="h-pic" src="${avaArt(s.ava)}" onerror="this.remove()"><img class="h-frame" src="${UI('avaframe.png')}"></button>
-    <div class="h-who"><div class="h-name"><b>${esc(s.name)}</b><span class="h-rank"><i class="rk rk${s.rank}"></i>${rankName(s.rank)}</span></div>
-      <div class="h-xp"><i style="width:${pct}%"></i></div><div class="h-lv"><span>${t('lvl')} ${s.lvl}</span><span>${fmt(s.xp - s.xp0)} / ${fmt(s.xp1 - s.xp0)} XP</span></div></div>
-    <div class="h-res">
-      <button class="h-pill gold" data-go="shop"><img src="${UI('pill_gold.png')}"><b>${fmt(s.gold)}</b></button>
-      <button class="h-pill gem" data-go="gems"><img src="${UI('pill_gem.png')}"><b>${fmt(s.gems)}</b></button>
-      <button class="h-pill en" id="bEn"><img src="${UI('pill_en.png')}"><b>${s.energy}<small>/${s.emax}</small></b></button>
-      <button class="h-gear" id="bGear"><img src="${UI('gear.png')}"></button>
-    </div>`
-  $('#bMe').onclick = () => openProfile()
-  $('#bGear').onclick = () => openSettings()
+    <button class="h3-ava" id="bMe"><img class="h3-pic" src="${avaArt(s.ava)}" onerror="this.remove()"><img class="h3-frame" src="${U3('avaframe.png')}"><b class="h3-lv">${s.lvl}</b></button>
+    <b class="h3-name">${esc(s.name)}</b>
+    <span class="h3-xp"><i style="width:calc(${pct * 2.28} * var(--v))"></i><img src="${U3('xpbar.webp')}"></span>
+    <button class="h3-pill gold" data-go="shop"><img src="${U3('pill_gold.webp')}"><b>${fmt(s.gold)}</b></button>
+    <button class="h3-pill gem" data-go="gems"><img src="${U3('pill_gem.webp')}"><b>${fmt(s.gems)}</b></button>
+    <button class="h3-pill en" id="bEn"><img src="${U3('pill_en.webp')}"><b>${s.energy}</b></button>`
+  $('#bMe').onclick = () => { sfx.tap(); go('top') }
   $$('#hdr [data-go]').forEach(b => b.onclick = () => { sfx.tap(); S.stab = 'shop'; go('shop'); if (b.dataset.go === 'gems') setTimeout(() => $('#gemsBlock')?.scrollIntoView({ behavior: 'smooth' }), 80) })
   $('#bEn').onclick = () => toast(s.energy >= s.emax ? `${t('energy')}: ${s.energy}/${s.emax}` : `${t('energy')}: ${s.energy}/${s.emax} · ${t('next_energy')} ${Math.floor(s.enext / 60)}:${String(s.enext % 60).padStart(2, '0')}`)
   $$('#tabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab))
   const badge = (k, v) => { const e = $(`#tabs [data-t="${k}"] .dot`); if (e) e.style.display = v ? 'block' : 'none' }
   const p = s.pass, claimable = Array.from({ length: p.lv }, (_, i) => i + 1).some(l => !p.f.includes(l) || (p.prem && !p.p.includes(l)))
-  badge('shop', claimable || !s.shop.bought.includes('free')); badge('cards', (s.new || []).length)
+  badge('shop', claimable || !s.shop.bought.includes('free')); badge('cards', (s.new || []).length); badge('top', s.mail || s.daily.can)
   document.body.classList.toggle('lang-ru', getLang() === 'ru')
 }
 const esc = s => (s ?? '').toString().replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
@@ -91,7 +94,7 @@ export { esc }
 
 // ---------------- navigation ----------------
 export function go(tab) {
-  S.tab = tab; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab))
+  S.tab = tab; $('#app').className = 'pg-' + tab; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab))
   const m = $('#main'); m.scrollTop = 0
   ;({ home, cards, shop, top })[tab]()
   gsap.fromTo('#main > *', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .25, stagger: .03, clearProps: 'all' })
@@ -100,37 +103,18 @@ export function go(tab) {
 // ---------------- HOME ----------------
 const ru = () => getLang() === 'ru'
 const RUBTN = n => UI(n + (ru() ? '_ru' : '') + '.png')
-function modeTile(k, title, sub, extra = '') {
-  return `<button class="tile" data-m="${k}"><img class="t-bg" src="${UI('tile_' + k + '.png')}">
-    <span class="t-tx"><b>${title}</b><small>${sub}</small></span>${extra}<span class="t-en">${IC.energy}${CT.modes[k === 'quick' ? 'quick' : k].energy}</span></button>`
-}
-const untilMidnight = () => { const n = new Date(), s = 86400 - (n.getUTCHours() * 3600 + n.getUTCMinutes() * 60 + n.getUTCSeconds()); return [s / 3600 | 0, (s % 3600) / 60 | 0, s % 60].map(x => String(x).padStart(2, '0')).join(':') }
 function home() {
-  const s = S.st, b = s.boss, mz = s.maze
-  $('#main').innerHTML = `
-    <section class="hero">
-      <img class="hero-art" src="${UI('hero.png')}">
-      <div class="h-side">
-        <button class="hs" id="bMail"><img src="${UI('b_mail.png')}">${s.mail ? `<em>${s.mail}</em>` : ''}</button>
-        <button class="hs" id="bGift"><img src="${UI('b_gift.png')}">${s.daily.can ? '<i class="rdot"></i>' : ''}</button>
-      </div>
-      <button class="ev" id="bEvent"><img src="${UI('eventchip.png')}"><span class="ev-tx"><small>${t('event')}</small><b>${t('maze')}</b></span><span class="ev-t"><i class="ico clock"></i><b id="evT">${untilMidnight()}</b></span></button>
-    </section>
-    <button class="playbtn" id="bPlay"><img src="${RUBTN('btn_play')}">${ru() ? '' : `<span>${t('play')}</span>`}</button>
-    <p class="tap-hint"><i>◆</i>${s.active ? t('resume_hint') : t('play_hint')}<i>◆</i></p>
-    <section class="tiles">
-      ${modeTile('duel', t('duel'), t('duel_d'), `<span class="t-badge"><i class="rk rk${s.rank}"></i>${s.rating}</span>`)}
-      ${modeTile('team', t('team'), t('team_d'))}
-      ${modeTile('boss', t('boss'), b.dead ? t('boss_dead') : t('boss_tries', { n: b.tries }), `<span class="t-x2">×2</span><span class="t-bar"><i style="width:${Math.max(0, b.hp / b.mx * 100)}%"></i></span>`)}
-      ${modeTile('quick', t('quick'), t('quick_d'))}
-    </section>
-    <button class="daily" id="bDaily"><img class="d-bg" src="${UI('dailystrip.png')}"><span class="d-tx"><b>${t('daily')}</b><small>${s.daily.can ? t('daily_d') : t('daily_done')}</small></span>
-      <span class="d-btn${s.daily.can ? '' : ' off'}"><img src="${RUBTN('btn_take')}">${ru() ? '' : `<b>${t('take')}</b>`}${s.daily.can ? '<i class="rdot"></i>' : ''}</span></button>`
-  if (!ru()) $('#bPlay').classList.add('en')
-  $('#bPlay').onclick = () => s.active ? resume(s.active) : openSearch()
-  $('#bDaily').onclick = openDaily; $('#bGift').onclick = openDaily; $('#bMail').onclick = openMail; $('#bEvent').onclick = () => openMaze()
-  clearInterval(S.evT); S.evT = setInterval(() => { const e = $('#evT'); if (e) e.textContent = untilMidnight(); else clearInterval(S.evT) }, 1000)
-  $$('.tile').forEach(m => m.onclick = () => {
+  const s = S.st, b = s.boss
+  const tile = (k, title, sub) => `<button class="t3 t3-${k}" data-m="${k}"><b>${title}</b><small>${sub}</small></button>`
+  $('#main').innerHTML = `<section class="home3">
+    <img class="h3-bg" src="${U3(ru() ? 'home_bg.webp' : 'home_bg_en.webp')}">
+    <button class="p3" id="bPlay">${ru() ? '' : `<span>${t('play')}</span>`}</button>
+    <p class="hint3">✦&ensp;${s.active ? t('resume_hint') : t('play_hint')}&ensp;✦</p>
+    ${tile('duel', t('duel'), t('duel_d'))}${tile('team', t('team'), t('team_d'))}
+    ${tile('boss', t('boss'), b.dead ? t('boss_dead_s') : t('boss_left', { n: Math.max(0, 3 - b.tries) }))}${tile('quick', t('quick'), t('quick_d'))}
+  </section>`
+  $('#bPlay').onclick = () => { sfx.tap(); s.active ? resume(s.active) : openSearch() }
+  $$('.t3').forEach(m => m.onclick = () => {
     sfx.tap(); const k = m.dataset.m
     if (k === 'duel') return openSearch()
     if (k === 'team') return openRoom()
@@ -426,11 +410,12 @@ async function top() {
   const s = S.st, wr = s.wins + s.losses ? Math.round(s.wins / (s.wins + s.losses) * 100) : 0
   $('#main').innerHTML = `<div class="ptitle"><b>${t('profile')}</b><i></i></div>
     <div class="prof2"><span class="h-ava big"><img class="h-pic" src="${avaArt(s.ava)}" onerror="this.remove()"><img class="h-frame" src="${UI('avaframe.png')}"></span>
-      <div class="grow"><b>${esc(s.name)}</b><small><i class="rk rk${s.rank}"></i>${rankName(s.rank)} · ${s.rating}</small><button class="btn sm" id="bSet2"><i class="ico gear"></i>${t('settings')}</button></div></div>
+      <div class="grow"><b>${esc(s.name)}</b><small><i class="rk rk${s.rank}"></i>${rankName(s.rank)} · ${s.rating}</small></div></div>
+    <div class="pact"><button id="pMail">${t('mail')}${s.mail ? `<em>${s.mail}</em>` : ''}</button><button id="pDaily">${t('daily')}${s.daily.can ? '<i class="rdot"></i>' : ''}</button><button id="pMaze">${t('maze')}</button><button id="bSet2">${t('settings')}</button></div>
     <div class="stats"><div><b>${s.lvl}</b><small>${t('level')}</small></div><div><b>${s.wins}</b><small>${t('victory')}</small></div><div><b>${wr}%</b><small>WR</small></div><div><b>${Object.keys(s.cards).length}/45</b><small>${t('cards')}</small></div></div>
     <div class="ptitle sm"><b>${t('top')}</b><i></i></div><div class="seg big"><button data-sc="all" class="${topScope === 'all' ? 'on' : ''}">${t('world')}</button><button data-sc="friends" class="${topScope === 'friends' ? 'on' : ''}">${t('friends')}</button></div><div id="tl" class="tl"><div class="spin"></div></div>`
   $$('[data-sc]').forEach(b => b.onclick = () => { topScope = b.dataset.sc; top() })
-  $('#bSet2').onclick = openSettings
+  $('#bSet2').onclick = openSettings; $('#pMail').onclick = openMail; $('#pDaily').onclick = openDaily; $('#pMaze').onclick = () => openMaze()
   const r = await api('top', { scope: topScope }).catch(() => ({ rows: [], pos: 0 }))
   if (S.tab !== 'top') return
   $('#tl').innerHTML = `<div class="mypos"><span>${t('you')}</span><b>${r.pos} ${t('place')}</b><span><i class="rk rk${S.st.rank}"></i>${S.st.rating}</span></div>` +
@@ -517,8 +502,8 @@ async function openMaze() {
 
 // ---------------- boot ----------------
 function renderStatic() {
-  const tab = (k, ico, lbl) => `<button data-t="${k}"><img src="${UI('nav_' + ico + '.png')}"><span>${t(lbl)}</span><i class="dot"></i></button>`
-  $('#tabs').innerHTML = tab('home', 'home', 'home') + tab('cards', 'coll', 'collection') + `<button class="t-play" id="tPlay"><img src="${UI('navplay.png')}"></button>` + tab('shop', 'shop', 'shop') + tab('top', 'prof', 'profile')
+  const tab = (k, lbl) => `<button class="n3 n3-${k}" data-t="${k}"><span>${t(lbl)}</span><i class="dot"></i></button>`
+  $('#tabs').innerHTML = `<img class="n3-bg" src="${U3('navbar.webp')}">` + tab('home', 'home') + tab('cards', 'collection') + `<button class="n3-play" id="tPlay"></button>` + tab('shop', 'shop') + tab('top', 'profile')
   $$('#tabs [data-t]').forEach(b => b.onclick = () => { sfx.tap(); haptic(); if (b.dataset.t === 'cards') S.ctab = 'col'; go(b.dataset.t) })
   $('#tPlay').onclick = () => { sfx.tap(); S.st?.active ? resume(S.st.active) : startBattle('quick') }
   document.title = 'Dreadroll'
