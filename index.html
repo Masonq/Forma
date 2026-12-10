@@ -5,6 +5,16 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#0b090d">
 <title>Dreadroll</title>
+<script>
+window.__E=[];addEventListener('error',function(e){__E.push((e.message||'load error')+(e.filename?' @'+e.filename.split('/').pop()+':'+e.lineno:'')+(e.target&&e.target.src?' '+e.target.src:''))},true);
+addEventListener('unhandledrejection',function(e){__E.push('promise: '+(e.reason&&(e.reason.message||e.reason)))});
+window.__diag=function(why){var b=document.getElementById('boot');if(!b||b.classList.contains('gone'))return;var w=window.Telegram&&Telegram.WebApp,l=[];
+l.push('Причина: '+(why||'долгая загрузка'));l.push('Telegram: '+(w?'да, '+(w.platform||'?')+' v'+(w.version||'?'):'нет'));l.push('initData: '+(w&&w.initData?w.initData.length+' симв.':'нет'));
+l.push('Экран: '+innerWidth+'×'+innerHeight);for(var i=0;i<__E.length&&i<5;i++)l.push('Ошибка: '+__E[i]);
+b.innerHTML='<div class="bt-diag"><p>Не удалось загрузить игру</p><pre></pre><button onclick="location.reload()">Перезапустить</button></div>';b.querySelector('pre').textContent=l.join('\n');
+fetch('/api/content',{cache:'no-store'}).then(function(r){b.querySelector('pre').textContent+='\nСервер: '+r.status}).catch(function(e){b.querySelector('pre').textContent+='\nСервер: недоступен ('+e.message+')'})};
+setTimeout(function(){__diag()},15000);
+</script>
 <script src="https://telegram.org/js/telegram-web-app.js"></script>
 <link rel="icon" href="/art/ui/icon.png">
 </head>

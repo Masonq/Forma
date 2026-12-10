@@ -8,7 +8,7 @@ import content as C
 import engine as E
 
 BOT_TOKEN = os.environ.get('BOT_TOKEN', '')
-VERSION = '1.3.1'
+VERSION = '1.3.2'
 DB = os.environ.get('KS_DB', os.path.join(os.path.dirname(__file__), 'ks.db'))
 GAME_URL = os.environ.get('GAME_URL', 'https://kosti.89-208-113-147.sslip.io/')
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -154,13 +154,14 @@ def uinfo(c, uid):
 def pub(c, uid, s):
     p = s['pass']; ab = active_battle(c, uid)
     mail = c.execute('select count(*) from mail where uid=? and claimed=0', (uid,)).fetchone()[0]
+    vip = min(10, c.execute('select count(*) from payments where uid=?', (uid,)).fetchone()[0])
     return {'uid': uid, 'name': uinfo(c, uid)['name'], 'gold': s['gold'], 'gems': s['gems'], 'energy': s['energy'], 'emax': C.ENERGY_MAX,
             'enext': (C.ENERGY_SEC - (int(time.time()) - s['et'])) if s['energy'] < C.ENERGY_MAX else 0,
             'xp': s['xp'], 'lvl': s['lvl'], 'xp0': lvl_xp(s['lvl']), 'xp1': lvl_xp(s['lvl'] + 1), 'cards': s['cards'], 'deck': s['deck'],
             'rating': s['rating'], 'rank': C.rank(s['rating']), 'wins': s['wins'], 'losses': s['losses'], 'streak': s.get('streak', 0), 'ava': s['ava'], 'tut': s['tut'], 'ul': s['ul'],
             'pass': {'xp': p['xp'], 'prem': p['prem'], 'f': p['f'], 'p': p['p'], 'lv': min(C.PASS_LV, p['xp'] // C.PASS_XP), 's': p['s']},
             'daily': {'can': s['daily']['day'] != today(), 'n': s['daily']['n']}, 'shop': shop(s), 'boss': boss_info(s), 'maze': s['maze'],
-            'mail': mail, 'active': ab, 'bot': BOT['username'], 'v': VERSION, 'tier': tier_of(s)}
+            'mail': mail, 'active': ab, 'bot': BOT['username'], 'v': VERSION, 'tier': tier_of(s), 'vip': vip}
 
 
 def active_battle(c, uid):

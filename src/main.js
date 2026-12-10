@@ -22,7 +22,7 @@ import { CT, cardHTML, cname, ename, enemyArt, avaArt, art, effects, suitIcon } 
 import { sfx, setSound, soundOn } from './sfx.js'
 import { openBattle } from './battle.js'
 
-const AV = '7'
+const AV = '8'
 window.__AV = AV
 const tw = window.Telegram?.WebApp
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
@@ -103,24 +103,86 @@ export function go(tab) {
 // ---------------- HOME ----------------
 const ru = () => getLang() === 'ru'
 const RUBTN = n => UI(n + (ru() ? '_ru' : '') + '.png')
+const R = n => '/art/r/' + n + '?v=' + AV
+const px = (x, y, w, h, y0) => `left:calc(${x} * var(--u));top:calc(${y - y0} * var(--u));width:calc(${w} * var(--u));height:calc(${h} * var(--u))`
+export function untilMidnight() {
+  const d = new Date(), m = new Date(d); m.setHours(24, 0, 0, 0)
+  const x = Math.max(0, Math.floor((m - d) / 1000)), p = n => String(n).padStart(2, '0')
+  return `${p(Math.floor(x / 3600))}:${p(Math.floor(x / 60) % 60)}:${p(x % 60)}`
+}
+const sp = n => String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
 function home() {
   const s = S.st, b = s.boss
-  const tile = (k, title, sub) => `<button class="t3 t3-${k}" data-m="${k}"><b>${title}</b><small>${sub}</small></button>`
-  $('#main').innerHTML = `<section class="home3">
-    <img class="h3-bg" src="${U3(ru() ? 'home_bg.webp' : 'home_bg_en.webp')}">
-    <button class="p3" id="bPlay">${ru() ? '' : `<span>${t('play')}</span>`}</button>
-    <p class="hint3">✦&ensp;${s.active ? t('resume_hint') : t('play_hint')}&ensp;✦</p>
-    ${tile('duel', t('duel'), t('duel_d'))}${tile('team', t('team'), t('team_d'))}
-    ${tile('boss', t('boss'), b.dead ? t('boss_dead_s') : t('boss_left', { n: Math.max(0, 3 - b.tries) }))}${tile('quick', t('quick'), t('quick_d'))}
+  const pct = Math.max(0, Math.min(1, (s.xp - s.xp0) / Math.max(1, s.xp1 - s.xp0)))
+  const el = (y0, x, y, w, h, cls, inner, tag) => { const [tn, ...at] = (tag || 'button').split(' '); return `<${tn} ${at.join(' ')} class="${cls}" style="${px(x, y, w, h, y0)}">${inner || ''}</${tn}>` }
+  const T = (...a) => el(0, ...a), B = (...a) => el(1080, ...a)
+  const A = (x, y, w, h, cls, inner) => `<button class="${cls}" style="left:calc(${x} * var(--u));top:calc(var(--at) + ${(y - 200) / 1060} * var(--ah));width:calc(${w} * var(--u));height:calc(${h} * var(--u))">${inner}</button>`
+  const freeGift = !s.shop.bought.includes('free')
+  $('#main').innerHTML = `<section class="r1">
+    <div class="r1-mid"><img class="r1-art" src="${R('home_art.webp')}" alt="">
+      ${A(1016, 574, 130, 142, 'r1-ab r1-mail', `<img src="${R('home_mail.webp')}" alt="">${s.mail ? `<em>${s.mail > 9 ? '9+' : s.mail}</em>` : ''}`)}
+      ${A(1016, 728, 130, 122, 'r1-ab r1-gift', `<img src="${R('home_gift.webp')}" alt="">${freeGift ? '<i class="r1-gdot"></i>' : ''}`)}
+    </div>
+    <div class="r1-top"><img class="r1-bg" src="${R('home_top.webp')}" alt="">
+      ${T(33, 38, 124, 124, 'r1-ava', `<img src="${avaArt(s.ava)}" onerror="this.parentNode.remove()" alt="">`, 'span')}
+      ${T(205, 50, 258, 52, 'r1-name', esc(s.name), 'b')}
+      ${T(470, 55, 90, 42, 'r1-vip', `VIP ${s.vip || 0}`, 'b')}
+      ${T(211, 118, Math.max(6, 345 * pct), 16, 'r1-xpf', '', 'i')}
+      ${T(206, 146, 180, 38, 'r1-lv', `Ур. ${s.lvl}`, 'b')}
+      ${T(300, 146, 258, 38, 'r1-xpt', `${sp(s.xp - s.xp0)} / ${sp(s.xp1 - s.xp0)} XP`, 'b')}
+      ${T(700, 46, 104, 68, 'r1-num', fmt(s.gold), 'b')}
+      ${T(960, 46, 104, 68, 'r1-num', fmt(s.gems), 'b')}
+      ${T(700, 137, 104, 55, 'r1-num', `${s.energy}/${s.emax}`, 'b')}
+      ${T(0, 0, 192, 200, 'r1-hit', '', 'button id="hMe"')}
+      ${T(618, 40, 250, 80, 'r1-hit', '', 'button data-sh="gold"')}
+      ${T(880, 40, 252, 80, 'r1-hit', '', 'button data-sh="gems"')}
+      ${T(618, 132, 186, 64, 'r1-hit', '', 'button id="hEn"')}
+      ${T(804, 132, 62, 64, 'r1-hit', '', 'button data-sh="gold"')}
+      ${T(1030, 128, 100, 80, 'r1-hit', '', 'button id="hSet"')}
+    </div>
+    <div class="r1-bot"><img class="r1-bg" src="${R('home_bot.webp')}" alt="">
+      ${B(650, 1175, 482, 137, 'r1-hit', '', 'button id="hEv"')}
+      ${B(968, 1270, 150, 38, 'r1-tm', untilMidnight(), 'b id="hTm"')}
+      ${B(120, 1360, 915, 200, 'r1-hit', '', 'button id="hPlay"')}
+      ${B(37, 1650, 523, 194, 'r1-hit', '', 'button data-m="duel"')}
+      ${B(420, 1664, 120, 36, 'r1-rt', s.rating, 'b')}
+      ${B(586, 1650, 529, 194, 'r1-hit', '', 'button data-m="team"')}
+      ${B(37, 1865, 523, 189, 'r1-hit', '', 'button data-m="boss"')}
+      ${B(586, 1865, 529, 189, 'r1-hit', '', 'button data-m="quick"')}
+      ${B(31, 2096, 1095, 130, 'r1-hit', '', 'button id="hDaily"')}
+      ${s.daily.can ? B(1048, 2122, 34, 34, 'r1-dot', '', 'i') : B(843, 2132, 236, 73, 'r1-off', '', 'i')}
+      ${B(30, 2250, 200, 204, 'r1-hit', '', 'button data-nav="home"')}
+      ${B(240, 2250, 220, 204, 'r1-hit', '', 'button data-nav="cards"')}
+      ${B(486, 2236, 180, 218, 'r1-hit', '', 'button id="hNavPlay"')}
+      ${B(710, 2250, 200, 204, 'r1-hit', '', 'button data-nav="shop"')}
+      ${B(928, 2250, 200, 204, 'r1-hit', '', 'button data-nav="top"')}
+      ${navDot() ? B(835, 2310, 30, 30, 'r1-dot', '', 'i') : ''}
+    </div>
   </section>`
-  $('#bPlay').onclick = () => { sfx.tap(); s.active ? resume(s.active) : openSearch() }
-  $$('.t3').forEach(m => m.onclick = () => {
-    sfx.tap(); const k = m.dataset.m
+  const on = (sel, f) => $$(sel).forEach(e => e.onclick = ev => { sfx.tap(); haptic(); f(e, ev) })
+  on('#hMe', () => go('top'))
+  on('[data-sh]', e => { S.stab = 'shop'; go('shop'); if (e.dataset.sh === 'gems') setTimeout(() => $('#gemsBlock')?.scrollIntoView({ behavior: 'smooth' }), 80) })
+  on('#hEn', () => toast(s.energy >= s.emax ? `${t('energy')}: ${s.energy}/${s.emax}` : `${t('energy')}: ${s.energy}/${s.emax} · ${t('next_energy')} ${Math.floor(s.enext / 60)}:${String(s.enext % 60).padStart(2, '0')}`))
+  on('#hSet', () => openSettings())
+  on('.r1-mail', () => openMail())
+  on('.r1-gift', () => { S.stab = 'shop'; go('shop') })
+  on('#hEv', () => openMaze())
+  on('#hPlay', () => s.active ? resume(s.active) : openSearch())
+  on('#hNavPlay', () => s.active ? resume(s.active) : startBattle('quick'))
+  on('#hDaily', () => openDaily())
+  on('[data-nav]', e => { if (e.dataset.nav === 'cards') S.ctab = 'col'; if (e.dataset.nav !== 'home') go(e.dataset.nav) })
+  on('[data-m]', e => {
+    const k = e.dataset.m
     if (k === 'duel') return openSearch()
     if (k === 'team') return openRoom()
     if (k === 'boss') return b.dead ? toast(t('boss_dead')) : startBattle('boss')
     if (k === 'quick') return startBattle('quick')
   })
+  clearInterval(S.hT); S.hT = setInterval(() => { const e = $('#hTm'); if (e) e.textContent = untilMidnight(); else clearInterval(S.hT) }, 1000)
+}
+function navDot() {
+  const s = S.st, p = s.pass
+  return Array.from({ length: p.lv }, (_, i) => i + 1).some(l => !p.f.includes(l) || (p.prem && !p.p.includes(l))) || !s.shop.bought.includes('free')
 }
 
 export async function startBattle(mode) {
@@ -526,4 +588,4 @@ async function boot() {
   setInterval(() => { if (!document.hidden && !document.querySelector('.battle')) api('state').then(x => { S.st = x; renderTop() }).catch(() => {}) }, 60000)
   window.__ks = { S, go, api, startBattle, showCards, openRoom }
 }
-boot().catch(e => { console.error(e); $('#boot').innerHTML = `<p>${t('err')}</p><button onclick="location.reload()">↻</button>` })
+boot().catch(e => { console.error(e); window.__E?.unshift((e?.code ? e.code + ': ' : '') + (e?.message || e)); window.__diag ? window.__diag(e?.code === 'bad initData' || e?.code === 'expired' ? 'вход через Telegram не прошёл проверку' : 'ошибка запуска') : ($('#boot').innerHTML = `<p>${t('err')}</p><button onclick="location.reload()">↻</button>`) })
