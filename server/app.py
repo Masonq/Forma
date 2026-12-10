@@ -8,7 +8,7 @@ import content as C
 import engine as E
 
 BOT_TOKEN = os.environ.get('BOT_TOKEN', '')
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 DB = os.environ.get('KS_DB', os.path.join(os.path.dirname(__file__), 'ks.db'))
 GAME_URL = os.environ.get('GAME_URL', 'https://kosti.89-208-113-147.sslip.io/')
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -128,7 +128,7 @@ def load(c, uid):
     for k, v in new_state().items(): s.setdefault(k, v)
     if fresh:
         c.execute('insert into mail(uid,ts,title,text,att) values(?,?,?,?,?)', (uid, int(time.time()), 'Добро пожаловать!|Welcome!',
-                  'Подарок для начала пути: малый набор и золото.|A gift to start your journey: a small pack and gold.', json.dumps({'gold': 300, 'pack': 'small'})))
+                  'Подарок для начала пути: Small Pack и золото.|A gift to start your journey: a small pack and gold.', json.dumps({'gold': 300, 'pack': 'small'})))
         save(c, uid, s)
     return regen(s)
 
@@ -157,7 +157,7 @@ def pub(c, uid, s):
     return {'uid': uid, 'name': uinfo(c, uid)['name'], 'gold': s['gold'], 'gems': s['gems'], 'energy': s['energy'], 'emax': C.ENERGY_MAX,
             'enext': (C.ENERGY_SEC - (int(time.time()) - s['et'])) if s['energy'] < C.ENERGY_MAX else 0,
             'xp': s['xp'], 'lvl': s['lvl'], 'xp0': lvl_xp(s['lvl']), 'xp1': lvl_xp(s['lvl'] + 1), 'cards': s['cards'], 'deck': s['deck'],
-            'rating': s['rating'], 'rank': C.rank(s['rating']), 'wins': s['wins'], 'losses': s['losses'], 'ava': s['ava'], 'tut': s['tut'], 'ul': s['ul'],
+            'rating': s['rating'], 'rank': C.rank(s['rating']), 'wins': s['wins'], 'losses': s['losses'], 'streak': s.get('streak', 0), 'ava': s['ava'], 'tut': s['tut'], 'ul': s['ul'],
             'pass': {'xp': p['xp'], 'prem': p['prem'], 'f': p['f'], 'p': p['p'], 'lv': min(C.PASS_LV, p['xp'] // C.PASS_XP), 's': p['s']},
             'daily': {'can': s['daily']['day'] != today(), 'n': s['daily']['n']}, 'shop': shop(s), 'boss': boss_info(s), 'maze': s['maze'],
             'mail': mail, 'active': ab, 'bot': BOT['username'], 'v': VERSION, 'tier': tier_of(s)}
@@ -265,7 +265,7 @@ def apply_ref(c, uid, ref):
     for a, z in ((uid, ref), (ref, uid)): c.execute('insert or ignore into friends values(?,?,?)', (a, z, int(time.time())))
     for x in (uid, ref):
         c.execute('insert into mail(uid,ts,title,text,att) values(?,?,?,?,?)', (x, int(time.time()), 'Подарок за друга|Friend bonus',
-                  'Вы теперь друзья — держите набор.|You are friends now — here is a pack.', json.dumps({'gems': 30, 'pack': 'small'})))
+                  'Вы теперь друзья — держите Small Pack.|You are friends now — here is a pack.', json.dumps({'gems': 30, 'pack': 'small'})))
 
 
 class DeckIn(In):
@@ -902,7 +902,7 @@ def admin_stats(ks_adm: str = Cookie(None)):
             'live': sum(1 for b in BATTLES.values() if not b['over']), 'queue': len(QUEUE), 'rooms': len(ROOMS), 'modes': modes,
             'packs': one('select count(*) from opens where ts>?', now - 86400),
             'chart': [{'d': d[5:], 'new': reg.get(d, 0), 'dau': act.get(d, (0, 0))[0], 'battles': act.get(d, (0, 0))[1] or 0, 'stars': rev.get(d, 0)} for d in days],
-            'ranks': [{'r': C.RANKS[i][1], 'n': one('select count(*) from users where state is not null and rating>=? and rating<?', C.RANKS[i][0],
+            'ranks': [{'r': C.RANKS[i][2], 'n': one('select count(*) from users where state is not null and rating>=? and rating<?', C.RANKS[i][0],
                                                      C.RANKS[i + 1][0] if i + 1 < len(C.RANKS) else 10 ** 9)} for i in range(len(C.RANKS))]}
 
 
@@ -1121,18 +1121,18 @@ BOT_DESC = {
            'No download. Tap Play to start.'),
     'ru': ('Dreadroll — мрачный фэнтези-баттлер на кубиках и картах прямо в Telegram.\n\n'
            'Бросай три кости, отправляй каждую в Атаку, Защиту или Ресурс и разыгрывай карты, чтобы сокрушить врага.\n\n'
-           '45 карт четырёх мастей: Кости, Кровь, Руны и Тени\nЖивые дуэли и бои 2 на 2 с другом\nЕжедневный босс и Тёмный лабиринт\nБоевой пропуск, наборы и рейтинг\n\n'
+           '45 карт четырёх мастей: Bones, Blood, Runes и Shadows\nЖивые дуэли (Duel) и бои 2 vs 2 с другом\nDaily Boss и Dark Labyrinth\nBattle Pass, наборы карт и рейтинг\n\n'
            'Без скачивания. Жми «Играть».')}
 BOT_SHORT = {'en': 'Dark fantasy dice & card battler. Duels, 2v2 with friends, bosses. No download.',
-             'ru': 'Мрачный баттлер на кубиках и картах. Дуэли, 2 на 2 с другом, боссы. Без скачивания.'}
+             'ru': 'Мрачный баттлер на кубиках и картах. Duel, 2 vs 2 с другом, Daily Boss. Без скачивания.'}
 
 
 def start_text(name, lg, room=''):
     if lg == 'ru':
         t = (f'<b>{name}, судьба брошена.</b>\n\n'
              'Бросай три кости и решай, что каждая сделает: ударит, защитит или даст ману для карт.\n\n'
-             '<b>Что внутри</b>\n— дуэли с живыми игроками\n— бои 2 на 2 вместе с другом\n— ежедневный босс и Тёмный лабиринт\n— 45 карт и боевой пропуск')
-        return t + (f'\n\n<b>Друг зовёт тебя в бой 2 на 2.</b> Комната {room}.' if room else '')
+             '<b>Что внутри</b>\n— Duel с живыми игроками\n— бои 2 vs 2 вместе с другом\n— Daily Boss и Dark Labyrinth\n— 45 карт и Battle Pass')
+        return t + (f'\n\n<b>Друг зовёт тебя в бой 2 vs 2.</b> Комната {room}.' if room else '')
     t = (f'<b>{name}, fate has been cast.</b>\n\n'
          'Roll three dice and decide what each one does: strike, defend or give mana for your cards.\n\n'
          '<b>Inside</b>\n— live duels with real players\n— 2v2 battles together with a friend\n— daily boss and the Dark Labyrinth\n— 45 cards and a battle pass')

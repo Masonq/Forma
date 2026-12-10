@@ -52,9 +52,9 @@ const kpi=(t,v)=>`<div class="k"><i>${t}</i><b>${v}</b></div>`
 async function dash(){
   const s=await api('stats'), mx=k=>Math.max(1,...s.chart.map(x=>x[k]))
   const ch=(k,t)=>`<div class="box"><h3>${t}</h3><div class="chart">${s.chart.map(x=>`<div><small>${x[k]?f(x[k]):''}</small><s style="height:${x[k]/mx(k)*100}%"></s><small>${x.d}</small></div>`).join('')}</div></div>`
-  const MN={quick:'Быстрый',duel:'Дуэль',team:'2 на 2',boss:'Босс',maze:'Лабиринт'}
+  const MN={quick:'Quick Battle',duel:'Duel',team:'2 vs 2',boss:'Daily Boss',maze:'Dark Labyrinth'}
   A.innerHTML=`<div class="grid">${kpi('Игроков',f(s.users))+kpi('Новых сегодня',s.new_today)+kpi('Активных сегодня',s.dau)+kpi('За 7 дней',s.wau)+kpi('Боёв сегодня',f(s.battles_today))
-   +kpi('Идут сейчас',s.live)+kpi('В очереди дуэли',s.queue)+kpi('Комнат 2 на 2',s.rooms)+kpi('Наборов за сутки',s.packs)
+   +kpi('Идут сейчас',s.live)+kpi('В очереди дуэли',s.queue)+kpi('Комнат 2 vs 2',s.rooms)+kpi('Наборов за сутки',s.packs)
    +kpi('Звёзд всего ⭐',f(s.stars_total))+kpi('Звёзд сегодня',s.stars_today)+kpi('Платящих',s.payers)+kpi('Пишут боту',f(s.bot_users))+kpi('Гостей (браузер)',s.guests)}</div>
    ${ch('dau','Активные игроки по дням')}${ch('new','Новые игроки')}${ch('battles','Бои')}${ch('stars','Выручка, звёзды')}
    <div class="box"><h3>Бои за сутки по режимам</h3>${Object.entries(s.modes).map(([k,n])=>`<span class="pill">${MN[k]||k}: ${n}</span> `).join('')||'<span class=mut>Пока пусто</span>'}</div>
@@ -72,8 +72,8 @@ async function users(){
   A.querySelectorAll('tr.cl').forEach(tr=>tr.onclick=()=>user(+tr.dataset.id))
 }
 let CT=null
-const cn=c=>CT&&CT.cards[c]?CT.cards[c].ru:c
-const PK={small:'Малый',big:'Большой',epic:'Эпический',legend:'Легендарный'}
+const cn=c=>CT&&CT.cards[c]?CT.cards[c].en:c
+const PK={small:'Small',big:'Big',epic:'Epic',legend:'Legendary'}
 async function content(){if(!CT)CT=await (await fetch('/api/content')).json();return CT}
 async function user(id){
   await content()
@@ -83,8 +83,8 @@ async function user(id){
   <div class="grid">${kpi('Уровень',s.lvl)+kpi('Рейтинг',s.rating)+kpi('Победы / поражения',s.wins+' / '+s.losses)+kpi('Золото',f(s.gold))+kpi('Кристаллы',s.gems)+kpi('Энергия',s.energy)+kpi('Карт',Object.keys(s.cards).length+' / 45')+kpi('Премиум-пропуск',s.prem?'да':'нет')+kpi('Друзей',r.friends)+kpi('Оплачено ⭐',u.stars||0)}</div>
   <div class="box"><h3>Колода</h3>${s.deck.map(c=>`<span class="pill">${esc(cn(c))} · ур.${s.cards[c]?.lv||1}</span> `).join('')}</div>
   <div class="box"><h3>Выдать (минус — забрать)</h3><div class="row"><input id="gg1" type="number" placeholder="Золото"><input id="gg2" type="number" placeholder="Кристаллы"><input id="gg3" type="number" placeholder="Энергия"></div>
-   <div class="row" style="margin-top:8px"><select id="gp"><option value="">— набор —</option>${Object.keys(PK).map(k=>`<option value="${k}">${PK[k]} набор</option>`).join('')}</select>
-   <select id="gc"><option value="">— карта —</option>${Object.keys(CT.cards).map(k=>`<option value="${k}">${esc(CT.cards[k].ru)}</option>`).join('')}</select>
+   <div class="row" style="margin-top:8px"><select id="gp"><option value="">— набор —</option>${Object.keys(PK).map(k=>`<option value="${k}">${PK[k]} Pack</option>`).join('')}</select>
+   <select id="gc"><option value="">— карта —</option>${Object.keys(CT.cards).map(k=>`<option value="${k}">${esc(CT.cards[k].en)}</option>`).join('')}</select>
    <select id="gpr"><option value="-1">пропуск без изменений</option><option value="1">выдать премиум</option><option value="0">убрать премиум</option></select><button class="btn" id="gg">Выдать</button></div></div>
   <div class="box"><h3>Сообщение от бота</h3><textarea id="mt" rows="3" placeholder="Текст (можно HTML: <b>, <i>)"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="ms">Отправить</button></div></div>
   <div class="box"><h3>Последние бои</h3>${r.battles.map(b=>`<div class="mut">${dt(b.ts)} · ${b.mode} ${b.done?'':'· идёт'}</div>`).join('')||'<span class=mut>Нет</span>'}</div>
@@ -102,18 +102,18 @@ async function cards(){
    <div class="row">${Object.keys(R).map(k=>`<label style="flex:1"><span class="mut">${R[k]}</span><input id="o${k}" type="number" step="0.1" value="${o.odds[k]}"></label>`).join('')}</div>
    <div class="row" style="margin-top:8px"><button class="btn" id="os">Сохранить</button><button class="btn g" id="od">По умолчанию</button></div></div>
    <div class="box"><h3>Выпало за 30 дней</h3>${Object.keys(R).map(k=>`<span class="pill">${R[k]}: ${o.opened[k]||0} (${Math.round((o.opened[k]||0)/tot*100)}%)</span> `).join('')}</div>
-   <div class="box"><h3>Наборы</h3><table><tr><th>Набор</th><th>Цена</th><th>Карт</th><th>Гарантия</th></tr>${Object.entries(o.packs).map(([k,p])=>`<tr><td>${PK[k]}</td><td>${p.price} ${p.cur=='gold'?'золота':'кристаллов'}</td><td>${p.n}</td><td>${p.g?R[p.g]:'—'}</td></tr>`).join('')}</table></div>
-   <div class="box scroll"><h3>Все карты (45)</h3><table><tr><th>Карта</th><th>Масть</th><th>Редкость</th><th>Мана</th><th>Эффект</th></tr>${Object.values(CT.cards).map(c=>`<tr><td>${esc(c.ru)}</td><td>${{k:'Кости',b:'Кровь',r:'Руны',s:'Тени'}[c.suit]}</td><td>${R[c.r]}</td><td>${c.cost}</td><td class=mut>${c.eff.map(e=>e.join(' ')).join(', ')}</td></tr>`).join('')}</table></div>`
+   <div class="box"><h3>Наборы</h3><table><tr><th>Набор</th><th>Цена</th><th>Карт</th><th>Гарантия</th></tr>${Object.entries(o.packs).map(([k,p])=>`<tr><td>${PK[k]} Pack</td><td>${p.price} ${p.cur=='gold'?'золота':'кристаллов'}</td><td>${p.n}</td><td>${p.g?R[p.g]:'—'}</td></tr>`).join('')}</table></div>
+   <div class="box scroll"><h3>Все карты (45)</h3><table><tr><th>Карта</th><th>Масть</th><th>Редкость</th><th>Мана</th><th>Эффект</th></tr>${Object.values(CT.cards).map(c=>`<tr><td>${esc(c.en)}</td><td>${{k:'Bones',b:'Blood',r:'Runes',s:'Shadows'}[c.suit]}</td><td>${R[c.r]}</td><td>${c.cost}</td><td class=mut>${c.eff.map(e=>e.join(' ')).join(', ')}</td></tr>`).join('')}</table></div>`
   $('#os').onclick=async()=>{const r=await post('odds',{C:+$('#oC').value,R:+$('#oR').value,E:+$('#oE').value,L:+$('#oL').value});toast('Сохранено');cards()}
   $('#od').onclick=async()=>{await post('odds',o.default);toast('Сброшено');cards()}
 }
 async function live(){
-  const r=await api('battles'), MN={quick:'Быстрый',duel:'Дуэль',team:'2 на 2',boss:'Босс',maze:'Лабиринт'}, K={human:'игрок',ghost:'тень',mob:'монстр'}
+  const r=await api('battles'), MN={quick:'Quick Battle',duel:'Duel',team:'2 vs 2',boss:'Daily Boss',maze:'Dark Labyrinth'}, K={human:'игрок',ghost:'тень',mob:'монстр'}
   A.innerHTML=`<div class="box scroll"><h3>Бои в памяти сервера</h3><table><tr><th>Когда</th><th>Режим</th><th>Раунд</th><th>Участники</th><th>Итог</th></tr>${r.rows.map(b=>`<tr><td>${dt(b.ts)}</td><td>${MN[b.mode]||b.mode}</td><td>${b.round}</td><td>${b.f.map(x=>`${esc(x.name)} <span class=mut>(${K[x.kind]}, ${Math.max(0,x.hp)}/${x.mx})</span>`).join(' · ')}</td><td>${b.over?'победила команда '+(b.over.win+1):'идёт'}</td></tr>`).join('')||'<tr><td class=mut>Пока нет</td></tr>'}</table></div>`
 }
 async function promos(){
   const r=await api('promos')
-  A.innerHTML=`<div class="box"><h3>Новый промокод</h3><div class="row"><input id="pc" placeholder="Код"><input id="pg" type="number" placeholder="Золото"><input id="pm" type="number" placeholder="Кристаллы"><select id="pp"><option value="">без набора</option>${Object.keys(PK).map(k=>`<option value="${k}">${PK[k]} набор</option>`).join('')}</select><input id="pu" type="number" placeholder="Лимит (0 — без)"><input id="pn" type="number" placeholder="Дней (0 — бессрочно)"><button class="btn" id="pa">Создать</button></div></div>
+  A.innerHTML=`<div class="box"><h3>Новый промокод</h3><div class="row"><input id="pc" placeholder="Код"><input id="pg" type="number" placeholder="Золото"><input id="pm" type="number" placeholder="Кристаллы"><select id="pp"><option value="">без набора</option>${Object.keys(PK).map(k=>`<option value="${k}">${PK[k]} Pack</option>`).join('')}</select><input id="pu" type="number" placeholder="Лимит (0 — без)"><input id="pn" type="number" placeholder="Дней (0 — бессрочно)"><button class="btn" id="pa">Создать</button></div></div>
   <div class="box scroll"><table><tr><th>Код</th><th>Золото</th><th>Кристаллы</th><th>Набор</th><th>Использован</th><th>До</th><th></th></tr>${r.rows.map(p=>`<tr><td><b>${esc(p.code)}</b></td><td>${f(p.gold)}</td><td>${p.gems}</td><td>${PK[p.pack]||'—'}</td><td>${p.used}${p.max_uses?' / '+p.max_uses:''}</td><td>${p.expires?dt(p.expires):'∞'}</td><td><button class="btn g" data-c="${esc(p.code)}">Удалить</button></td></tr>`).join('')}</table></div>`
   $('#pa').onclick=async()=>{await post('promos',{code:$('#pc').value,gold:+$('#pg').value||0,gems:+$('#pm').value||0,pack:$('#pp').value,max_uses:+$('#pu').value||0,days:+$('#pn').value||0});toast('Создан');promos()}
   A.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{await api('promos/'+encodeURIComponent(b.dataset.c),{method:'DELETE'});promos()})
@@ -122,7 +122,7 @@ async function mail(){
   A.innerHTML=`<div class="box"><h3>Письмо с подарком во внутриигровую почту</h3><p class="mut">Заголовок и текст можно дать на двух языках через «|»: «Подарок|Gift». ID пустой — письмо всем игрокам.</p>
    <div class="row"><input id="mu" type="number" placeholder="ID игрока (пусто — всем)"><input id="mti" placeholder="Заголовок"></div>
    <textarea id="mtx" rows="3" placeholder="Текст" style="margin-top:8px"></textarea>
-   <div class="row" style="margin-top:8px"><input id="mg" type="number" placeholder="Золото"><input id="mm" type="number" placeholder="Кристаллы"><select id="mp"><option value="">без набора</option>${Object.keys(PK).map(k=>`<option value="${k}">${PK[k]} набор</option>`).join('')}</select><button class="btn" id="msd">Отправить</button></div></div>`
+   <div class="row" style="margin-top:8px"><input id="mg" type="number" placeholder="Золото"><input id="mm" type="number" placeholder="Кристаллы"><select id="mp"><option value="">без набора</option>${Object.keys(PK).map(k=>`<option value="${k}">${PK[k]} Pack</option>`).join('')}</select><button class="btn" id="msd">Отправить</button></div></div>`
   $('#msd').onclick=async()=>{const uid=+$('#mu').value||0;if(!uid&&!confirm('Отправить письмо всем игрокам?'))return
     const r=await post('mail',{uid,all:uid?0:1,title:$('#mti').value,text:$('#mtx').value,gold:+$('#mg').value||0,gems:+$('#mm').value||0,pack:$('#mp').value});toast('Отправлено: '+r.n)}
 }

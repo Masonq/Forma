@@ -17,22 +17,23 @@ export function effects(cid, lv = 1) {
   const c = CT.cards[cid]; if (!c) return []
   return c.eff.map(([op, v]) => [op, SCALE.has(op) ? Math.round(v * (1 + 0.12 * (lv - 1))) : v])
 }
-export const cname = cid => { const c = CT.cards[cid]; return c ? (getLang() === 'ru' ? c.ru : c.en) : cid }
-export const ename = mid => { const e = CT.enemies[mid]; return e ? (getLang() === 'ru' ? e.ru : e.en) : mid }
+export const cname = cid => { const c = CT.cards[cid]; return c ? c.en : cid }
+export const ename = mid => { const e = CT.enemies[mid]; return e ? e.en : mid }
 export const effText = (cid, lv) => effects(cid, lv).map(([op, n]) => t('e_' + op, { n })).join('. ')
 
-// a card face. opts: {lv, n, need, small, locked, isNew, inDeck}
+// a card face. opts: {lv, n, small, locked, isNew, inDeck, up}
 export function cardHTML(cid, o = {}) {
   const c = CT.cards[cid]; if (!c) return ''
   const lv = o.lv || 1
   return `<div class="card r-${c.r} s-${c.suit}${o.small ? ' sm' : ''}${o.locked ? ' locked' : ''}" data-c="${cid}">
-    <div class="c-art"><img src="${art('cards/' + cid + '.webp')}" alt="" loading="lazy" onerror="this.remove()"><div class="c-ph">${suitIcon(c.suit)}</div></div>
+    <div class="c-art"><img src="${art('cards/' + cid + '.webp')}" alt="" loading="lazy" onerror="this.remove()"></div>
     <div class="c-frame"></div>
     <div class="c-cost"><b>${c.cost}</b></div>
-    ${o.locked ? '' : `<div class="c-lv">${t('lvl')} ${lv}</div>`}
+    <div class="c-suit">${suitIcon(c.suit)}</div>
     <div class="c-name">${cname(cid)}</div>
-    <div class="c-eff">${effText(cid, lv)}</div>
-    <div class="c-rar"><i></i>${t('r_' + c.r)}</div>
+    <div class="c-rar">${t('r_' + c.r)}</div>
+    <div class="c-eff">${o.locked ? '' : effText(cid, lv)}</div>
+    ${o.locked ? '<div class="c-lock"></div>' : `<div class="c-lv">${lv}</div>`}
     ${o.n != null && !o.locked ? `<div class="c-n">×${o.n}</div>` : ''}
     ${o.isNew ? `<div class="c-new">${t('new')}</div>` : ''}
     ${o.inDeck ? `<div class="c-deck"></div>` : ''}

@@ -10,7 +10,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 const BASE = [3, 4, 1, 6, 2, 5]                // values on +x,-x,+y,-y,+z,-z (opposites sum to 7)
 const OPP = [1, 0, 3, 2, 5, 4]
 const NORM = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(a => new CANNON.Vec3(...a))
-const B = { x0: -3.4, x1: 3.4, z0: -1.5, z1: 1.5 }  // invisible walls of the tray
+const B = { x0: -2.7, x1: 2.7, z0: -1.35, z1: 1.35 }  // invisible walls of the tray
 const STEP = 1 / 60, HOLD_Y = 2.6, G = -42
 
 function faceTexture(v) {
@@ -24,12 +24,14 @@ function faceTexture(v) {
   for (let i = 0; i < 4; i++) { g.beginPath(); let x = rnd() * 256, y = rnd() * 256; g.moveTo(x, y); for (let k = 0; k < 5; k++) { x += (rnd() - .5) * 60; y += (rnd() - .5) * 60; g.lineTo(x, y) } g.stroke() }
   const P = { 1: [[128, 128]], 2: [[72, 72], [184, 184]], 3: [[66, 66], [128, 128], [190, 190]], 4: [[72, 72], [184, 72], [72, 184], [184, 184]],
     5: [[66, 66], [190, 66], [128, 128], [66, 190], [190, 190]], 6: [[72, 62], [184, 62], [72, 128], [184, 128], [72, 194], [184, 194]] }[v]
-  const r = v === 1 ? 32 : 23
+  const r = v === 1 ? 40 : 25
+  const SK = new Path2D('M12 2C7 2 4 5.5 4 10c0 2.6 1.2 4.6 3 5.8V19a1 1 0 0 0 1 1h1v2h2v-2h2v2h2v-2h1a1 1 0 0 0 1-1v-3.2c1.8-1.2 3-3.2 3-5.8 0-4.5-3-8-8-8zM8.5 9a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zm7 0a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM12 14l1.4 2.6h-2.8z')
   for (const [x, y] of P) {
-    g.fillStyle = 'rgba(255,245,220,.55)'; g.beginPath(); g.arc(x + 1.5, y + 2.5, r + 1, 0, 7); g.fill()      // lit lower lip of the engraving
-    const pg = g.createRadialGradient(x - r * .3, y - r * .4, 1, x, y, r); pg.addColorStop(0, '#120406'); pg.addColorStop(.7, '#3d0a0e'); pg.addColorStop(1, '#6e1a1a')
-    g.fillStyle = pg; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill()
-    if (v === 1) { g.strokeStyle = 'rgba(180,40,40,.6)'; g.lineWidth = 3; g.stroke() }
+    const sc = (r * 2.3) / 24
+    g.save(); g.translate(x - 12 * sc, y - 12.5 * sc); g.scale(sc, sc)
+    g.fillStyle = 'rgba(255,245,220,.55)'; g.translate(.6, 1); g.fill(SK, 'evenodd'); g.translate(-.6, -1)
+    const pg = g.createRadialGradient(10, 8, 1, 12, 12, 13); pg.addColorStop(0, '#3d0a0e'); pg.addColorStop(1, '#120406')
+    g.fillStyle = pg; g.fill(SK, 'evenodd'); g.restore()
   }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t
 }
@@ -52,7 +54,7 @@ function dieBody() {
 export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
-  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .82; renderer.outputColorSpace = THREE.SRGBColorSpace
+  renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .9; renderer.outputColorSpace = THREE.SRGBColorSpace
   const cv = renderer.domElement; cv.id = 'dice3d'; host.appendChild(cv)
   const scene = new THREE.Scene()
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture
@@ -80,6 +82,11 @@ export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
     }
     return rings.length > 0
   }
+  const gc = document.createElement('canvas'); gc.width = gc.height = 128; const gg = gc.getContext('2d')
+  const rg = gg.createRadialGradient(64, 64, 10, 64, 64, 64); rg.addColorStop(0, 'rgba(255,214,120,0)'); rg.addColorStop(.55, 'rgba(255,200,90,.0)'); rg.addColorStop(.72, 'rgba(255,205,100,.95)'); rg.addColorStop(.8, 'rgba(255,170,60,.55)'); rg.addColorStop(1, 'rgba(255,140,40,0)')
+  gg.fillStyle = rg; gg.fillRect(0, 0, 128, 128)
+  const ig = gg.createRadialGradient(64, 64, 0, 64, 64, 50); ig.addColorStop(0, 'rgba(255,200,110,.35)'); ig.addColorStop(1, 'rgba(255,200,110,0)'); gg.fillStyle = ig; gg.fillRect(0, 0, 128, 128)
+  const gtex = new THREE.CanvasTexture(gc); const glows = []
   const MAT = {}; for (let v = 1; v <= 6; v++) MAT[v] = new THREE.MeshStandardMaterial({ map: faceTexture(v), roughness: .55, metalness: 0, envMapIntensity: .45 })
   const geo = new RoundedBoxGeometry(1, 1, 1, 5, .2)
   const world = makeWorld()
@@ -87,6 +94,8 @@ export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
     const mesh = new THREE.Mesh(geo, BASE.map(v => MAT[v])); mesh.castShadow = true; scene.add(mesh)
     const body = dieBody(); world.addBody(body)
     body.addEventListener('collide', e => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 2.2) onClack && onClack(Math.min(1, v / 14)) })
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), new THREE.MeshBasicMaterial({ map: gtex, transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))
+    gl.rotation.x = -Math.PI / 2; gl.position.y = .02; scene.add(gl); glows.push(gl)
     return { mesh, body, map: BASE.slice() }
   })
   const paint = d => { d.mesh.material = d.map.map(v => MAT[v]) }
@@ -103,15 +112,18 @@ export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
   function resize(w, h) {
     W = w; H = h; renderer.setSize(w, h, false); cv.style.width = w + 'px'; cv.style.height = h + 'px'
     camera.aspect = w / h
-    const th = Math.tan(camera.fov * Math.PI / 360), needW = (B.x1 - B.x0) + .4, needH = (B.z1 - B.z0) * Math.sin(EL) + 1.6
+    const th = Math.tan(camera.fov * Math.PI / 360), needW = (B.x1 - B.x0) + .2, needH = (B.z1 - B.z0) * Math.sin(EL) + 1.3
     const D = Math.max(needW / (2 * th * camera.aspect), needH / (2 * th))
     camera.position.set(0, Math.sin(EL) * D, Math.cos(EL) * D); camera.lookAt(0, .2, 0); camera.updateProjectionMatrix()
     draw()
   }
-  const draw = () => renderer.render(scene, camera)
+  const draw = () => {
+    dice.forEach((d, i) => { const g = glows[i], p = d.mesh.position; g.position.x = p.x; g.position.z = p.z; const k = Math.max(0, 1 - (p.y - .5) / 2.2); g.material.opacity = k * k; g.scale.setScalar(.8 + .2 * k) })
+    renderer.render(scene, camera)
+  }
 
   // ------- resting pose -------
-  const RESTP = [[-1.7, .5, .1, .35], [0, .5, -.15, -.4], [1.7, .5, .12, .2]]
+  const RESTP = [[-1.65, .5, .1, .35], [0, .5, -.12, -.4], [1.65, .5, .1, .2]]
   function rest(vals = [5, 3, 6]) {
     world.gravity.set(0, G, 0); mode = 'rest'
     RESTP.slice(0, n).forEach(([x, y, z, yaw], i) => {

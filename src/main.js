@@ -3,8 +3,12 @@ import '@fontsource/inter/500.css'
 import '@fontsource/inter/600.css'
 import '@fontsource/inter/700.css'
 import '@fontsource/inter/800.css'
-import '@fontsource/cormorant-garamond/600.css'
-import '@fontsource/cormorant-garamond/700.css'
+import '@fontsource/cinzel/700.css'
+import '@fontsource/cinzel/900.css'
+import '@fontsource/cinzel-decorative/900.css'
+import '@fontsource/playfair-display-sc/cyrillic-700.css'
+import '@fontsource/playfair-display-sc/cyrillic-900.css'
+import '@fontsource/playfair-display-sc/700.css'
 import './style.css'
 import gsap from 'gsap'
 import { t, detectLang, setLang, getLang } from './i18n.js'
@@ -12,13 +16,13 @@ import { CT, cardHTML, cname, ename, enemyArt, avaArt, art, effects, suitIcon } 
 import { sfx, setSound, soundOn } from './sfx.js'
 import { openBattle } from './battle.js'
 
-const AV = '2'
+const AV = '3'
 window.__AV = AV
 const tw = window.Telegram?.WebApp
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
 const Q = new URLSearchParams(location.search)
 const startParam = tw?.initDataUnsafe?.start_param || ''
-export const S = { st: null, tab: 'home', deckEdit: null, filter: { s: '', r: '' }, ctab: 'col' }
+export const S = { st: null, tab: 'home', deckEdit: null, filter: { s: '', r: '', q: '' }, ctab: 'col', stab: 'pass' }
 
 // ---------------- api ----------------
 function auth() {
@@ -54,26 +58,27 @@ const IC = {
   gold: `<i class="ico gold"></i>`, gems: `<i class="ico gem"></i>`, energy: `<i class="ico en"></i>`, xp: `<i class="ico xp"></i>`,
 }
 export { IC }
-const rankName = i => (getLang() === 'ru' ? CT.ranks?.[i]?.[1] : CT.ranks?.[i]?.[2]) || ''
+const rankName = i => CT.ranks?.[i]?.[2] || ''
 
 // ---------------- top bar ----------------
 function renderTop() {
   const s = S.st; if (!s) return
+  const pct = Math.min(100, (s.xp - s.xp0) / Math.max(1, s.xp1 - s.xp0) * 100)
   $('#hdr').innerHTML = `
     <button class="me" id="bMe"><span class="ava"><img src="${avaArt(s.ava)}" onerror="this.remove()"><em>${s.lvl}</em></span>
-      <span class="who"><b>${esc(s.name)}</b><small><i class="rk rk${s.rank}"></i>${rankName(s.rank)}</small></span></button>
+      <span class="who"><b>${esc(s.name)}</b><small><i class="rk rk${s.rank}"></i>${rankName(s.rank)}</small><span class="xpb"><i style="width:${pct}%"></i></span></span></button>
     <div class="res">
-      <button class="pill" data-go="shop">${IC.gold}<b>${fmt(s.gold)}</b></button>
+      <button class="pill" data-go="shop">${IC.gold}<b>${fmt(s.gold)}</b><i class="plus"></i></button>
       <button class="pill" data-go="gems">${IC.gems}<b>${fmt(s.gems)}</b><i class="plus"></i></button>
-      <button class="pill en" id="bEn">${IC.energy}<b>${s.energy}</b><small>/${s.emax}</small></button>
+      <button class="pill en" id="bEn">${IC.energy}<b>${s.energy}</b></button>
     </div>`
   $('#bMe').onclick = () => openProfile()
-  $$('#hdr [data-go]').forEach(b => b.onclick = () => { sfx.tap(); go('shop'); if (b.dataset.go === 'gems') setTimeout(() => $('#gemsBlock')?.scrollIntoView({ behavior: 'smooth' }), 60) })
-  $('#bEn').onclick = () => toast(s.energy >= s.emax ? `${t('energy')}: ${s.energy}/${s.emax}` : `${t('next_energy')} ${Math.floor(s.enext / 60)}:${String(s.enext % 60).padStart(2, '0')}`)
-  $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab))
+  $$('#hdr [data-go]').forEach(b => b.onclick = () => { sfx.tap(); S.stab = 'shop'; go('shop'); if (b.dataset.go === 'gems') setTimeout(() => $('#gemsBlock')?.scrollIntoView({ behavior: 'smooth' }), 80) })
+  $('#bEn').onclick = () => toast(s.energy >= s.emax ? `${t('energy')}: ${s.energy}/${s.emax}` : `${t('energy')}: ${s.energy}/${s.emax} · ${t('next_energy')} ${Math.floor(s.enext / 60)}:${String(s.enext % 60).padStart(2, '0')}`)
+  $$('#tabs [data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === S.tab))
   const badge = (k, v) => { const e = $(`#tabs [data-t="${k}"] .dot`); if (e) e.style.display = v ? 'block' : 'none' }
   const p = s.pass, claimable = Array.from({ length: p.lv }, (_, i) => i + 1).some(l => !p.f.includes(l) || (p.prem && !p.p.includes(l)))
-  badge('pass', claimable); badge('shop', !s.shop.bought.includes('free')); badge('cards', (s.new || []).length)
+  badge('shop', claimable || !s.shop.bought.includes('free')); badge('cards', (s.new || []).length)
 }
 const esc = s => (s ?? '').toString().replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]))
 export { esc }
@@ -82,44 +87,51 @@ export { esc }
 export function go(tab) {
   S.tab = tab; $$('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === tab))
   const m = $('#main'); m.scrollTop = 0
-  ;({ home, cards, shop, pass, top })[tab]()
+  ;({ home, cards, shop, top })[tab]()
   gsap.fromTo('#main > *', { opacity: 0, y: 8 }, { opacity: 1, y: 0, duration: .25, stagger: .03, clearProps: 'all' })
 }
 
 // ---------------- HOME ----------------
-function modeTile(k, ico, extra = '') {
-  return `<button class="mode m-${k}" data-m="${k}"><span class="m-ico"><img src="${art('ui/mode_' + k + '.webp')}" onerror="this.remove()">${ico}</span>
-    <span class="m-tx"><b>${t(k)}</b><small>${t(k + '_d')}</small>${extra}</span><span class="m-en">${IC.energy}${CT.modes[k].energy}</span></button>`
-}
 const MICO = {
-  duel: '<svg viewBox="0 0 24 24"><path d="M5 3l7 7-2 2-7-7V3zm14 0h2v2l-9 9-2-2zM4 16l4 4-2 2-1-1-2 2-1-1 2-2-1-1zm16 0l2 2-1 1 2 2-1 1-2-2-1 1-2-2z"/></svg>',
+  duel: '<svg viewBox="0 0 24 24"><path d="M3 2h3l9 9-3 3L3 5zm18 0v3l-7 7-3-3 7-7zM2 18l4-4 4 4-4 4zm20 0l-4 4-4-4 4-4z"/></svg>',
   team: '<svg viewBox="0 0 24 24"><path d="M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zm8 0a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7zM1 20c0-3.5 3-6 7-6s7 2.5 7 6v1H1zm15.5-6c3.5 0 6.5 2 6.5 5.5V21h-6v-1c0-2.3-.9-4.3-2.4-5.7.6-.2 1.2-.3 1.9-.3z"/></svg>',
   boss: '<svg viewBox="0 0 24 24"><path d="M3 8l4 3 5-7 5 7 4-3-2 11H5zm2 12h14v2H5z"/></svg>',
   maze: '<svg viewBox="0 0 24 24"><path d="M3 3h18v18H3zm2 2v14h14V5zm2 2h10v2H9v4h6v-2h-4V9h6v6H7z"/></svg>',
 }
+const MODE_ART = { duel: 'cards/b3.webp', team: 'cards/r10.webp', boss: 'enemies/m7.webp', maze: 'cards/s4.webp' }
+function modeTile(k, sub, extra = '') {
+  return `<button class="mode m-${k}" data-m="${k}"><span class="m-art"><img src="${art(MODE_ART[k])}" onerror="this.remove()"></span>
+    <span class="m-ico">${MICO[k]}</span><span class="m-tx"><b>${t(k)}</b><small>${sub}</small>${extra}</span>
+    <span class="m-en">${IC.energy}${CT.modes[k].energy}</span></button>`
+}
+const untilMidnight = () => { const n = new Date(), s = 86400 - (n.getUTCHours() * 3600 + n.getUTCMinutes() * 60 + n.getUTCSeconds()); return [s / 3600 | 0, (s % 3600) / 60 | 0, s % 60].map(x => String(x).padStart(2, '0')).join(':') }
 function home() {
   const s = S.st, b = s.boss, mz = s.maze
   $('#main').innerHTML = `
     <section class="hero">
-      <div class="logo"><img src="${art('ui/logo.webp')}" onerror="this.remove()"><h1>${t('title')}</h1></div>
-      ${s.active ? `<button class="cta resume" id="bResume"><span>${t('continue')}</span><small>${t('round')}</small></button>` :
-      `<button class="cta" id="bPlay"><span>${t('play')}</span><small>${t('quick')} · ${IC.energy}${CT.modes.quick.energy}</small></button>`}
-      <div class="quick-row">
-        <button class="qbtn${s.daily.can ? ' hot' : ''}" id="bDaily"><i class="ico chest"></i><span>${t('daily')}</span></button>
-        <button class="qbtn${s.mail ? ' hot' : ''}" id="bMail"><i class="ico mail"></i><span>${t('mail')}</span>${s.mail ? `<em>${s.mail}</em>` : ''}</button>
-        <button class="qbtn" id="bFriends"><i class="ico friends"></i><span>${t('friends')}</span></button>
-        <button class="qbtn" id="bSet"><i class="ico gear"></i><span>${t('settings')}</span></button>
+      <div class="h-bg"><img src="${art('ui/bg_menu.webp')}" onerror="this.remove()"></div>
+      <div class="logo"><h1>Dreadroll</h1><p>${t('tagline')}</p></div>
+      <div class="h-side">
+        <button class="hs${s.mail ? ' hot' : ''}" id="bMail"><i class="ico mail"></i>${s.mail ? `<em>${s.mail}</em>` : ''}</button>
+        <button class="hs${s.daily.can ? ' hot' : ''}" id="bGift"><i class="ico chest"></i></button>
+        <button class="hs" id="bFriends"><i class="ico friends"></i></button>
       </div>
+      <button class="h-event" id="bEvent"><span class="he-ico">${MICO.maze}</span><span><small>${t('event')}</small><b>${t('maze')}</b><em id="evT">${untilMidnight()}</em></span><i class="chev"></i></button>
     </section>
+    ${s.active ? `<button class="play-btn" id="bResume"><i class="pb-die"></i><span>${t('continue')}</span></button>`
+      : `<button class="play-btn" id="bPlay"><i class="pb-die"></i><span>${t('play')}</span></button>`}
+    <p class="tap-hint">${s.active ? t('resume_hint') : t('play_hint')} · ${IC.energy}${CT.modes.quick.energy}</p>
     <section class="modes">
-      ${modeTile('duel', MICO.duel)}
-      ${modeTile('team', MICO.team)}
-      ${modeTile('boss', MICO.boss, `<span class="bar"><i style="width:${Math.max(0, b.hp / b.mx * 100)}%"></i></span><em class="tries">${b.dead ? t('boss_dead') : t('boss_tries', { n: b.tries })}</em>`)}
-      ${modeTile('maze', MICO.maze, mz ? `<em class="tries">${t('maze_step', { n: mz.step + 1 })}</em>` : `<em class="tag">${t('event')}</em>`)}
-    </section>`
+      ${modeTile('duel', t('duel_d'), `<em class="tag">${s.rating}</em>`)}
+      ${modeTile('team', t('team_d'))}
+      ${modeTile('boss', (b.dead ? t('boss_dead') : t('boss_tries', { n: b.tries })) + ' · ×2', `<span class="bar"><i style="width:${Math.max(0, b.hp / b.mx * 100)}%"></i></span>`)}
+      ${modeTile('maze', mz ? t('maze_step', { n: mz.step + 1 }) : t('maze_d'))}
+    </section>
+    <button class="daily-strip${s.daily.can ? ' hot' : ''}" id="bDaily"><i class="ico chest xl"></i><span><b>${t('daily')}</b><small>${s.daily.can ? t('daily_d') : t('daily_done')}</small></span><em class="btn gold sm">${s.daily.can ? t('take') : t('claimed')}</em></button>`
   $('#bPlay') && ($('#bPlay').onclick = () => startBattle('quick'))
   $('#bResume') && ($('#bResume').onclick = () => resume(s.active))
-  $('#bDaily').onclick = openDaily; $('#bMail').onclick = openMail; $('#bFriends').onclick = openFriends; $('#bSet').onclick = openSettings
+  $('#bDaily').onclick = openDaily; $('#bGift').onclick = openDaily; $('#bMail').onclick = openMail; $('#bFriends').onclick = openFriends; $('#bEvent').onclick = () => openMaze()
+  clearInterval(S.evT); S.evT = setInterval(() => { const e = $('#evT'); if (e) e.textContent = untilMidnight(); else clearInterval(S.evT) }, 1000)
   $$('.mode').forEach(m => m.onclick = () => {
     sfx.tap(); const k = m.dataset.m
     if (k === 'duel') return openSearch()
@@ -134,9 +146,15 @@ export async function startBattle(mode) {
   catch (e) { errToast(e) }
 }
 async function resume(bid) { try { const v = await api('battle/get', { bid, seq: -9 }); openBattle(bid, v, onBattleEnd) } catch (e) { errToast(e); refresh() } }
-async function onBattleEnd(view) {
+async function onBattleEnd(view, again) {
   await refresh()
-  if (view?.mode === 'maze' && S.st.maze) openMaze()
+  if (view?.mode === 'maze' && S.st.maze) return openMaze()
+  if (!again) return
+  const m = view?.mode
+  if (m === 'duel') return openSearch()
+  if (m === 'team') return openRoom()
+  if (m === 'maze') return openMaze()
+  startBattle(m === 'boss' && !S.st.boss.dead && S.st.boss.tries < 3 ? 'boss' : 'quick')
 }
 export async function refresh() { try { setState(await api('state')); if (S.tab) go(S.tab) } catch (e) {} }
 
@@ -221,7 +239,7 @@ function openProfile() {
     <div class="prof"><span class="ava lg"><img src="${avaArt(s.ava)}" onerror="this.remove()"><em>${s.lvl}</em></span>
       <div class="grow"><div class="lvbar"><i style="width:${pct}%"></i></div><small>${t('level')} ${s.lvl} · ${s.xp - s.xp0}/${s.xp1 - s.xp0}</small></div></div>
     <div class="stats"><div><b>${s.rating}</b><small>${t('rating')}</small></div><div><b>${s.wins}</b><small>${t('victory')}</small></div><div><b>${wr}%</b><small>WR</small></div><div><b>${Object.keys(s.cards).length}/45</b><small>${t('cards')}</small></div></div>
-    <div class="ranks">${r.map((x, i) => `<div class="rkrow${i === s.rank ? ' on' : ''}"><i class="rk rk${i}"></i><b>${getLang() === 'ru' ? x[1] : x[2]}</b><small>${x[0]}+</small></div>`).join('')}</div>`)
+    <div class="ranks">${r.map((x, i) => `<div class="rkrow${i === s.rank ? ' on' : ''}"><i class="rk rk${i}"></i><b>${x[2]}</b><small>${x[0]}+</small></div>`).join('')}</div>`)
 }
 
 // ---------------- CARDS ----------------
@@ -229,32 +247,38 @@ function cards() {
   const s = S.st, owned = s.cards, all = Object.keys(CT.cards)
   const got = all.filter(c => owned[c]).length
   const deck = S.deckEdit || s.deck
-  const f = S.filter
-  const list = all.filter(c => (!f.s || c[0] === f.s) && (!f.r || CT.cards[c].r === f.r))
+  const f = S.filter, q = (f.q || '').toLowerCase()
+  const cnt = r => all.filter(c => !r || CT.cards[c].r === r).length
+  const list = all.filter(c => (!f.s || c[0] === f.s) && (!f.r || CT.cards[c].r === f.r) && (!q || cname(c).toLowerCase().includes(q)))
     .sort((a, b) => (!!owned[b] - !!owned[a]) || ('CREL'.indexOf(CT.cards[a].r) - 'CREL'.indexOf(CT.cards[b].r)) || CT.cards[a].cost - CT.cards[b].cost)
   const canUp = c => owned[c] && owned[c].lv < 5 && owned[c].n - 1 >= CT.up_copies[owned[c].lv]
   const newSet = new Set(s.new || [])
+  const deckMode = S.ctab === 'deck'
   $('#main').innerHTML = `
-    <div class="seg big"><button data-ct="col" class="${S.ctab === 'col' ? 'on' : ''}">${t('collection')}</button><button data-ct="deck" class="${S.ctab === 'deck' ? 'on' : ''}">${t('deck')} <small>${deck.length}/12</small></button></div>
-    ${S.ctab === 'col' ? `
-    <div class="prog"><span>${t('progress')}</span><div class="pbar"><i style="width:${got / all.length * 100}%"></i></div><b>${got}/${all.length} · ${Math.round(got / all.length * 100)}%</b></div>
-    <div class="chips">${['', 'k', 'b', 'r', 's'].map(x => `<button data-fs="${x}" class="${f.s === x ? 'on' : ''}">${x ? suitIcon(x) + t('s_' + x) : t('all')}</button>`).join('')}</div>
-    <div class="chips">${['', 'C', 'R', 'E', 'L'].map(x => `<button data-fr="${x}" class="r${x} ${f.r === x ? 'on' : ''}">${x ? t('r_' + x) : t('all')}</button>`).join('')}</div>
-    <div class="cgrid">${list.map(c => cardHTML(c, { lv: owned[c]?.lv, n: owned[c]?.n, locked: !owned[c], isNew: newSet.has(c), inDeck: deck.includes(c), up: canUp(c) })).join('')}</div>`
-    : `
-    <p class="hint">${t('deck_need')}</p>
+    <div class="plaque"><span>${deckMode ? t('deck') : t('collection_t')}</span></div>
+    <p class="plaque-sub">${deckMode ? `${deck.length}/12 · ${t('deck_need')}` : `${got} / ${all.length} ${t('collected')}`}</p>
+    ${deckMode ? `
     <div class="cgrid deck">${deck.map(c => cardHTML(c, { lv: owned[c]?.lv, inDeck: true })).join('')}${Array.from({ length: Math.max(0, 12 - deck.length) }, () => '<div class="card empty"></div>').join('')}</div>
-    ${S.deckEdit ? `<button class="btn gold wide sticky" id="bSaveDeck" ${deck.length === 12 ? '' : 'disabled'}>${t('save_deck')}</button>` : ''}
     <h3 class="sub">${t('collection')}</h3>
-    <div class="cgrid">${all.filter(c => owned[c] && !deck.includes(c)).map(c => cardHTML(c, { lv: owned[c].lv, n: owned[c].n })).join('')}</div>`}`
-  $$('[data-ct]').forEach(b => b.onclick = () => { S.ctab = b.dataset.ct; cards() })
-  $$('[data-fs]').forEach(b => b.onclick = () => { f.s = b.dataset.fs; cards() })
-  $$('[data-fr]').forEach(b => b.onclick = () => { f.r = b.dataset.fr; cards() })
+    <div class="cgrid">${all.filter(c => owned[c] && !deck.includes(c)).map(c => cardHTML(c, { lv: owned[c].lv, n: owned[c].n })).join('')}</div>
+    <div class="dock"><button class="btn dim" id="bBack">${t('back')}</button><button class="btn gold" id="bSaveDeck" ${S.deckEdit && deck.length === 12 ? '' : 'disabled'}>${t('save_deck')}</button></div>`
+    : `
+    <label class="search"><i></i><input id="iQ" placeholder="${t('search_ph')}" value="${esc(f.q || '')}" autocomplete="off"></label>
+    <div class="chips">${['', 'C', 'R', 'E', 'L'].map(x => `<button data-fr="${x}" class="r${x} ${f.r === x ? 'on' : ''}"><i></i>${x ? t('r_' + x) : t('all')}<em>${cnt(x)}</em></button>`).join('')}</div>
+    <div class="suits"><span>${t('suits')}:</span>${['', 'k', 'b', 'r', 's'].map(x => `<button data-fs="${x}" class="sb sb-${x || 'all'}${f.s === x ? ' on' : ''}"><i>${x ? suitIcon(x) : '<svg viewBox="0 0 24 24" class="sico"><path fill="currentColor" d="M5 4h4v4H5zm10 0h4v4h-4zM5 16h4v4H5zm10 0h4v4h-4zm-5-6h4v4h-4z"/></svg>'}</i><small>${x ? t('s_' + x) : t('all')}</small></button>`).join('')}</div>
+    <div class="prog"><span>${t('progress')}</span><div class="pbar"><i style="width:${got / all.length * 100}%"></i><b class="pd"></b></div><b>${Math.round(got / all.length * 100)}%</b></div>
+    <div class="cgrid">${list.map(c => cardHTML(c, { lv: owned[c]?.lv, n: owned[c]?.n, locked: !owned[c], isNew: newSet.has(c), inDeck: deck.includes(c), up: canUp(c) })).join('') || `<p class="empty">—</p>`}</div>
+    <div class="dock"><button class="btn gold wide" id="bDeckMode"><i class="ico cardsi"></i>${t('make_deck')} · ${deck.length}/12</button></div>`}`
+  $$('[data-fs]').forEach(b => b.onclick = () => { f.s = b.dataset.fs; sfx.tap(); cards() })
+  $$('[data-fr]').forEach(b => b.onclick = () => { f.r = b.dataset.fr; sfx.tap(); cards() })
+  const iq = $('#iQ'); if (iq) { let tm; iq.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { f.q = iq.value; cards(); const n = $('#iQ'); n.focus(); n.setSelectionRange(99, 99) }, 250) } }
   $$('.cgrid .card[data-c]').forEach(el => el.onclick = () => { sfx.tap(); cardDetail(el.dataset.c) })
+  $('#bDeckMode') && ($('#bDeckMode').onclick = () => { S.ctab = 'deck'; sfx.tap(); go('cards') })
+  $('#bBack') && ($('#bBack').onclick = () => { S.ctab = 'col'; S.deckEdit = null; go('cards') })
   $('#bSaveDeck') && ($('#bSaveDeck').onclick = async () => {
     try { setState(await api('deck', { deck: S.deckEdit })); S.deckEdit = null; sfx.build(); toast('✓'); cards() } catch (e) { errToast(e) }
   })
-  if (newSet.size && S.ctab === 'col') api('seen').then(() => { S.st.new = []; renderTop() }).catch(() => {})
+  if (newSet.size && !deckMode) api('seen').then(() => { S.st.new = []; renderTop() }).catch(() => {})
 }
 
 function cardDetail(cid) {
@@ -277,40 +301,63 @@ function cardDetail(cid) {
     const d = (S.deckEdit || s.deck).slice()
     if (inDeck) d.splice(d.indexOf(cid), 1)
     else { if (d.length >= 12) return toast(t('deck_full')); d.push(cid) }
-    S.deckEdit = d; S.ctab = 'deck'; o.close(); go('cards')
+    S.deckEdit = d; o.close(); go('cards')
   }
   $('#bAva').onclick = async () => { try { setState(await api('ava', { c: cid })); o.close(); toast('✓') } catch (e) { errToast(e) } }
 }
 
 // ---------------- pack opening ----------------
+const RAR_HEAD = { C: 'got_c', R: 'got_r', E: 'got_e', L: 'got_l' }
 export function showCards(got, packKey) {
-  const o = document.createElement('div'); o.className = 'ov packov'
-  o.innerHTML = `<div class="pk-stage">
-    ${packKey ? `<div class="pk-box" id="pkBox"><img src="${art('ui/pack_' + packKey + '.webp')}" onerror="this.remove()"><div class="pk-ph"><b>${t('p_' + packKey)}</b></div><small>${t('tap_open')}</small></div>` : ''}
-    <div class="pk-cards ${got.length > 5 ? 'many' : ''}">${got.map((c, i) => `<div class="flip" style="--i:${i}"><div class="fb"></div><div class="ff">${cardHTML(c, { lv: S.st.cards[c]?.lv, isNew: S.st.cards[c]?.n === 1 })}</div></div>`).join('')}</div>
-    <button class="btn gold wide" id="pkOk" style="opacity:0">${t('continue')}</button></div>`
+  if (!got?.length) return
+  const order = got.map((c, i) => [c, i]).sort((a, b) => 'CREL'.indexOf(CT.cards[a[0]].r) - 'CREL'.indexOf(CT.cards[b[0]].r)).map(x => x[0])
+  const o = document.createElement('div'); o.className = 'packov'
+  o.innerHTML = `<div class="pk-rays"></div><div class="pk-top"><div class="plaque"><span>${t('pack_open')}</span></div></div>
+    <div class="pk-stage">
+      ${packKey ? `<button class="pk-box" id="pkBox">${packHTML(packKey)}<small>${t('tap_open')}</small></button>` : ''}
+      <div class="pk-reveal" id="pkRev"></div>
+    </div>
+    <div class="pk-bot" id="pkBot" style="opacity:0"><button class="btn gold xl" id="pkAll"><i class="pb-die"></i>${t('take_all')}</button>
+      <p class="pk-n">✓ ${t('cards_added', { n: got.length })}</p><p class="pk-pg" id="pkPg"></p></div>`
   document.body.appendChild(o)
-  const flips = $$('.flip', o)
-  gsap.set(flips, { opacity: 0, y: 60, scale: .6 })
-  const deal = () => {
-    gsap.to(flips, { opacity: 1, y: 0, scale: 1, duration: .45, stagger: .08, ease: 'back.out(1.6)' })
-    flips.forEach((f, i) => setTimeout(() => {
-      f.classList.add('open'); const r = CT.cards[got[i]].r
-      if (r === 'E' || r === 'L') { sfx.big(); haptic('heavy'); f.classList.add('glow') } else sfx.hop()
-    }, 600 + i * 160))
-    gsap.to('#pkOk', { opacity: 1, delay: .8 + got.length * .16 })
+  let i = -1
+  const show = () => {
+    i++; if (i >= order.length) return close()
+    const c = order[i], r = CT.cards[c].r, own = S.st.cards[c]
+    const odds = CT.odds?.[r]
+    $('#pkRev', o).innerHTML = `<h2 class="pk-h r-${r}">${t(RAR_HEAD[r])}</h2><p class="pk-sub">${t('r_' + r)}${odds ? ` · ${t('chance')} ${odds}%` : ''}</p>
+      <div class="pk-fan">${order.length > 1 ? '<i class="fb l"></i><i class="fb r"></i>' : ''}<div class="pk-card r-${r}">${cardHTML(c, { lv: own?.lv, isNew: own?.n === 1 })}</div></div>`
+    $('#pkPg', o).innerHTML = `${i + 1} / ${order.length}${order.length > 1 ? ` · ${t('tap_next')}` : ''}`
+    o.className = 'packov rr-' + r
+    gsap.fromTo($('.pk-card', o), { rotationY: 180, scale: .6, opacity: 0 }, { rotationY: 0, scale: 1, opacity: 1, duration: .6, ease: 'back.out(1.4)' })
+    gsap.fromTo($('.pk-h', o), { scale: 1.6, opacity: 0 }, { scale: 1, opacity: 1, duration: .45, delay: .15, ease: 'back.out(2)' })
+    if (r === 'E' || r === 'L') { sfx.big(); haptic('heavy') } else sfx.hop()
   }
+  const close = () => { gsap.to(o, { opacity: 0, duration: .2, onComplete: () => o.remove() }); renderTop() }
+  const start = () => { gsap.to('#pkBot', { opacity: 1, duration: .3 }); show() }
+  $('#pkRev', o).onclick = () => show()
+  $('#pkAll', o).onclick = close
   if (packKey) {
     const box = $('#pkBox', o); gsap.fromTo(box, { scale: .6, opacity: 0 }, { scale: 1, opacity: 1, duration: .5, ease: 'back.out(1.7)' })
-    gsap.to(box, { rotation: 2, yoyo: true, repeat: -1, duration: .12, ease: 'sine.inOut', delay: .5 })
-    box.onclick = () => { sfx.boom(); haptic('heavy'); gsap.killTweensOf(box); gsap.to(box, { scale: 1.4, opacity: 0, duration: .35, onComplete: () => { box.remove(); deal() } }) }
-  } else deal()
-  $('#pkOk', o).onclick = () => { o.remove(); renderTop() }
+    gsap.to($('.pack-art', box), { rotation: 2.5, yoyo: true, repeat: -1, duration: .14, ease: 'sine.inOut', delay: .5 })
+    box.onclick = () => { sfx.boom(); haptic('heavy'); gsap.to(box, { scale: 1.5, opacity: 0, duration: .35, onComplete: () => { box.remove(); start() } }) }
+  } else start()
 }
 
-// ---------------- SHOP ----------------
+const PACK_ART = { small: 'k8', big: 'r10', epic: 's11', legend: 'k12' }
+export function packHTML(k) {
+  return `<span class="pack-art p-${k}"><i class="pa-b"></i><i class="pa-b b2"></i><span class="pa-f"><img src="${art('cards/' + PACK_ART[k] + '.webp')}" onerror="this.remove()"><b>${t('p_' + k)}</b><i class="pa-d"></i></span></span>`
+}
+
+// ---------------- SHOP (pass + shop) ----------------
 function shop() {
   const s = S.st, sh = s.shop
+  $('#main').innerHTML = `<div class="seg big top-tabs"><button data-st="pass" class="${S.stab === 'pass' ? 'on' : ''}"><i class="ti ti-pass"></i>${t('pass_title')}</button><button data-st="shop" class="${S.stab === 'shop' ? 'on' : ''}"><i class="ti ti-shop"></i>${t('shop')}</button></div><div id="stBody"></div>`
+  $$('[data-st]').forEach(b => b.onclick = () => { S.stab = b.dataset.st; sfx.tap(); shop() })
+  S.stab === 'pass' ? pass() : shopBody()
+}
+function shopBody() {
+  const s = S.st, sh = s.shop, el = $('#stBody')
   const offer = o => {
     const done = sh.bought.includes(o.k)
     const body = o.card ? `<div class="of-card">${cardHTML(o.card, { lv: s.cards[o.card]?.lv, small: true })}<em>×${o.n}</em></div>`
@@ -318,25 +365,26 @@ function shop() {
     const price = o.cur === 'free' ? t('free') : `${o.cur === 'gold' ? IC.gold : IC.gems}${o.price}`
     return `<button class="offer${done ? ' done' : ''}${o.cur === 'free' ? ' free' : ''}" data-of="${o.k}" ${done ? 'disabled' : ''}>${body}<span class="pr">${done ? t('bought') : price}</span></button>`
   }
-  $('#main').innerHTML = `
-    <h3 class="sub">${t('packs')}</h3>
-    <div class="packs">${Object.entries(CT.packs).map(([k, p]) => `<button class="pack p-${k}" data-p="${k}">
-      <span class="pk-img"><img src="${art('ui/pack_' + k + '.webp')}" onerror="this.remove()"><i class="pk-fb"></i></span>
-      <b>${t('p_' + k)}</b><small>${t('p_' + k + '_d')}</small><span class="pr">${p.cur === 'gold' ? IC.gold : IC.gems}${p.price}</span></button>`).join('')}</div>
-    <h3 class="sub">${t('daily_offers')}</h3>
+  const tag = { small: '', big: 'tag_hit', epic: 'tag_epic', legend: 'tag_best' }
+  el.innerHTML = `
+    <div class="sec-h"><i class="ico chest"></i><span>${t('packs')}</span></div>
+    <div class="packs">${Object.entries(CT.packs).map(([k, p]) => `<button class="pack p-${k}" data-p="${k}">${tag[k] ? `<em class="ptag">${t(tag[k])}</em>` : ''}
+      ${packHTML(k)}<span class="pk-tx"><b>${t('p_' + k)}</b><small>${t('p_' + k + '_d')}</small><span class="pr ${p.cur}">${p.cur === 'gold' ? IC.gold : IC.gems}${p.price}</span></span></button>`).join('')}</div>
+    <div class="sec-h"><i class="ico clock"></i><span>${t('daily_offers')}</span><em><i class="ico clock"></i><b id="shT">${untilMidnight()}</b></em></div>
     <div class="offers">${sh.offers.map(offer).join('')}</div>
-    <h3 class="sub" id="gemsBlock">${t('gems_for_stars')}</h3>
-    <div class="gemsrow">${Object.entries(CT.stars).filter(([k]) => k !== 'pass').map(([k, it]) => `<button class="gpack${it.best ? ' best' : ''}" data-st="${k}">
+    <div class="sec-h" id="gemsBlock"><i class="ico gem"></i><span>${t('gems_for_stars')}</span></div>
+    <div class="gemsrow">${Object.entries(CT.stars).filter(([k]) => k !== 'pass').map(([k, it]) => `<button class="gpack${it.best ? ' best' : ''}" data-sk="${k}">
       ${it.best ? `<em>${t('best')}</em>` : ''}<i class="ico gem xl g${k}"></i><b>${it.gems}</b><span class="pr"><i class="ico star"></i>${it.stars}</span></button>`).join('')}</div>`
+  clearInterval(S.shT); S.shT = setInterval(() => { const e = $('#shT'); if (e) e.textContent = untilMidnight(); else clearInterval(S.shT) }, 1000)
   $$('[data-p]').forEach(b => b.onclick = async () => {
     const k = b.dataset.p, p = CT.packs[k]
     if (s[p.cur] < p.price) return toast(t('no_money'))
-    try { const r = await api('pack', { p: k }); setState(r.st); showCards(r.got, k); shop() } catch (e) { errToast(e) }
+    try { const r = await api('pack', { p: k }); setState(r.st); showCards(r.got, k); shopBody() } catch (e) { errToast(e) }
   })
   $$('[data-of]').forEach(b => b.onclick = async () => {
-    try { const r = await api('shop', { k: b.dataset.of }); setState(r.st); sfx.coin(); if (r.got?.length) showCards(r.got); shop() } catch (e) { errToast(e) }
+    try { const r = await api('shop', { k: b.dataset.of }); setState(r.st); sfx.coin(); if (r.got?.length) showCards(r.got); shopBody() } catch (e) { errToast(e) }
   })
-  $$('[data-st]').forEach(b => b.onclick = () => buyStars(b.dataset.st))
+  $$('[data-sk]').forEach(b => b.onclick = () => buyStars(b.dataset.sk))
 }
 export async function buyStars(item) {
   if (!tw?.initData) return toast(t('guest_buy'))
@@ -348,33 +396,36 @@ export async function buyStars(item) {
 
 // ---------------- PASS ----------------
 function pass() {
-  const s = S.st, p = s.pass, P = CT.pass
+  const s = S.st, p = s.pass, P = CT.pass, el = $('#stBody')
+  const into = p.lv >= P.lv ? P.xp : p.xp - p.lv * P.xp
+  const ic = rw => rw.pack ? `<span class="pm-pack">${packHTML(rw.pack)}</span>` : rw.gems ? `<i class="ico gem xl"></i>` : `<i class="ico gold xl"></i>`
+  const lbl = rw => rw.pack ? t('p_' + rw.pack) : fmt(rw.gems || rw.gold)
   const cell = (rw, lv, prem) => {
-    const got = (prem ? p.p : p.f).includes(lv), open = lv <= p.lv, lock = prem && !p.prem
-    const ic = rw.pack ? `<img src="${art('ui/pack_' + rw.pack + '.webp')}" onerror="this.remove()"><i class="pk-mini p-${rw.pack}"></i>` : rw.gems ? IC.gems : IC.gold
-    const n = rw.pack ? t('p_' + rw.pack) : fmt(rw.gems || rw.gold)
-    return `<button class="pc${got ? ' got' : open && !lock ? ' can' : ''}${lock ? ' lock' : ''}" data-lv="${lv}" data-pr="${prem ? 1 : 0}" ${open && !got && !lock ? '' : 'disabled'}>
-      <span class="pc-i">${ic}</span><b>${n}</b>${got ? '<i class="ck"></i>' : lock ? '<i class="lk"></i>' : ''}</button>`
+    const got = (prem ? p.p : p.f).includes(lv), open = lv <= p.lv, lock = prem && !p.prem, can = open && !got && !lock
+    return `<button class="pc${got ? ' got' : ''}${can ? ' can' : ''}${lock ? ' lock' : ''}${lv === p.lv + 1 ? ' next' : ''}" data-lv="${lv}" data-pr="${prem ? 1 : 0}" ${can ? '' : 'disabled'}>
+      <span class="pc-i">${ic(rw)}</span><b>${lbl(rw)}</b>${got ? '<i class="ck"></i>' : lock ? '<i class="lk"></i>' : can ? `<em>${t('claim')}</em>` : ''}</button>`
   }
-  const into = p.xp - p.lv * P.xp
-  $('#main').innerHTML = `
-    <section class="pass-hd"><div><h2>${t('pass_title')}</h2><small>${t('season')} ${p.s}</small></div>
-      <div class="pass-lv"><b>${p.lv}</b><small>/${P.lv}</small></div></section>
-    <div class="prog"><span>${t('pass_xp')}</span><div class="pbar"><i style="width:${p.lv >= P.lv ? 100 : into / P.xp * 100}%"></i></div><b>${p.lv >= P.lv ? 'MAX' : into + '/' + P.xp}</b></div>
-    ${p.prem ? '' : `<button class="btn prem wide" id="bPrem">${t('pass_buy')} · <i class="ico star"></i>${CT.stars.pass.stars}</button>`}
-    <div class="ptrack"><div class="pt-h"><span>${t('pass_free')}</span><span></span><span class="pm">${t('pass_prem')}</span></div>
-    ${P.f.map((rw, i) => `<div class="pt-row${i + 1 <= p.lv ? ' reached' : ''}">${cell(rw, i + 1, 0)}<span class="pt-n">${i + 1}</span>${cell(P.p[i], i + 1, 1)}</div>`).join('')}</div>`
+  const days = Math.max(1, Math.ceil((new Date(Date.UTC(new Date().getUTCFullYear(), new Date().getUTCMonth() + 1, 1)) - Date.now()) / 864e5))
+  el.innerHTML = `
+    <section class="season"><div><small>${t('season')} ${Math.max(1, (+p.s.slice(0, 4) - 2026) * 12 + +p.s.slice(5) - 11)}</small><h2>${t('season_name')}</h2><span class="sz-left"><i class="ico clock"></i>${t('days_left', { n: days })}</span></div><img src="${art('cards/k12.webp')}" onerror="this.remove()"></section>
+    <div class="pl-row"><span>${t('pass_level')}</span><b class="pl-n">${p.lv}</b><div class="pbar"><i style="width:${into / P.xp * 100}%"></i><span>${p.lv >= P.lv ? 'MAX' : `${into} / ${P.xp} XP`}</span></div></div>
+    <div class="ptrack" id="ptrack">
+      <div class="pt-lbl"><span class="pf">${t('pass_free')}</span><span class="pp">${t('pass_prem')}</span></div>
+      <div class="pt-scroll">${P.f.map((rw, i) => `<div class="pt-col${i + 1 <= p.lv ? ' reached' : ''}"><span class="pt-n">${i + 1}</span>${cell(rw, i + 1, 0)}${cell(P.p[i], i + 1, 1)}</div>`).join('')}</div>
+    </div>
+    ${p.prem ? `<div class="prem-on"><i class="ico crown"></i>${t('prem_active')}</div>` : `<button class="prem-card" id="bPrem"><span class="pc-crown"><i class="ico crown xl"></i></span><span class="grow"><b>${t('prem_title')}</b><small>${t('prem_d')}</small></span><span class="btn gold sm"><i class="ico star"></i>${CT.stars.pass.stars}</span></button>`}`
   $('#bPrem') && ($('#bPrem').onclick = () => buyStars('pass'))
   $$('.pc[data-lv]').forEach(b => b.onclick = async () => {
     try { const r = await api('pass/claim', { lv: +b.dataset.lv, prem: +b.dataset.pr }); setState(r.st); sfx.coin(); if (r.got?.length) showCards(r.got, r.rw.pack); pass() } catch (e) { errToast(e) }
   })
-  const first = $('.pc.can'); if (first) setTimeout(() => first.scrollIntoView({ block: 'center' }), 50)
+  const sc = $('.pt-scroll'), first = $('.pc.can') || $('.pc.next')
+  if (sc && first) sc.scrollLeft = Math.max(0, first.closest('.pt-col').offsetLeft - 40)
 }
 
 // ---------------- TOP ----------------
 let topScope = 'all'
 async function top() {
-  $('#main').innerHTML = `<div class="seg big"><button data-sc="all" class="${topScope === 'all' ? 'on' : ''}">${t('world')}</button><button data-sc="friends" class="${topScope === 'friends' ? 'on' : ''}">${t('friends')}</button></div><div id="tl" class="tl"><div class="spin"></div></div>`
+  $('#main').innerHTML = `<div class="plaque"><span>${t('top')}</span></div><div class="seg big"><button data-sc="all" class="${topScope === 'all' ? 'on' : ''}">${t('world')}</button><button data-sc="friends" class="${topScope === 'friends' ? 'on' : ''}">${t('friends')}</button></div><div id="tl" class="tl"><div class="spin"></div></div>`
   $$('[data-sc]').forEach(b => b.onclick = () => { topScope = b.dataset.sc; top() })
   const r = await api('top', { scope: topScope }).catch(() => ({ rows: [], pos: 0 }))
   if (S.tab !== 'top') return
@@ -462,10 +513,11 @@ async function openMaze() {
 
 // ---------------- boot ----------------
 function renderStatic() {
-  $('#tabs').innerHTML = [['home', 'home'], ['cards', 'cards'], ['shop', 'shop'], ['pass', 'pass'], ['top', 'top']].map(([k]) =>
-    `<button data-t="${k}"><i class="ti ti-${k}"></i><span>${t(k)}</span><i class="dot"></i></button>`).join('')
-  $$('#tabs button').forEach(b => b.onclick = () => { sfx.tap(); haptic(); go(b.dataset.t) })
-  document.title = t('title')
+  const tab = (k, lbl) => `<button data-t="${k}"><i class="ti ti-${k}"></i><span>${t(lbl)}</span><i class="dot"></i></button>`
+  $('#tabs').innerHTML = tab('home', 'home') + tab('cards', 'collection') + `<button class="t-play" id="tPlay"><i class="pb-die"></i></button>` + tab('shop', 'shop') + tab('top', 'top')
+  $$('#tabs [data-t]').forEach(b => b.onclick = () => { sfx.tap(); haptic(); if (b.dataset.t === 'cards') S.ctab = 'col'; go(b.dataset.t) })
+  $('#tPlay').onclick = () => { sfx.tap(); S.st?.active ? resume(S.st.active) : startBattle('quick') }
+  document.title = 'Dreadroll'
 }
 
 async function boot() {

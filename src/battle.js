@@ -33,10 +33,10 @@ class Battle {
       <div class="b-me" id="bMe"></div>
       <div class="b-zone" id="bZone">
         <div class="tray" id="bTray"><div class="tray-hint" id="bHint"><i class="hand"></i><span>${t('throw_hint')}</span></div></div>
-        <div class="slots" id="bSlots">${['attack', 'defense', 'resource'].map((k, i) => `<div class="slot sl-${k}" data-s="${i}"><small>${t(k)}</small><div class="tok" data-s="${i}"></div><em class="pv"></em></div>`).join('')}</div>
       </div>
+      <div class="slots" id="bSlots">${['attack', 'defense', 'resource'].map((k, i) => `<button class="slot sl-${k}" data-s="${i}"><i class="sl-ico"></i><span class="tok" data-s="${i}"></span><span class="sl-tx"><b>${t(k)}</b><em class="pv"></em></span></button>`).join('')}</div>
       <div class="b-btns" id="bBtns"></div>
-      <div class="hand" id="bHand"></div>
+      <div class="hand-panel"><div class="hp-h"><span><i class="ico cardsi"></i>${t('your_hand')}</span><small id="bHandN"></small></div><div class="hand" id="bHand"></div></div>
       <div class="b-peek" id="bPeek"></div>
       <div class="b-tip" id="bTip"></div>`
     document.body.appendChild(this.el)
@@ -45,7 +45,7 @@ class Battle {
       n: 3, onClack: v => sfx.clack(v), onPower: () => { haptic('heavy'); this.el.classList.add('pw'); setTimeout(() => this.el.classList.remove('pw'), 500) },
     })
     this.onResize = () => { const r = $('#bTray', this.el).getBoundingClientRect(); this.D3.resize(Math.max(1, r.width), Math.max(1, r.height)) }
-    addEventListener('resize', this.onResize); this.onResize()
+    addEventListener('resize', this.onResize); this.onResize(); this.D3.rest([1, 2, 3].map(() => 1 + Math.floor(Math.random() * 6)))
     this.bindTray()
     $('#bSur', this.el).onclick = () => this.surrender()
     this.timer = setInterval(() => this.tick(), 500)
@@ -70,7 +70,7 @@ class Battle {
   // ---------------- rendering ----------------
   render(first) {
     const v = this.v
-    $('#bRound', this.el).textContent = `${t('round')} ${v.round}`
+    $('#bRound', this.el).innerHTML = `<span>${t('round')} ${v.round}</span>`
     this.renderFoes(); this.renderMe(); this.renderZone(); this.renderHand(); this.renderBtns()
   }
 
@@ -121,17 +121,17 @@ class Battle {
     const zone = $('#bZone', this.el)
     const showTray = roll && !this.thrown
     zone.classList.toggle('throw', showTray); zone.classList.toggle('done', !roll)
-    this.D3.visible(showTray)
     $('#bHint', this.el).style.display = showTray ? '' : 'none'
-    if (showTray && this.D3.mode === 'rest') this.D3.rest([1, 1, 1])
+    if (showTray && this.D3.mode === 'rest' && this.restedFor !== this.turnKey()) { this.D3.rest([0, 0, 0].map(() => 1 + Math.floor(Math.random() * 6))); this.restedFor = this.turnKey() }
     const dice = f.dice || [1, 1, 1]
+    const sl0 = $('#bSlots', this.el); sl0.classList.toggle('live', roll && this.thrown); sl0.classList.toggle('used', myTurn && this.v.phase === 'act')
     $$('.slot', this.el).forEach((sl, s) => {
       const tok = $('.tok', sl), k = this.slots[s]
       const has = (roll && this.thrown) || (myTurn && this.v.phase === 'act')
       tok.innerHTML = has ? die2(dice[k]) : ''
       tok.classList.toggle('sel', roll && has && this.sel === s)
       $('.pv', sl).innerHTML = has ? this.preview(s, dice[k]) : ''
-      tok.onclick = () => this.tapToken(s)
+      sl.onclick = () => this.tapToken(s)
     })
   }
 
@@ -148,10 +148,10 @@ class Battle {
     const n = hand.length, mid = (n - 1) / 2
     el.innerHTML = hand.map((h, k) => {
       const c = CT.cards[h.c], ok = this.myTurn && c.cost <= mana && !this.busy
-      const rot = (k - mid) * (n > 5 ? 4 : 5), y = Math.abs(k - mid) * (n > 5 ? 5 : 6)
+      const rot = (k - mid) * 2.5, y = Math.abs(k - mid) * 3
       return `<div class="hc${ok ? ' ok' : ''}${this.cardSel === k ? ' sel' : ''}" data-k="${k}" style="--r:${rot}deg;--y:${y}px;--z:${k}">${cardHTML(h.c, { lv: h.lv, small: true })}</div>`
     }).join('')
-    el.style.setProperty('--n', n)
+    el.style.setProperty('--n', n); const hn = $('#bHandN', this.el); if (hn) hn.textContent = `${n} · ${t('deck_cards')} ${f.deck_n ?? ''}`
     $$('.hc', el).forEach(c => c.onclick = () => this.tapCard(+c.dataset.k))
     this.renderPeek()
   }
@@ -236,7 +236,6 @@ class Battle {
       gsap.set(e, { left: tray.left + pos[k].x - sz / 2, top: tray.top + pos[k].y - sz / 2, width: sz, height: sz, rotation: -20 + Math.random() * 40 })
       fl.push(gsap.to(e, { left: tok.left, top: tok.top, rotation: 0, duration: .45, delay: .08 * s, ease: 'power3.inOut', onComplete: () => e.remove() }))
     })
-    this.D3.visible(false)
     await wait(600)
   }
 
@@ -270,7 +269,7 @@ class Battle {
     let v
     try { v = await api('battle/act', { bid: this.bid, op: 'reroll', keep }) } catch (e) { this.busy = false; this.render(); return errToast(e) }
     // visual re-throw of the dice that changed
-    $('#bZone', this.el).classList.add('throw'); this.D3.visible(true); sfx.dice()
+    sfx.dice()
     this.lastE = v.e; this.v = v; this.D = JSON.parse(JSON.stringify(v.f))
     if (this.D3.throwAuto()) { this.D3.setResult(v.f[v.me].dice); await this.D3.done() }
     await this.flyTokens(); this.busy = false; this.render()
@@ -419,23 +418,34 @@ class Battle {
       let rw = v.rw
       for (let k = 0; !rw && k < 4; k++) { await wait(500); try { rw = (await api('battle/get', { bid: this.bid, seq: -9 })).rw } catch (e) {} }
       rw = rw || {}
+      let st = S.st; try { st = await api('state'); setState(st) } catch (e) {}
       win ? sfx.big() : sfx.fail(); haptic(win ? 'heavy' : 'light')
+      const R = CT.ranks, ri = st.rank, next = R[ri + 1], lo = R[ri][0]
+      const pct = next ? Math.max(0, Math.min(100, (st.rating - lo) / (next[0] - lo) * 100)) : 100
+      const card = rw.got?.[0]
       const o = document.createElement('div'); o.className = 'result ' + (win ? 'win' : 'lose')
-      o.innerHTML = `<div class="rs-in">
-        <div class="rs-crest"><img src="${art(win ? 'ui/victory.webp' : 'ui/defeat.webp')}" onerror="this.remove()"></div>
+      o.innerHTML = `<div class="rs-rays"></div><div class="rs-in">
+        <small class="rs-over">${t('match_over')}</small>
         <h1>${win ? t('victory') : t('defeat')}</h1>
-        ${v.mode === 'boss' && rw.dmg != null ? `<p class="rs-sub">${t('boss_hp')}: −${rw.dmg}</p>` : ''}
-        ${rw.rating != null ? `<p class="rs-rt ${rw.rating >= 0 ? 'up' : 'dn'}">${t('rating')} ${rw.rating >= 0 ? '+' : ''}${rw.rating}</p>` : ''}
-        <h3>${t('rewards')}</h3>${rwHTML(rw)}
-        <button class="btn gold wide" id="rsOk">${t('continue')}</button></div>`
+        <p class="rs-sub">${win ? t('win_sub') : t('lose_sub')}${v.mode === 'boss' && rw.dmg != null ? ` · −${rw.dmg} ${t('hp').toLowerCase()}` : ''}</p>
+        <div class="plaque sm"><span>${win ? t('win_rewards') : t('rewards')}</span></div>
+        <div class="rs-pan">
+          <div class="rp gold"><i class="ico gold xxl"></i><b>+${rw.gold || 0}</b><small>${t('gold')}</small></div>
+          <div class="rp xp"><i class="ico xp xxl"></i><b>+${rw.xp || 0}</b><small>${t('xp')}</small></div>
+        </div>
+        ${win && st.streak > 1 ? `<p class="rs-streak">🔥 ${t('streak')}: ×${st.streak}</p>` : ''}
+        ${card ? `<div class="rs-new"><div class="ribbon">${t('new_card')}</div><div class="rs-card">${cardHTML(card, { lv: st.cards[card]?.lv })}</div></div>` : ''}
+        ${rw.rating != null ? `<div class="rs-rank"><div class="rr-l"><i class="rk big rk${ri}"></i><small>${CT.ranks[ri][2]}</small></div>
+          <div class="rr-m"><b>${st.rating}</b><small>${t('pts')}</small><span class="rr-d ${rw.rating >= 0 ? 'up' : 'dn'}">${rw.rating >= 0 ? '+' : ''}${rw.rating}</span>
+          <div class="pbar"><i style="width:${pct}%"></i></div>${next ? `<small class="rr-to">${t('to_rank', { r: next[2], n: next[0] - st.rating })}</small>` : ''}</div>
+          ${next ? `<div class="rr-l dim"><i class="rk big rk${ri + 1}"></i><small>${next[2]}</small></div>` : ''}</div>` : ''}
+        <div class="rs-btns"><button class="btn green" id="rsAgain"><i class="pb-die"></i>${t('again')}</button><button class="btn dim" id="rsOk"><i class="ico home"></i>${t('to_menu')}</button></div></div>`
       document.body.appendChild(o)
-      gsap.fromTo($('.rs-in', o), { scale: .8, opacity: 0 }, { scale: 1, opacity: 1, duration: .45, ease: 'back.out(1.6)' })
-      gsap.fromTo($('h1', o), { letterSpacing: '.6em', opacity: 0 }, { letterSpacing: '.12em', opacity: 1, duration: .8, delay: .15 })
-      $('#rsOk', o).onclick = () => {
-        o.remove(); this.destroy()
-        if (rw.got?.length) showCards(rw.got, rw.pack)
-        this.onEnd && this.onEnd(v)
-      }
+      gsap.fromTo($('h1', o), { scale: 2.2, opacity: 0 }, { scale: 1, opacity: 1, duration: .55, ease: 'back.out(1.6)' })
+      gsap.fromTo($$('.rs-in > *:not(h1)', o), { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: .35, stagger: .07, delay: .25 })
+      const done = again => { o.remove(); this.destroy(); this.onEnd && this.onEnd(v, again) }
+      $('#rsOk', o).onclick = () => done(false)
+      $('#rsAgain', o).onclick = () => done(true)
     }, 700)
   }
 }
