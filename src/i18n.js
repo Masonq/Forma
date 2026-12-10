@@ -1,6 +1,6 @@
 const EN = {
   energy: 'ENERGY', multiplier: 'Multiplier',
-  tab_board: 'Board', tab_city: 'Empire', tab_friends: 'Friends', tab_album: 'Cards', tab_shop: 'Shop',
+  tab_board: 'Board', tab_city: 'Empire', tab_friends: 'Friends', tab_album: 'Collection', tab_shop: 'Shop',
   roll: 'ROLL', hold_auto: 'Hold for auto-roll', auto_on: 'Auto-roll · tap to stop', no_dice: 'Out of dice', next_die: '+1 in {}',
   full: 'Full', mult_hint: 'Multiplier: costs ×{} dice, pays ×{}',
   t_start: 'START', t_coin: 'Coins', t_attack: 'Attack', t_heist: 'Heist', t_shield: 'Shield', t_chest: 'Chest', t_chance: 'Chance',
@@ -31,7 +31,7 @@ const EN = {
 }
 const RU = {
   energy: 'ЭНЕРГИЯ', multiplier: 'Множитель',
-  tab_board: 'Поле', tab_city: 'Империя', tab_friends: 'Друзья', tab_album: 'Карты', tab_shop: 'Магазин',
+  tab_board: 'Поле', tab_city: 'Империя', tab_friends: 'Друзья', tab_album: 'Коллекция', tab_shop: 'Магазин',
   roll: 'БРОСОК', hold_auto: 'Удерживай для автоброска', auto_on: 'Автобросок · нажми, чтобы стоп', no_dice: 'Кубики закончились', next_die: '+1 через {}',
   full: 'Полно', mult_hint: 'Множитель: ×{} кубиков, награда ×{}',
   t_start: 'СТАРТ', t_coin: 'Монеты', t_attack: 'Атака', t_heist: 'Налёт', t_shield: 'Щит', t_chest: 'Сундук', t_chance: 'Шанс',
