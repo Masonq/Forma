@@ -1,4 +1,4 @@
-"""Кости Судьбы API: dice + card battler for Telegram Mini Apps (+browser), bot, Russian admin CRM."""
+"""Dreadroll API: dice + card battler for Telegram Mini Apps (+browser), bot, Russian admin CRM."""
 import asyncio, hashlib, hmac, json, math, os, random, secrets, sqlite3, string, threading, time, urllib.request
 from urllib.parse import parse_qsl
 from fastapi import FastAPI, HTTPException, Response, Cookie
@@ -1115,11 +1115,11 @@ RU_CODES = ('ru', 'uk', 'be', 'kk', 'ky', 'uz', 'tg', 'hy', 'az', 'ka')
 lang_of = lambda code: 'ru' if (code or '')[:2] in RU_CODES else 'en'
 PLAY = {'ru': 'Играть', 'en': 'Play'}
 BOT_DESC = {
-    'en': ('Dice of Fate — a dark fantasy dice-and-card battler, right inside Telegram.\n\n'
+    'en': ('Dreadroll — a dark fantasy dice-and-card battler, right inside Telegram.\n\n'
            'Roll three dice, send each to Attack, Defense or Mana, then play cards from your hand to crush the enemy.\n\n'
            '45 cards of four suits: Bones, Blood, Runes and Shadows\nLive duels and 2v2 with a friend\nDaily boss and the Dark Labyrinth\nBattle pass, packs and ranked ladder\n\n'
            'No download. Tap Play to start.'),
-    'ru': ('Кости Судьбы — мрачный фэнтези-баттлер на кубиках и картах прямо в Telegram.\n\n'
+    'ru': ('Dreadroll — мрачный фэнтези-баттлер на кубиках и картах прямо в Telegram.\n\n'
            'Бросай три кости, отправляй каждую в Атаку, Защиту или Ресурс и разыгрывай карты, чтобы сокрушить врага.\n\n'
            '45 карт четырёх мастей: Кости, Кровь, Руны и Тени\nЖивые дуэли и бои 2 на 2 с другом\nЕжедневный босс и Тёмный лабиринт\nБоевой пропуск, наборы и рейтинг\n\n'
            'Без скачивания. Жми «Играть».')}
@@ -1148,14 +1148,14 @@ def bot_setup():
     me = tg('getMe').get('result', {}); BOT['username'] = me.get('username', '')
     tg('deleteWebhook')
     tg('setChatMenuButton', menu_button={'type': 'web_app', 'text': 'Play', 'web_app': {'url': GAME_URL + '?v=' + VERSION}})
-    tg('setMyCommands', commands=[{'command': 'start', 'description': 'Play Dice of Fate'}])
+    tg('setMyCommands', commands=[{'command': 'start', 'description': 'Play Dreadroll'}])
     tg('setMyDescription', description=BOT_DESC['en']); tg('setMyShortDescription', short_description=BOT_SHORT['en'])
     for lc in RU_CODES[:3]:
-        tg('setMyCommands', commands=[{'command': 'start', 'description': 'Играть в Кости Судьбы'}], language_code=lc)
+        tg('setMyCommands', commands=[{'command': 'start', 'description': 'Играть в Dreadroll'}], language_code=lc)
         tg('setMyDescription', description=BOT_DESC['ru'], language_code=lc); tg('setMyShortDescription', short_description=BOT_SHORT['ru'], language_code=lc)
-        try: tg('setMyName', name='Кости Судьбы', language_code=lc)
+        try: tg('setMyName', name='Dreadroll', language_code=lc)
         except Exception: pass
-    try: tg('setMyName', name='Dice of Fate')
+    try: tg('setMyName', name='Dreadroll')
     except Exception as e: print('name', e, flush=True)
     for (aid,) in db().execute('select uid from admins').fetchall(): menu_admin(aid)
     av = os.path.join(HERE, 'avatar.jpg'); mark = os.path.join(os.path.dirname(DB), '.avatar')
@@ -1187,7 +1187,7 @@ def on_message(m):
         if c.execute('select 1 from admins where uid=?', (fr['id'],)).fetchone():
             menu_admin(fr['id'])
             t = secrets.token_urlsafe(24); c.execute('insert into sessions values(?,?,?)', ('L' + t, fr['id'], now + 600))
-            tg('sendMessage', chat_id=cid, text='<b>Админ-панель «Кости Судьбы»</b>\n\nВ Telegram — первая кнопка. Для браузера на компьютере — вторая: ссылка одноразовая, действует 10 минут.',
+            tg('sendMessage', chat_id=cid, text='<b>Админ-панель Dreadroll</b>\n\nВ Telegram — первая кнопка. Для браузера на компьютере — вторая: ссылка одноразовая, действует 10 минут.',
                parse_mode='HTML', reply_markup={'inline_keyboard': [[{'text': 'Открыть админ-панель', 'web_app': {'url': f'{GAME_URL}api/admin/ui?v={now}'}}],
                                                                     [{'text': 'Ссылка для браузера', 'url': f'{GAME_URL}api/admin/login?t={t}'}]]})
         return

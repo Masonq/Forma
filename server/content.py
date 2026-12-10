@@ -1,4 +1,4 @@
-"""Static game content for Кости Судьбы: cards, enemies, packs, pass, ranks, shop."""
+"""Static game content for Dreadroll: cards, enemies, packs, pass, ranks, shop."""
 SUITS = {'k': 'bones', 'b': 'blood', 'r': 'runes', 's': 'shadows'}
 RAR = {'C': 'common', 'R': 'rare', 'E': 'epic', 'L': 'legendary'}
 

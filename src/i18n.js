@@ -1,5 +1,5 @@
 const RU = {
-  title: 'Кости Судьбы', play: 'В бой', play_card: 'Разыграть', waiting_host: 'Ждём, когда создатель начнёт бой', home: 'Главная', cards: 'Карты', shop: 'Магазин', pass: 'Пропуск', top: 'Рейтинг',
+  title: 'Dreadroll', play: 'В бой', play_card: 'Разыграть', waiting_host: 'Ждём, когда создатель начнёт бой', home: 'Главная', cards: 'Карты', shop: 'Магазин', pass: 'Пропуск', top: 'Рейтинг',
   quick: 'Быстрый бой', quick_d: 'Сражение с порождением тьмы', duel: 'Дуэль', duel_d: 'Живой игрок, рейтинг', team: '2 на 2', team_d: 'Вместе с другом',
   boss: 'Босс дня', boss_d: 'Награды ×2', maze: 'Тёмный лабиринт', maze_d: '6 залов, одна жизнь', event: 'Событие',
   energy: 'Энергия', gold: 'Золото', gems: 'Кристаллы', lvl: 'Ур.', rank: 'Ранг', rating: 'Рейтинг', season: 'Сезон',
@@ -39,7 +39,7 @@ const RU = {
   vs: 'против', ghost: 'тень', live: 'вживую', round: 'Раунд', deck_cards: 'в колоде', disc: 'сброс', opp_played: 'разыгрывает',
 }
 const EN = {
-  title: 'Dice of Fate', play: 'Battle', play_card: 'Play', waiting_host: 'Waiting for the host to start', home: 'Home', cards: 'Cards', shop: 'Shop', pass: 'Pass', top: 'Ranking',
+  title: 'Dreadroll', play: 'Battle', play_card: 'Play', waiting_host: 'Waiting for the host to start', home: 'Home', cards: 'Cards', shop: 'Shop', pass: 'Pass', top: 'Ranking',
   quick: 'Quick battle', quick_d: 'Fight a creature of darkness', duel: 'Duel', duel_d: 'Live player, ranked', team: '2 vs 2', team_d: 'Together with a friend',
   boss: 'Daily boss', boss_d: 'Rewards ×2', maze: 'Dark Labyrinth', maze_d: '6 halls, one life', event: 'Event',
   energy: 'Energy', gold: 'Gold', gems: 'Gems', lvl: 'Lv.', rank: 'Rank', rating: 'Rating', season: 'Season',

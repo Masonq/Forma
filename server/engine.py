@@ -1,4 +1,4 @@
-"""Battle engine for Кости Судьбы. Server-authoritative; any number of fighters split into two teams.
+"""Battle engine for Dreadroll. Server-authoritative; any number of fighters split into two teams.
 
 A battle is a plain dict (JSON-serialisable). Fighters act in `order`; a human fighter's turn has two phases:
   roll -> (reroll) -> commit dice to Атака/Защита/Ресурс -> act (play cards) -> end.

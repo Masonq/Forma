@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Кости Судьбы: static site + API + bot. Run as root:  bash <(curl -fsSL https://raw.githubusercontent.com/Masonq/Forma/kosti/deploy/setup.sh)
+# Dreadroll: static site + API + bot. Run as root:  bash <(curl -fsSL https://raw.githubusercontent.com/Masonq/Forma/kosti/deploy/setup.sh)
 set -uo pipefail
 APP=/opt/kosti; DATA=/opt/kosti-data; BR=kosti; REPO=https://github.com/Masonq/Forma.git
 DOMAIN=kosti.89-208-113-147.sslip.io; EMAIL=maxsim_kolesnikov@icloud.com; PORT=8151
