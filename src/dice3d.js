@@ -8,11 +8,11 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
 const AW = 1152, AH = 2048
-const ANCHOR = [571, 1172]                     // art point where the world origin sits (the tray in front of the city)
+const ANCHOR = [576, 1240]                     // art point where the world origin sits (the tray in front of the city)
 const BASE = [3, 4, 1, 6, 2, 5]                // values on +x,-x,+y,-y,+z,-z (opposites sum to 7)
 const OPP = [1, 0, 3, 2, 5, 4]
 const NORM = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(a => new CANNON.Vec3(...a))
-const B = { x0: -3.1, x1: 3.1, z0: -2.0, z1: 2.3 }  // invisible walls of the throwing area
+const B = { x0: -3.4, x1: 3.4, z0: -2.2, z1: 1.9 }  // invisible walls of the throwing area
 const STEP = 1 / 60, HOLD_Y = 3.4
 
 function faceTexture(v) {
@@ -55,7 +55,7 @@ export function createDice(host, { onClack, onLand } = {}) {
   const scene = new THREE.Scene()
   const pm = new THREE.PMREMGenerator(renderer); scene.environment = pm.fromScene(new RoomEnvironment(), .04).texture
   const camera = new THREE.PerspectiveCamera(22, 9 / 16, 10, 300)
-  const EL = 38 * Math.PI / 180, DIST = 64
+  const EL = 46 * Math.PI / 180, DIST = 70
   camera.position.set(0, Math.sin(EL) * DIST, Math.cos(EL) * DIST); camera.lookAt(0, 0, 0)
   scene.add(new THREE.HemisphereLight(0xfff1d6, 0x1a2140, .4))
   const sun = new THREE.DirectionalLight(0xffe2a8, 2.4); sun.position.set(-5, 14, 7); sun.castShadow = true

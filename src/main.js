@@ -9,7 +9,7 @@ import { t, initLang, setLang, lang, applyStatic } from './i18n.js'
 import { sfx, soundOn, setSound } from './sfx.js'
 import { createDice } from './dice3d.js'
 
-const AV = '7'
+const AV = '8'
 const TG = window.Telegram?.WebApp
 const inTG = !!(TG && TG.initData)
 const $ = s => document.querySelector(s)
@@ -108,11 +108,9 @@ async function autoLoop() { while (auto) { if (!S || S.dice < mult) { auto = fal
 
 // ---------------- board: the approved concept art is the stage; live pieces sit on its 24 painted tiles ----------------
 const N = 24, AW = 1152, AH = 2048
-const TILES = [[577, 1340], [447, 1245], [338, 1185], [240, 1112], [148, 1052], [62, 990], [25, 935], [110, 878], [222, 825], [318, 790],
-  [410, 750], [493, 712], [577, 677], [660, 710], [742, 752], [830, 790], [922, 830], [1025, 880], [1115, 930], [1070, 990],
-  [1000, 1050], [912, 1115], [815, 1185], [712, 1248]]
+const TILES = [[576, 1378], [477, 1286], [388, 1204], [307, 1129], [235, 1060], [167, 996], [100, 933], [192, 865], [276, 802], [354, 743], [431, 685], [505, 627], [579, 569], [653, 627], [733, 686], [804, 745], [882, 805], [963, 868], [1053, 934], [986, 996], [918, 1059], [845, 1128], [764, 1204], [675, 1286]]
 const ICON = { coin: 'i_coin', attack: 'i_attack', heist: 'i_heist', shield: 'i_shield', chest: 'i_chest', chance: 'i_chance' }
-const depth = y => (y - 677) / (1340 - 677)           // 0 back row .. 1 front row
+const depth = y => (y - 569) / (1378 - 569)           // 0 back corner .. 1 front corner
 let U = 1, D3 = null                                   // screen px per art px; 3D dice
 function buildBoard() {
   const pc = $('#pieces'); pc.querySelectorAll('.pc').forEach(e => e.remove())
@@ -120,7 +118,7 @@ function buildBoard() {
     const [x, y] = TILES[i], e = document.createElement('div'), d = depth(y)
     e.className = 'pc t-' + k; e.dataset.i = i
     e.style.left = x / AW * 100 + '%'; e.style.top = y / AH * 100 + '%'; e.style.zIndex = y
-    e.style.setProperty('--s', (88 + 46 * d).toFixed(0))
+    e.style.setProperty('--s', (74 + 40 * d).toFixed(0))
     e.innerHTML = k === 'start' ? '' : `<img src="${art(ICON[k])}" alt="">`
     pc.appendChild(e)
   })
@@ -131,7 +129,7 @@ function placeToken(i, anim = false) {
   const tk = $('#token'), te = tileEl(i); if (!te) return
   const { x, y } = center(i), d = depth(TILES[i][1])
   tk.style.zIndex = TILES[i][1] + 1
-  const sc = .8 + .35 * d
+  const sc = .72 + .3 * d
   if (!anim) { gsap.set(tk, { x, y, scale: sc }); return }
   return new Promise(res => {
     gsap.timeline({ onComplete: res })
@@ -548,7 +546,7 @@ async function boot() {
   }
   initLang(TG?.initDataUnsafe?.user?.language_code || navigator.language)
   applyStatic()
-  $('#bg').style.backgroundImage = `url(${art('bg_n')})`; $('#stage').style.backgroundImage = `url(${art('stage')})`
+  $('#bg').style.backgroundImage = `url(${art('bg_n')})`; $('#stage').style.backgroundImage = `url(${art('stage')})`; $('#bRoll').style.backgroundImage = `url(${art('stage')})`
   const ref = new URLSearchParams(location.search).get('ref') || TG?.initDataUnsafe?.start_param || ''
   gsap.to('#loader .lbar i', { width: '60%', duration: 1.2 })
   let j
