@@ -1,9 +1,10 @@
 // Battle screen: replays server events, 3D dice throw, dice-to-slot assignment, hand of cards, live polling.
 import gsap from 'gsap'
 import { t, getLang } from './i18n.js'
-import { CT, cardHTML, cname, ename, enemyArt, avaArt, art, effects, effText } from './cards.js'
+import { CT, cardHTML, cardAHTML, cname, ename, enemyArt, avaArt, art, effects, effText } from './cards.js'
 import { sfx } from './sfx.js'
-import { api, toast, errToast, haptic, S, setState, rwHTML, esc, showCards } from './main.js'
+import { api, toast, errToast, haptic, S, setState, rwHTML, esc, showCards, UI } from './main.js'
+import { setSound, soundOn } from './sfx.js'
 import { createDice } from './dice3d.js'
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
@@ -25,18 +26,28 @@ class Battle {
     this.slots = [0, 2, 1]          // dice index in [attack, defense, resource]
     this.sel = -1; this.cardSel = -1; this.tgt = -1; this.thrown = false; this.thrownTurn = -1
     this.el = document.createElement('div'); this.el.className = 'battle'
+    const RU = getLang() === 'ru'
+    const btn = (k, img) => `<button class="slot sl-${k}" data-s="${['attack', 'defense', 'resource'].indexOf(k)}"><img class="sl-bg" src="${UI('btn_' + img + (RU ? '_ru' : '') + '.png')}">${RU ? '' : `<b class="sl-lbl">${t(k)}</b>`}<span class="tok" data-s="${['attack', 'defense', 'resource'].indexOf(k)}"></span><em class="pv"></em></button>`
     this.el.innerHTML = `
       <div class="b-bg"><img src="${art('ui/bg_battle.webp')}" onerror="this.remove()"></div>
-      <div class="b-top"><button class="b-flag" id="bSur" aria-label="surrender"></button><div class="b-round" id="bRound"></div><div class="b-timer" id="bTimer"></div></div>
+      <div class="b-hdr">
+        <button class="bh-me" id="bGear"><span class="h-ava"><img class="h-pic" src="${avaArt(S.st.ava)}" onerror="this.remove()"><img class="h-frame" src="${UI('avaframe.png')}"></span><span class="bh-who"><b>${esc(S.st.name)}</b><small>${t('lvl')} ${S.st.lvl}</small></span></button>
+        <div class="bh-plaque"><img src="${UI('plaque_brand.png')}"><b>Dreadroll</b></div>
+        <div class="bh-res"><span class="h-pill gold"><img src="${UI('pill_gold.png')}"><b>${S.st.gold}</b></span><button class="bh-flag" id="bSur"><img src="${UI('gear.png')}"></button></div>
+      </div>
+      <div class="b-round" id="bRound"></div>
       <div class="b-foes" id="bFoes"></div>
       <div class="b-turn" id="bTurn"></div>
-      <div class="b-me" id="bMe"></div>
       <div class="b-zone" id="bZone">
         <div class="tray" id="bTray"><div class="tray-hint" id="bHint"><i class="hand"></i><span>${t('throw_hint')}</span></div></div>
+        <button class="b-reroll" id="bRe"><i></i><b></b></button>
       </div>
-      <div class="slots" id="bSlots">${['attack', 'defense', 'resource'].map((k, i) => `<button class="slot sl-${k}" data-s="${i}"><i class="sl-ico"></i><span class="tok" data-s="${i}"></span><span class="sl-tx"><b>${t(k)}</b><em class="pv"></em></span></button>`).join('')}</div>
-      <div class="b-btns" id="bBtns"></div>
-      <div class="hand-panel"><div class="hp-h"><span><i class="ico cardsi"></i>${t('your_hand')}</span><small id="bHandN"></small></div><div class="hand" id="bHand"></div></div>
+      <div class="b-me" id="bMe"></div>
+      <div class="slots" id="bSlots">${btn('attack', 'atk')}${btn('defense', 'def')}${btn('resource', 'res')}</div>
+      <div class="hand-panel"><div class="hp-h"><span class="hp-chip"><img src="${UI('handchip.png')}"><b>${t('your_hand')}</b></span><small id="bHandN"></small></div><div class="hand" id="bHand"></div></div>
+      <div class="b-foot"><button class="bf-r" id="bHelp"><img src="${UI('b_help.png')}"><small>${t('help')}</small></button>
+        <button class="bf-pill" id="bAct"><img src="${UI('turnpill.png')}"><span class="bf-gems" id="bGems"></span><b id="bActL"></b></button>
+        <button class="bf-r" id="bSnd"><img src="${UI('b_sound.png')}"><small>${t('sound')}</small></button></div>
       <div class="b-peek" id="bPeek"></div>
       <div class="b-tip" id="bTip"></div>`
     document.body.appendChild(this.el)
@@ -48,6 +59,12 @@ class Battle {
     addEventListener('resize', this.onResize); this.onResize(); this.D3.rest([1, 2, 3].map(() => 1 + Math.floor(Math.random() * 6)))
     this.bindTray()
     $('#bSur', this.el).onclick = () => this.surrender()
+    $('#bGear', this.el).onclick = () => this.surrender()
+    $('#bHelp', this.el).onclick = () => { S.st.tut = 0; this.tip(this.v.phase === 'roll' ? (this.thrown ? 2 : 1) : 3) }
+    $('#bSnd', this.el).onclick = () => { setSound(!soundOn()); this.el.classList.toggle('mute', !soundOn()); toast(t('sound') + ': ' + (soundOn() ? t('on') : t('off'))) }
+    this.el.classList.toggle('mute', !soundOn())
+    $('#bAct', this.el).onclick = () => this.mainAction()
+    $('#bRe', this.el).onclick = () => this.reroll()
     this.timer = setInterval(() => this.tick(), 500)
     // first paint: no replay of old events, just the current state
     this.lastE = v.e; this.D = JSON.parse(JSON.stringify(v.f))
@@ -70,7 +87,7 @@ class Battle {
   // ---------------- rendering ----------------
   render(first) {
     const v = this.v
-    $('#bRound', this.el).innerHTML = `<span>${t('round')} ${v.round}</span>`
+    $('#bRound', this.el).innerHTML = `${t('round')} ${v.round}<i id="bTimer"></i>`
     this.renderFoes(); this.renderMe(); this.renderZone(); this.renderHand(); this.renderBtns()
   }
 
@@ -109,11 +126,11 @@ class Battle {
     const f = this.me, d = this.fd(f.i)
     const mana = this.myTurn ? f.mana : 0
     $('#bMe', this.el).innerHTML = `
-      <span class="ava"><img src="${avaArt(f.ava)}" onerror="this.remove()"><em>${f.lvl}</em></span>
-      <div class="me-mid"><div class="hpbar me"><i style="width:${Math.max(0, d.hp / f.mx * 100)}%"></i><span>${Math.max(0, d.hp)}/${f.mx}</span></div><div class="sts">${this.statusHTML(d.st)}</div>
-        ${this.allies().map(a => { const x = this.fd(a.i); return `<div class="ally${x.hp <= 0 ? ' dead' : ''}${this.v.turn === a.i ? ' act' : ''}" data-i="${a.i}"><b>${esc(a.name)}</b><div class="hpbar"><i style="width:${Math.max(0, x.hp / a.mx * 100)}%"></i><span>${Math.max(0, x.hp)}</span>${x.arm ? `<em class="armb">${x.arm}</em>` : ''}</div></div>` }).join('')}</div>
+      <div class="me-hp"><img class="me-heart" src="${UI('heart.png')}"><div class="hpbar me"><i style="width:${Math.max(0, d.hp / f.mx * 100)}%"></i><span>${Math.max(0, d.hp)}/${f.mx}</span></div></div>
       <div class="armor${d.arm ? '' : ' z'}"><i></i><b>${d.arm}</b></div>
-      <div class="mana"><i></i><b>${mana}</b></div>`
+      <div class="mana"><i></i><b>${mana}</b></div>
+      <div class="sts">${this.statusHTML(d.st)}</div>
+      ${this.allies().map(a => { const x = this.fd(a.i); return `<div class="ally${x.hp <= 0 ? ' dead' : ''}${this.v.turn === a.i ? ' act' : ''}" data-i="${a.i}"><b>${esc(a.name)}</b><div class="hpbar"><i style="width:${Math.max(0, x.hp / a.mx * 100)}%"></i><span>${Math.max(0, x.hp)}</span></div></div>` }).join('')}`
   }
 
   renderZone() {
@@ -149,7 +166,7 @@ class Battle {
     el.innerHTML = hand.map((h, k) => {
       const c = CT.cards[h.c], ok = this.myTurn && c.cost <= mana && !this.busy
       const rot = (k - mid) * 2.5, y = Math.abs(k - mid) * 3
-      return `<div class="hc${ok ? ' ok' : ''}${this.cardSel === k ? ' sel' : ''}" data-k="${k}" style="--r:${rot}deg;--y:${y}px;--z:${k}">${cardHTML(h.c, { lv: h.lv, small: true })}</div>`
+      return `<div class="hc${ok ? ' ok' : ''}${this.cardSel === k ? ' sel' : ''}" data-k="${k}" style="--r:${rot}deg;--y:${y}px;--z:${k}">${cardAHTML(h.c, { lv: h.lv })}</div>`
     }).join('')
     el.style.setProperty('--n', n); const hn = $('#bHandN', this.el); if (hn) hn.textContent = `${n} · ${t('deck_cards')} ${f.deck_n ?? ''}`
     $$('.hc', el).forEach(c => c.onclick = () => this.tapCard(+c.dataset.k))
@@ -170,20 +187,24 @@ class Battle {
   }
 
   renderBtns() {
-    const f = this.me, el = $('#bBtns', this.el), v = this.v
-    if (v.over) { el.innerHTML = ''; return }
-    if (!this.myTurn) {
-      const cur = v.f[v.turn]
-      el.innerHTML = `<div class="wait">${cur?.team === f.team ? t('ally_turn') : t('enemy_turn')}<i class="dots"></i></div>`; return
-    }
-    if (v.phase === 'roll' && !this.thrown) { el.innerHTML = `<button class="btn gold wide" id="bThrow">${t('tap_throw')}</button>`; $('#bThrow', el).onclick = () => this.autoThrow(); return }
-    if (v.phase === 'roll') {
-      el.innerHTML = `<button class="btn dim" id="bRe" ${f.rr > 0 && !this.busy ? '' : 'disabled'}>${this.sel >= 0 ? t('reroll_sel', { n: 1 }) : t('reroll')}<em>${f.rr}</em></button>
-        <button class="btn gold" id="bCommit" ${this.busy ? 'disabled' : ''}>${t('commit')}</button>`
-      $('#bRe', el).onclick = () => this.reroll(); $('#bCommit', el).onclick = () => this.commit(); return
-    }
-    el.innerHTML = `<div class="hint-s">${t('cards_hint')}</div><button class="btn red" id="bEnd" ${this.busy ? 'disabled' : ''}>${t('end_turn')}</button>`
-    $('#bEnd', el).onclick = () => this.endTurn()
+    const f = this.me, v = this.v, L = $('#bActL', this.el), P = $('#bAct', this.el), R = $('#bRe', this.el), G = $('#bGems', this.el)
+    const rr = this.myTurn && v.phase === 'roll' ? f.rr : 0
+    G.innerHTML = Array.from({ length: 3 }, (_, i) => `<img src="${UI(i < rr ? 'gem_on.png' : 'gem_off.png')}">`).join('')
+    R.style.display = this.myTurn && v.phase === 'roll' && this.thrown && f.rr > 0 ? '' : 'none'
+    R.disabled = this.busy; $('b', R).textContent = this.sel >= 0 ? t('reroll_sel', { n: 1 }) : t('reroll')
+    P.className = 'bf-pill'
+    if (v.over) { L.textContent = ''; P.disabled = true; return }
+    if (!this.myTurn) { const cur = v.f[v.turn]; L.textContent = cur?.team === f.team ? t('ally_turn') : t('enemy_turn'); P.disabled = true; P.classList.add('wait'); return }
+    P.disabled = this.busy
+    if (v.phase === 'roll' && !this.thrown) { L.textContent = t('tap_throw'); P.classList.add('go'); return }
+    if (v.phase === 'roll') { L.textContent = t('commit'); P.classList.add('go'); return }
+    L.textContent = t('end_turn'); P.classList.add('end')
+  }
+  mainAction() {
+    const v = this.v; if (!this.myTurn || this.busy || v.over) return
+    if (v.phase === 'roll' && !this.thrown) return this.autoThrow()
+    if (v.phase === 'roll') return this.commit()
+    return this.endTurn()
   }
 
   tick() {
@@ -192,7 +213,7 @@ class Battle {
     const cur = v.f[v.turn]
     if (!cur || cur.kind !== 'human') { el.textContent = ''; return }
     const left = Math.max(0, Math.round(v.dl - Date.now() / 1000 + this.skew))
-    el.textContent = left + t('turn_timer'); el.classList.toggle('low', left <= 10)
+    el.textContent = ' · ' + left + t('turn_timer'); el.classList.toggle('low', left <= 10)
   }
   get skew() { return this._skew ?? 0 }
 
@@ -422,24 +443,23 @@ class Battle {
       win ? sfx.big() : sfx.fail(); haptic(win ? 'heavy' : 'light')
       const R = CT.ranks, ri = st.rank, next = R[ri + 1], lo = R[ri][0]
       const pct = next ? Math.max(0, Math.min(100, (st.rating - lo) / (next[0] - lo) * 100)) : 100
-      const card = rw.got?.[0]
+      const card = rw.got?.[0], RUx = getLang() === 'ru'
       const o = document.createElement('div'); o.className = 'result ' + (win ? 'win' : 'lose')
       o.innerHTML = `<div class="rs-rays"></div><div class="rs-in">
-        <small class="rs-over">${t('match_over')}</small>
-        <h1>${win ? t('victory') : t('defeat')}</h1>
-        <p class="rs-sub">${win ? t('win_sub') : t('lose_sub')}${v.mode === 'boss' && rw.dmg != null ? ` · −${rw.dmg} ${t('hp').toLowerCase()}` : ''}</p>
-        <div class="plaque sm"><span>${win ? t('win_rewards') : t('rewards')}</span></div>
+        ${win && RUx ? `<img class="rs-title" src="${UI('title_win_ru.png')}">` : `<small class="rs-over">${t('match_over')}</small><h1>${win ? t('victory') : t('defeat')}</h1><p class="rs-sub">${win ? t('win_sub') : t('lose_sub')}</p>`}
+        ${v.mode === 'boss' && rw.dmg != null ? `<p class="rs-sub">${t('boss_hp')}: −${rw.dmg}</p>` : ''}
+        <div class="rs-ph"><i>◆</i>${win ? t('win_rewards') : t('rewards')}<i>◆</i></div>
         <div class="rs-pan">
-          <div class="rp gold"><i class="ico gold xxl"></i><b>+${rw.gold || 0}</b><small>${t('gold')}</small></div>
-          <div class="rp xp"><i class="ico xp xxl"></i><b>+${rw.xp || 0}</b><small>${t('xp')}</small></div>
+          <div class="rp gold"><img src="${UI('rw_gold.png')}"><b>+${rw.gold || 0}</b><small>${t('gold')}</small></div>
+          <div class="rp xp"><img src="${UI('rw_xp.png')}"><b>+${rw.xp || 0}</b><small>${t('xp')}</small></div>
         </div>
         ${win && st.streak > 1 ? `<p class="rs-streak">🔥 ${t('streak')}: ×${st.streak}</p>` : ''}
-        ${card ? `<div class="rs-new"><div class="ribbon">${t('new_card')}</div><div class="rs-card">${cardHTML(card, { lv: st.cards[card]?.lv })}</div></div>` : ''}
+        ${card ? `<div class="rs-new">${RUx ? `<img class="rs-ribbon" src="${UI('ribbon_newcard_ru.png')}">` : `<div class="ribbon">${t('new_card')}</div>`}<div class="rs-card">${cardHTML(card, { lv: st.cards[card]?.lv })}</div></div>` : ''}
         ${rw.rating != null ? `<div class="rs-rank"><div class="rr-l"><i class="rk big rk${ri}"></i><small>${CT.ranks[ri][2]}</small></div>
           <div class="rr-m"><b>${st.rating}</b><small>${t('pts')}</small><span class="rr-d ${rw.rating >= 0 ? 'up' : 'dn'}">${rw.rating >= 0 ? '+' : ''}${rw.rating}</span>
           <div class="pbar"><i style="width:${pct}%"></i></div>${next ? `<small class="rr-to">${t('to_rank', { r: next[2], n: next[0] - st.rating })}</small>` : ''}</div>
           ${next ? `<div class="rr-l dim"><i class="rk big rk${ri + 1}"></i><small>${next[2]}</small></div>` : ''}</div>` : ''}
-        <div class="rs-btns"><button class="btn green" id="rsAgain"><i class="pb-die"></i>${t('again')}</button><button class="btn dim" id="rsOk"><i class="ico home"></i>${t('to_menu')}</button></div></div>`
+        <div class="rs-btns"><button class="imgbtn" id="rsAgain"><img src="${UI('btn_again' + (RUx ? '_ru' : '') + '.png')}">${RUx ? '' : `<b class="ib-r">${t('again')}</b>`}</button><button class="imgbtn" id="rsOk"><img src="${UI('btn_menu' + (RUx ? '_ru' : '') + '.png')}">${RUx ? '' : `<b class="ib-r">${t('to_menu')}</b>`}</button></div></div>`
       document.body.appendChild(o)
       gsap.fromTo($('h1', o), { scale: 2.2, opacity: 0 }, { scale: 1, opacity: 1, duration: .55, ease: 'back.out(1.6)' })
       gsap.fromTo($$('.rs-in > *:not(h1)', o), { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: .35, stagger: .07, delay: .25 })

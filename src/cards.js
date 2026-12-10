@@ -21,23 +21,38 @@ export const cname = cid => { const c = CT.cards[cid]; return c ? c.en : cid }
 export const ename = mid => { const e = CT.enemies[mid]; return e ? e.en : mid }
 export const effText = (cid, lv) => effects(cid, lv).map(([op, n]) => t('e_' + op, { n })).join('. ')
 
-// a card face. opts: {lv, n, small, locked, isNew, inDeck, up}
+const UI2 = n => art('ui2/' + n)
+// collection-style card (frame B cut from the reference): opts {lv, n, locked, isNew, inDeck, up}
 export function cardHTML(cid, o = {}) {
   const c = CT.cards[cid]; if (!c) return ''
   const lv = o.lv || 1
-  return `<div class="card r-${c.r} s-${c.suit}${o.small ? ' sm' : ''}${o.locked ? ' locked' : ''}" data-c="${cid}">
-    <div class="c-art"><img src="${art('cards/' + cid + '.webp')}" alt="" loading="lazy" onerror="this.remove()"></div>
-    <div class="c-frame"></div>
-    <div class="c-cost"><b>${c.cost}</b></div>
-    <div class="c-suit">${suitIcon(c.suit)}</div>
-    <div class="c-name">${cname(cid)}</div>
-    <div class="c-rar">${t('r_' + c.r)}</div>
-    <div class="c-eff">${o.locked ? '' : effText(cid, lv)}</div>
-    ${o.locked ? '<div class="c-lock"></div>' : `<div class="c-lv">${lv}</div>`}
-    ${o.n != null && !o.locked ? `<div class="c-n">×${o.n}</div>` : ''}
-    ${o.isNew ? `<div class="c-new">${t('new')}</div>` : ''}
+  return `<div class="card cb r-${c.r} s-${c.suit}${o.locked ? ' locked' : ''}" data-c="${cid}">
+    <div class="cb-art"><img src="${art('cards/' + cid + '.webp')}" alt="" loading="lazy" onerror="this.remove()"></div>
+    <div class="cb-name">${cname(cid)}</div>
+    <img class="cb-frame" src="${UI2('cardB_' + c.r + '.png')}" alt="">
+    <div class="cb-cost"><b>${c.cost}</b></div>
+    <div class="cb-suit">${suitIcon(c.suit)}</div>
+    <div class="cb-rar">${t('r_' + c.r)}</div>
+    <div class="cb-eff">${o.locked ? '' : effText(cid, lv)}</div>
+    ${o.locked ? '<div class="c-lock"></div>' : `<div class="cb-lv">${lv}</div>`}
+    ${o.n != null && !o.locked ? `<div class="cb-n">x${o.n}</div>` : ''}
+    ${o.isNew ? `<div class="cb-new">${t('new')}</div>` : ''}
     ${o.inDeck ? `<div class="c-deck"></div>` : ''}
     ${o.up ? `<div class="c-up"></div>` : ''}
+  </div>`
+}
+// hand-style card (frame A cut from the battle reference)
+export function cardAHTML(cid, o = {}) {
+  const c = CT.cards[cid]; if (!c) return ''
+  const lv = o.lv || 1
+  return `<div class="card ca r-${c.r} s-${c.suit}" data-c="${cid}">
+    <div class="ca-art"><img src="${art('cards/' + cid + '.webp')}" alt="" loading="lazy" onerror="this.remove()"></div>
+    <div class="ca-name">${cname(cid)}</div>
+    <div class="ca-eff">${effText(cid, lv)}</div>
+    <img class="ca-frame" src="${UI2('cardA.png')}" alt="">
+    <div class="ca-cost"><b>${c.cost}</b></div>
+    <div class="ca-rar">${t('r_' + c.r)}</div>
+    ${lv > 1 ? `<div class="ca-lv">${lv}</div>` : ''}
   </div>`
 }
 
