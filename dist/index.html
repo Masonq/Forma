@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#070b17">
+<title>Kingdice</title>
+<link rel="icon" href="/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <script type="module" crossorigin src="/assets/index-CEqZsvTA.js"></script>
+  <link rel="stylesheet" crossorigin href="/assets/index-GRbSDha5.css">
+</head>
+<body>
+<div id="bg"></div>
+<div id="app">
+  <header id="top">
+    <button class="ava" id="bMe"></button>
+    <div class="pill coins"><img src="/art/i_coin.webp" alt=""><b id="vCoins">0</b></div>
+    <div class="shields" id="vShields"></div>
+    <button class="ico" id="bNews"><svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.4-2h-4.8a2.5 2.5 0 0 0 2.4 2Zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1Z"/></svg><i id="newsDot"></i></button>
+    <button class="ico" id="bSet"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1l-.4-2.6h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L4.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg></button>
+  </header>
+
+  <section class="scr on" id="sBoard">
+    <div class="cityline"><span id="vCity">Downtown</span><div class="cprog"><i id="vCProg"></i></div><b id="vCStars">0/25</b></div>
+    <div id="boardWrap"><div id="board"><div id="center"><img id="district" src="/art/district.webp" alt=""></div><div id="token"><span></span></div></div>
+      <div id="dice"><div class="die" id="die1"></div><div class="die" id="die2"></div></div>
+      <div id="fly"></div>
+    </div>
+    <div id="controls">
+      <div class="drow">
+        <div class="dbar"><img src="/art/i_dice.webp" alt=""><div class="track"><i id="vDiceBar"></i></div><b id="vDice">50/50</b><small id="vRegen"></small></div>
+        <button class="mult" id="bMult">×1</button>
+      </div>
+      <button id="bRoll"><span class="t" id="tRoll">ROLL</span><span class="s" id="tRollSub">Hold for auto</span></button>
+    </div>
+  </section>
+
+  <section class="scr" id="sCity"><div class="scroll" id="cityBody"></div></section>
+  <section class="scr" id="sFriends"><div class="scroll" id="friendsBody"></div></section>
+  <section class="scr" id="sAlbum"><div class="scroll" id="albumBody"></div></section>
+  <section class="scr" id="sShop"><div class="scroll" id="shopBody"></div></section>
+
+  <nav id="tabs">
+    <button data-s="sBoard" class="on"><img src="/art/i_dice.webp" alt=""><span data-t="tab_board">Board</span></button>
+    <button data-s="sCity"><img src="/art/i_empire.webp" alt=""><span data-t="tab_city">Empire</span><i class="dot" id="cityDot"></i></button>
+    <button data-s="sFriends"><img src="/art/i_friends.webp" alt=""><span data-t="tab_friends">Friends</span></button>
+    <button data-s="sAlbum"><img src="/art/c_diamond.webp" alt=""><span data-t="tab_album">Cards</span><i class="dot" id="albumDot"></i></button>
+    <button data-s="sShop"><img src="/art/i_gift.webp" alt=""><span data-t="tab_shop">Shop</span><i class="dot" id="shopDot"></i></button>
+  </nav>
+</div>
+
+<div id="ov"></div>
+<div id="toasts"></div>
+<div id="loader"><img src="/art/logo.webp" alt="Kingdice"><div class="lbar"><i></i></div></div>
+</body>
+</html>
