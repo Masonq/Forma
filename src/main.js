@@ -9,7 +9,7 @@ import { t, initLang, setLang, lang, applyStatic } from './i18n.js'
 import { sfx, soundOn, setSound } from './sfx.js'
 import { createDice } from './dice3d.js'
 
-const AV = '9'
+const AV = '10'
 const TG = window.Telegram?.WebApp
 const inTG = !!(TG && TG.initData)
 const $ = s => document.querySelector(s)
@@ -107,10 +107,10 @@ rb.addEventListener('contextmenu', e => e.preventDefault())
 async function autoLoop() { while (auto) { if (!S || S.dice < mult) { auto = false; break } if (!overlayOpen()) await doRoll(); else await sleep(300) } rollLabel() }
 
 // ---------------- board: the approved concept art is the stage; live pieces sit on its 24 painted tiles ----------------
-const N = 24, AW = 1152, AH = 2048
-const TILES = [[576, 1378], [477, 1286], [388, 1204], [307, 1129], [235, 1060], [167, 996], [100, 933], [192, 865], [276, 802], [354, 743], [431, 685], [505, 627], [579, 569], [653, 627], [733, 686], [804, 745], [882, 805], [963, 868], [1053, 934], [986, 996], [918, 1059], [845, 1128], [764, 1204], [675, 1286]]
+const N = 24, AW = 1152, AH = 2160
+const TILES = [[576, 1399], [472, 1283], [378, 1179], [293, 1086], [216, 999], [144, 918], [74, 840], [171, 754], [259, 674], [342, 600], [422, 527], [501, 454], [579, 382], [657, 454], [742, 528], [817, 603], [899, 679], [985, 757], [1080, 840], [1008, 918], [937, 998], [860, 1084], [774, 1179], [681, 1282]]
 const ICON = { coin: 'i_coin', attack: 'i_attack', heist: 'i_heist', shield: 'i_shield', chest: 'i_chest', chance: 'i_chance' }
-const depth = y => (y - 569) / (1378 - 569)           // 0 back corner .. 1 front corner
+const depth = y => (y - 382) / (1399 - 382)           // 0 back corner .. 1 front corner
 let U = 1, D3 = null                                   // screen px per art px; 3D dice
 function buildBoard() {
   const pc = $('#pieces'); pc.querySelectorAll('.pc').forEach(e => e.remove())
@@ -118,7 +118,7 @@ function buildBoard() {
     const [x, y] = TILES[i], e = document.createElement('div'), d = depth(y)
     e.className = 'pc t-' + k; e.dataset.i = i
     e.style.left = x / AW * 100 + '%'; e.style.top = y / AH * 100 + '%'; e.style.zIndex = y
-    e.style.setProperty('--s', (74 + 40 * d).toFixed(0))
+    e.style.setProperty('--s', (76 + 40 * d).toFixed(0))
     e.innerHTML = k === 'start' ? '' : `<img src="${art(ICON[k])}" alt="">`
     pc.appendChild(e)
   })
@@ -140,9 +140,9 @@ function placeToken(i, anim = false) {
 }
 function layoutBoard() {
   const st = $('#stage'), vw = innerWidth, vh = innerHeight
-  const w = Math.min(vw, vh * 9 / 16, 620); st.style.width = w + 'px'; st.style.height = w * 16 / 9 + 'px'
+  const w = Math.min(vw, vh * AW / AH, 620); st.style.width = w + 'px'; st.style.height = w * AH / AW + 'px'
   U = w / AW; $('#sIn').style.setProperty('--u', U + 'px')
-  D3 && D3.resize(w, w * 16 / 9)
+  D3 && D3.resize(w, w * AH / AW)
   if (S) placeToken(S.pos)
 }
 addEventListener('resize', () => layoutBoard())

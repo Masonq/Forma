@@ -7,8 +7,8 @@ import * as CANNON from 'cannon-es'
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
 
-const AW = 1152, AH = 2048
-const ANCHOR = [576, 1240]                     // art point where the world origin sits (the tray in front of the city)
+const AW = 1152, AH = 2160
+const ANCHOR = [576, 1232]                     // art point where the world origin sits (the tray in front of the city)
 const BASE = [3, 4, 1, 6, 2, 5]                // values on +x,-x,+y,-y,+z,-z (opposites sum to 7)
 const OPP = [1, 0, 3, 2, 5, 4]
 const NORM = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(a => new CANNON.Vec3(...a))
