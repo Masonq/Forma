@@ -1,5 +1,5 @@
 const EN = {
-  energy: 'ENERGY', multiplier: 'Multiplier', drag_hint: 'Swipe across the board to shake the dice, release to throw',
+  energy: 'ENERGY', multiplier: 'Multiplier', full_power: 'Full power!', drag_hint: 'Swipe across the board to shake the dice, release to throw',
   tab_board: 'Board', tab_city: 'Empire', tab_friends: 'Friends', tab_album: 'Collection', tab_shop: 'Shop',
   roll: 'ROLL', hold_auto: 'Hold for auto-roll', auto_on: 'Auto-roll · tap to stop', no_dice: 'Out of dice', next_die: '+1 in {}',
   full: 'Full', mult_hint: 'Multiplier: costs ×{} dice, pays ×{}',
@@ -30,7 +30,7 @@ const EN = {
   err: 'Connection problem, try again', guest: 'Playing as guest. Open in Telegram to save progress across devices and play with friends.',
 }
 const RU = {
-  energy: 'ЭНЕРГИЯ', multiplier: 'Множитель', drag_hint: 'Води пальцем по полю, чтобы трясти кубики, отпусти — бросок',
+  energy: 'ЭНЕРГИЯ', multiplier: 'Множитель', full_power: 'Полная сила!', drag_hint: 'Води пальцем по полю, чтобы трясти кубики, отпусти — бросок',
   tab_board: 'Поле', tab_city: 'Империя', tab_friends: 'Друзья', tab_album: 'Коллекция', tab_shop: 'Магазин',
   roll: 'БРОСОК', hold_auto: 'Удерживай для автоброска', auto_on: 'Автобросок · нажми, чтобы стоп', no_dice: 'Кубики закончились', next_die: '+1 через {}',
   full: 'Полно', mult_hint: 'Множитель: ×{} кубиков, награда ×{}',

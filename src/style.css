@@ -338,3 +338,9 @@ img{-webkit-user-drag:none;user-select:none}
 #dragHint.on{display:flex}
 #dragHint i{width:calc(var(--u)*34);height:calc(var(--u)*34);border-radius:50%;background:radial-gradient(circle,#fff3c4,#e9b949);box-shadow:0 0 calc(var(--u)*14) #e9b949;animation:swipe 1.6s ease-in-out infinite}
 @keyframes swipe{0%,100%{transform:translateX(calc(var(--u)*-40))}50%{transform:translateX(calc(var(--u)*40))}}
+
+.power{position:absolute;left:0;right:0;top:calc(var(--u)*1010);text-align:center;z-index:1450;pointer-events:none;font:900 calc(var(--u)*64)/1 var(--serif);color:#ffe39a;
+  text-shadow:0 0 calc(var(--u)*18) rgba(255,190,80,.9),0 calc(var(--u)*4) 0 #6b4410}
+#stage.charged #sBoard::before{content:'';position:absolute;left:8%;right:8%;top:calc(var(--u)*560);height:calc(var(--u)*900);border-radius:50%;pointer-events:none;z-index:1;
+  background:radial-gradient(closest-side,rgba(255,190,80,.28),transparent);animation:chg 1.5s ease-out forwards}
+@keyframes chg{0%{opacity:0}20%{opacity:1}100%{opacity:0}}

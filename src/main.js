@@ -9,7 +9,7 @@ import { t, initLang, setLang, lang, applyStatic } from './i18n.js'
 import { sfx, soundOn, setSound } from './sfx.js'
 import { createDice } from './dice3d.js'
 
-const AV = '8'
+const AV = '9'
 const TG = window.Telegram?.WebApp
 const inTG = !!(TG && TG.initData)
 const $ = s => document.querySelector(s)
@@ -214,6 +214,12 @@ $('#sIn').addEventListener('pointerdown', e => {
 addEventListener('pointermove', e => { if (dragging) { D3.move(e.clientX, e.clientY); e.preventDefault() } }, { passive: false })
 const endDrag = () => { if (!dragging) return; dragging = false; const tops = D3.release(); if (tops) doRoll(true) }
 addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag)
+function powerFx() {
+  const e = document.createElement('div'); e.className = 'power'; e.textContent = t('full_power'); $('#sIn').appendChild(e)
+  gsap.fromTo(e, { scale: .4, opacity: 0 }, { scale: 1, opacity: 1, duration: .35, ease: 'back.out(2.5)' })
+  gsap.to(e, { opacity: 0, y: -20, delay: 1.1, duration: .4, onComplete: () => e.remove() })
+  $('#stage').classList.add('charged'); setTimeout(() => $('#stage').classList.remove('charged'), 1500)
+}
 function showHint() { if (LS.get('kd_hint')) return; const h = $('#dragHint'); h && h.classList.add('on') }
 function hideHint() { const h = $('#dragHint'); if (h && h.classList.contains('on')) { h.classList.remove('on'); LS.set('kd_hint', '1') } }
 async function resolve(r) {
@@ -552,7 +558,7 @@ async function boot() {
   let j
   try { [j] = await Promise.all([api('state', { ref }), preload()]) } catch (e) { $('#loader .lbar').outerHTML = `<p class="lerr">${t('err')}</p><button class="btn gold" onclick="location.reload()">↻</button>`; return }
   initLang(null, j.me?.lang); applyStatic(); $('#stage').dataset.lang = lang(); $('#stage').dataset.tab = 'sBoard'
-  D3 = createDice($('#sBoard'), { onClack: v => { sfx.clack(v); if (v > .35) haptic('light') } })
+  D3 = createDice($('#sBoard'), { onClack: v => { sfx.clack(v); if (v > .35) haptic('light') }, onPower: () => { haptic('heavy'); sfx.coin(); powerFx() } })
   buildBoard(); layoutBoard(); D3.rest(5, 3); hud(false); showHint()
   gsap.to('#loader .lbar i', { width: '100%', duration: .3 })
   await sleep(320)
