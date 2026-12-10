@@ -8,7 +8,7 @@ import content as C
 import engine as E
 
 BOT_TOKEN = os.environ.get('BOT_TOKEN', '')
-VERSION = '1.2.0'
+VERSION = '1.2.1'
 DB = os.environ.get('KS_DB', os.path.join(os.path.dirname(__file__), 'ks.db'))
 GAME_URL = os.environ.get('GAME_URL', 'https://kosti.89-208-113-147.sslip.io/')
 HERE = os.path.dirname(os.path.abspath(__file__))

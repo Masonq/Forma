@@ -55,7 +55,7 @@ class Battle {
     this.D3 = createDice($('#bTray', this.el), {
       n: 3, onClack: v => sfx.clack(v), onPower: () => { haptic('heavy'); this.el.classList.add('pw'); setTimeout(() => this.el.classList.remove('pw'), 500) },
     })
-    this.onResize = () => { const r = $('#bTray', this.el).getBoundingClientRect(); this.D3.resize(Math.max(1, r.width), Math.max(1, r.height)) }
+    this.onResize = () => { const r = $('#bTray', this.el).getBoundingClientRect(); this.D3.resize(Math.max(1, r.width), Math.max(1, r.height), Math.round(r.height * .55)) }
     addEventListener('resize', this.onResize); this.onResize(); this.D3.rest([1, 2, 3].map(() => 1 + Math.floor(Math.random() * 6)))
     this.bindTray()
     $('#bSur', this.el).onclick = () => this.surrender()
@@ -189,12 +189,12 @@ class Battle {
   renderBtns() {
     const f = this.me, v = this.v, L = $('#bActL', this.el), P = $('#bAct', this.el), R = $('#bRe', this.el), G = $('#bGems', this.el)
     const rr = this.myTurn && v.phase === 'roll' ? f.rr : 0
-    G.innerHTML = Array.from({ length: 3 }, (_, i) => `<img src="${UI(i < rr ? 'gem_on.png' : 'gem_off.png')}">`).join('')
+    G.innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="hexg${i < rr ? ' on' : ''}"></i>`).join('')
     R.style.display = this.myTurn && v.phase === 'roll' && this.thrown && f.rr > 0 ? '' : 'none'
     R.disabled = this.busy; $('b', R).textContent = this.sel >= 0 ? t('reroll_sel', { n: 1 }) : t('reroll')
     P.className = 'bf-pill'
     if (v.over) { L.textContent = ''; P.disabled = true; return }
-    if (!this.myTurn) { const cur = v.f[v.turn]; L.textContent = cur?.team === f.team ? t('ally_turn') : t('enemy_turn'); P.disabled = true; P.classList.add('wait'); return }
+    if (!this.myTurn) { const cur = v.f[v.turn]; L.textContent = cur?.team === f.team ? t('ally_turn') : t('enemy_turn'); P.disabled = true; P.classList.add('waiting'); return }
     P.disabled = this.busy
     if (v.phase === 'roll' && !this.thrown) { L.textContent = t('tap_throw'); P.classList.add('go'); return }
     if (v.phase === 'roll') { L.textContent = t('commit'); P.classList.add('go'); return }
@@ -213,7 +213,7 @@ class Battle {
     const cur = v.f[v.turn]
     if (!cur || cur.kind !== 'human') { el.textContent = ''; return }
     const left = Math.max(0, Math.round(v.dl - Date.now() / 1000 + this.skew))
-    el.textContent = ' · ' + left + t('turn_timer'); el.classList.toggle('low', left <= 10)
+    el.textContent = left > 0 ? ' · ' + left + t('turn_timer') : ''; el.classList.toggle('low', left <= 10)
   }
   get skew() { return this._skew ?? 0 }
 

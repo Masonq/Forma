@@ -16,7 +16,7 @@ import { CT, cardHTML, cname, ename, enemyArt, avaArt, art, effects, suitIcon } 
 import { sfx, setSound, soundOn } from './sfx.js'
 import { openBattle } from './battle.js'
 
-const AV = '4'
+const AV = '5'
 window.__AV = AV
 const tw = window.Telegram?.WebApp
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]

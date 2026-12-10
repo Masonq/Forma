@@ -10,8 +10,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 const BASE = [3, 4, 1, 6, 2, 5]                // values on +x,-x,+y,-y,+z,-z (opposites sum to 7)
 const OPP = [1, 0, 3, 2, 5, 4]
 const NORM = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(a => new CANNON.Vec3(...a))
-const B = { x0: -2.1, x1: 2.1, z0: -1.05, z1: 1.05 }  // invisible walls of the tray
-const STEP = 1 / 60, HOLD_Y = 2.6, G = -42
+const B = { x0: -2.05, x1: 2.05, z0: -.9, z1: .9 }  // invisible walls of the tray
+const STEP = 1 / 60, HOLD_Y = 2.2, G = -42
 
 function faceTexture(v) {
   const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d')
@@ -116,13 +116,17 @@ export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
   const sync = () => dice.forEach(d => { d.mesh.position.copy(d.body.position); d.mesh.quaternion.copy(d.body.quaternion) })
 
   // ------- sizing: canvas covers the whole stage; the projection centre is shifted onto the tray -------
-  let W = 1, H = 1
-  function resize(w, h) {
-    W = w; H = h; renderer.setSize(w, h, false); cv.style.width = w + 'px'; cv.style.height = h + 'px'
-    camera.aspect = w / h
-    const th = Math.tan(camera.fov * Math.PI / 360), needW = (B.x1 - B.x0) + .1, needH = (B.z1 - B.z0) * Math.sin(EL) + 1.5
+  let W = 1, H = 1, EXT = 0
+  function resize(w, h, ext = 0) {
+    // canvas is taller than the tray by `ext` px on top, so dice held high or resting at the back are never clipped
+    EXT = ext; W = w; H = h + ext; renderer.setSize(W, H, false); cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.style.top = -ext + 'px'
+    camera.aspect = W / h
+    const th = Math.tan(camera.fov * Math.PI / 360), needW = (B.x1 - B.x0) + .25, needH = (B.z1 - B.z0) * Math.sin(EL) + 1.7
     const D = Math.max(needW / (2 * th * camera.aspect), needH / (2 * th))
-    camera.position.set(0, Math.sin(EL) * D, Math.cos(EL) * D); camera.lookAt(0, .2, 0); camera.updateProjectionMatrix()
+    camera.position.set(0, Math.sin(EL) * D, Math.cos(EL) * D); camera.lookAt(0, .35, 0)
+    camera.aspect = W / H; camera.fov = 2 * Math.atan(th * H / h) * 180 / Math.PI
+    camera.setViewOffset(W, H, 0, -ext / 2, W, H); camera.updateProjectionMatrix()
+    camera.fov = 24
     draw()
   }
   const draw = () => {
@@ -220,7 +224,7 @@ export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
   function setResult(vals) { if (!track) return; dice.forEach((d, i) => putValue(d, track.tops[i], vals[i])) }
   // screen position (css px inside the canvas) of each die, for flying 2D tokens out of the tray
   function screenPos() {
-    return dice.map(d => { const p = d.mesh.position.clone().project(camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H } })
+    return dice.map(d => { const p = d.mesh.position.clone().project(camera); return { x: (p.x + 1) / 2 * W, y: (1 - p.y) / 2 * H - EXT } })
   }
   function visible(v) { cv.style.opacity = v ? '1' : '0' }
   const done = () => landed

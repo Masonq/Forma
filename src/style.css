@@ -891,3 +891,24 @@ input:focus{border-color:var(--gold)}
 .prof2 b{display:block;font:700 calc(44 * var(--u)) var(--fu)}.prof2 small{display:flex;align-items:center;gap:6px;color:#cdbfa6;font-size:calc(28 * var(--u));margin:4px 0 8px}
 .ptitle.sm b{font-size:calc(40 * var(--u))}
 .battle{max-width:min(560px,calc(100dvh * .55))}
+
+/* v2.1 battle spacing fixes */
+button:focus,button:focus-visible{outline:none}
+.tray{overflow:visible}
+#dice3d{position:absolute;left:0;top:0}
+.battle{grid-template-rows:calc(150 * var(--U) + var(--sat)) minmax(0,1fr) calc(400 * var(--U)) auto calc(200 * var(--U)) calc(450 * var(--U)) calc(118 * var(--U) + var(--sab))}
+.b-zone{z-index:3;pointer-events:none}.b-zone .tray,.b-zone .b-reroll{pointer-events:auto}
+.b-zone:not(.throw) .tray{pointer-events:none}
+.b-foes{z-index:1}
+.b-me{position:relative;z-index:4;padding-top:calc(6 * var(--u))}
+.slots{position:relative;z-index:4;padding-top:calc(44 * var(--u));padding-bottom:calc(8 * var(--u));align-items:end}
+.slot .pv{top:auto;bottom:100%;right:50%;transform:translate(50%,calc(4 * var(--u)));white-space:nowrap}
+.hand-panel{margin-top:calc(34 * var(--u))}
+.hexg{display:inline-block;width:calc(40 * var(--u));height:calc(46 * var(--u));clip-path:polygon(50% 0,100% 25%,100% 75%,50% 100%,0 75%,0 25%);background:linear-gradient(#3a3a46,#15151c);box-shadow:inset 0 0 0 2px #555}
+.hexg.on{background:linear-gradient(#bfe8ff,#2f8ad8 55%,#0f3a78);filter:drop-shadow(0 0 6px #5fb8ff)}
+.bf-gems{gap:calc(8 * var(--u));left:10%}
+.bf-pill.waiting b{font-size:calc(24 * var(--u));color:#9d917f}
+.hc.ok .card{box-shadow:none;filter:drop-shadow(0 0 3px #8fe0ff) drop-shadow(0 0 8px rgba(120,200,255,.6))}
+.hc .card{box-shadow:none;filter:drop-shadow(0 8px 12px rgba(0,0,0,.7))}
+.ca-name{left:26%;right:8%;font-size:9.4cqw}
+.b-me .sts{order:9}
