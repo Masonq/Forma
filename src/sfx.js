@@ -27,5 +27,6 @@ export const sfx = {
   shield: () => tone(300, .3, 'sine', .12, 0, 500),
   safe: () => { tone(200, .06, 'square', .06); tone(160, .08, 'square', .05, .05) },
   build: () => { tone(392, .1, 'triangle', .08); tone(587, .18, 'triangle', .08, .08) },
+  clack: (v = .5) => { noise(.03, .05 + .12 * v, 0, 1800 + Math.random() * 1500); tone(900 + Math.random() * 500, .03, 'square', .02 + .03 * v) },
   fail: () => tone(220, .25, 'sawtooth', .07, 0, -90),
 }

@@ -7,8 +7,9 @@ import '@fontsource/cinzel/900.css'
 import './style.css'
 import { t, initLang, setLang, lang, applyStatic } from './i18n.js'
 import { sfx, soundOn, setSound } from './sfx.js'
+import { createDice } from './dice3d.js'
 
-const AV = '6'
+const AV = '7'
 const TG = window.Telegram?.WebApp
 const inTG = !!(TG && TG.initData)
 const $ = s => document.querySelector(s)
@@ -112,7 +113,7 @@ const TILES = [[577, 1340], [447, 1245], [338, 1185], [240, 1112], [148, 1052], 
   [1000, 1050], [912, 1115], [815, 1185], [712, 1248]]
 const ICON = { coin: 'i_coin', attack: 'i_attack', heist: 'i_heist', shield: 'i_shield', chest: 'i_chest', chance: 'i_chance' }
 const depth = y => (y - 677) / (1340 - 677)           // 0 back row .. 1 front row
-let U = 1                                              // screen px per art px
+let U = 1, D3 = null                                   // screen px per art px; 3D dice
 function buildBoard() {
   const pc = $('#pieces'); pc.querySelectorAll('.pc').forEach(e => e.remove())
   D.board.forEach((k, i) => {
@@ -143,7 +144,7 @@ function layoutBoard() {
   const st = $('#stage'), vw = innerWidth, vh = innerHeight
   const w = Math.min(vw, vh * 9 / 16, 620); st.style.width = w + 'px'; st.style.height = w * 16 / 9 + 'px'
   U = w / AW; $('#sIn').style.setProperty('--u', U + 'px')
-  gsap.set('#dice', { x: 571 * U, y: 1168 * U }); $('#dice').style.setProperty('--ds', 70 * U + 'px')
+  D3 && D3.resize(w, w * 16 / 9)
   if (S) placeToken(S.pos)
 }
 addEventListener('resize', () => layoutBoard())
@@ -175,30 +176,48 @@ async function throwDice(d1, d2) {
 function hideDice() {}
 
 // ---------------- roll ----------------
-async function doRoll() {
+async function doRoll(fromDrag = false) {
   if (busy || !S || overlayOpen()) return
   if (S.dice < mult) { sfx.fail(); haptic('err'); auto = false; rollLabel(); openShop(true); return }
-  busy = true; rb.classList.add('press')
+  busy = true; rb.classList.add('press'); $('#bRoll').classList.remove('tut'); hideHint()
+  if (!fromDrag) { D3.throwAuto(); sfx.dice() }
+  haptic('medium')
   const from = S.pos
   let j
-  try { j = await api('roll', { mult }) } catch (e) { busy = false; rb.classList.remove('press'); auto = false; return }
+  try { j = await api('roll', { mult }) } catch (e) { await D3.done(); busy = false; rb.classList.remove('press'); auto = false; return }
   rb.classList.remove('press')
-  if (j.err) { busy = false; hud(); if (j.err === 'dice') openShop(true); return }
+  if (j.err) { await D3.done(); busy = false; hud(); if (j.err === 'dice') openShop(true); return }
   const r = j.r
-  hud(false); setCoins(shown.coins, false)
-  $('#vCoins').textContent = fmt(shown.coins)
-  await throwDice(r.d[0], r.d[1])
+  D3.setResult(r.d[0], r.d[1])
+  hud(false); setCoins(shown.coins, false); $('#vCoins').textContent = fmt(shown.coins)
+  await D3.done()
+  await sleep(180)
   const steps = r.d[0] + r.d[1]
   for (let k = 1; k <= steps; k++) {
     const i = (from + k) % N
     await placeToken(i, true)
     if (i === 0 && r.start) { floatText(0, `+${fmt(r.start)}`, 'gold'); sfx.coin() }
   }
-  hideDice()
   if (S.tut < 1) api('tut', { step: 1 })
   await resolve(r)
   busy = false; hud()
 }
+// drag on the board: lift the dice, shake them, release to throw
+let dragging = false
+function boardPoint(e) { const r = $('#sIn').getBoundingClientRect(); return (e.clientY - r.top) / U }
+$('#sIn').addEventListener('pointerdown', e => {
+  if (cur !== 'sBoard' || busy || overlayOpen() || !S || !D3) return
+  if (e.target.closest('button,nav,.sbtn')) return
+  const y = boardPoint(e); if (y < 560 || y > 1495) return
+  if (S.dice < mult) { sfx.fail(); haptic('err'); toast(t('no_dice')); return }
+  auto = false; rollLabel()
+  if (D3.grab(e.clientX, e.clientY)) { dragging = true; hideHint(); haptic('light'); try { e.target.setPointerCapture?.(e.pointerId) } catch (er) {} }
+})
+addEventListener('pointermove', e => { if (dragging) { D3.move(e.clientX, e.clientY); e.preventDefault() } }, { passive: false })
+const endDrag = () => { if (!dragging) return; dragging = false; const tops = D3.release(); if (tops) doRoll(true) }
+addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag)
+function showHint() { if (LS.get('kd_hint')) return; const h = $('#dragHint'); h && h.classList.add('on') }
+function hideHint() { const h = $('#dragHint'); if (h && h.classList.contains('on')) { h.classList.remove('on'); LS.set('kd_hint', '1') } }
 async function resolve(r) {
   const i = r.to
   if (r.tile === 'coin') { floatText(i, '+' + fmt(r.coins), 'gold'); coinBurst(tileEl(i)); sfx.coin(); haptic() }
@@ -535,7 +554,8 @@ async function boot() {
   let j
   try { [j] = await Promise.all([api('state', { ref }), preload()]) } catch (e) { $('#loader .lbar').outerHTML = `<p class="lerr">${t('err')}</p><button class="btn gold" onclick="location.reload()">↻</button>`; return }
   initLang(null, j.me?.lang); applyStatic(); $('#stage').dataset.lang = lang(); $('#stage').dataset.tab = 'sBoard'
-  buildBoard(); layoutBoard(); restDice(); hud(false)
+  D3 = createDice($('#sBoard'), { onClack: v => { sfx.clack(v); if (v > .35) haptic('light') } })
+  buildBoard(); layoutBoard(); D3.rest(5, 3); hud(false); showHint()
   gsap.to('#loader .lbar i', { width: '100%', duration: .3 })
   await sleep(320)
   gsap.to('#loader', { opacity: 0, duration: .4, onComplete: () => $('#loader').remove() })
@@ -547,6 +567,6 @@ async function boot() {
   if (S.tut < 1) $('#bRoll').classList.add('tut')
   setInterval(async () => { if (!busy && !overlayOpen() && document.visibilityState === 'visible') { await api('state'); hud() } }, 60000)
   document.addEventListener('visibilitychange', async () => { if (document.visibilityState === 'visible' && !busy && !overlayOpen() && S) { await api('state'); hud() } })
-  window.__kd = { get S() { return S }, get D() { return D }, doRoll, go, api }
+  window.__kd = { get S() { return S }, get D() { return D }, get D3() { return D3 }, get busy() { return busy }, get cur() { return cur }, doRoll, go, api }
 }
 boot()

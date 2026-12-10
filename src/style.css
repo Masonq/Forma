@@ -329,3 +329,11 @@ img{-webkit-user-drag:none;user-select:none}
   background:radial-gradient(ellipse at 50% 100%,rgba(255,200,90,.38),rgba(233,185,73,.08) 70%);box-shadow:0 0 calc(var(--u)*20) rgba(233,185,73,.4)}
 #tabs .dot{top:calc(var(--u)*14);right:calc(var(--u)*18)}
 #toasts{top:calc(70px + env(safe-area-inset-top,0px))}
+
+#dice3d{position:absolute;left:0;top:0;z-index:1300;pointer-events:none}
+#sBoard{touch-action:none}
+#dragHint{position:absolute;left:50%;top:calc(var(--u)*1290);transform:translateX(-50%);z-index:1350;display:none;align-items:center;gap:calc(var(--u)*14);pointer-events:none;
+  padding:calc(var(--u)*14) calc(var(--u)*24);border-radius:calc(var(--u)*40);background:rgba(6,9,20,.82);border:1px solid rgba(233,185,73,.6);font:700 calc(var(--u)*28)/1.2 var(--sans);color:#f3e6c4;white-space:nowrap}
+#dragHint.on{display:flex}
+#dragHint i{width:calc(var(--u)*34);height:calc(var(--u)*34);border-radius:50%;background:radial-gradient(circle,#fff3c4,#e9b949);box-shadow:0 0 calc(var(--u)*14) #e9b949;animation:swipe 1.6s ease-in-out infinite}
+@keyframes swipe{0%,100%{transform:translateX(calc(var(--u)*-40))}50%{transform:translateX(calc(var(--u)*40))}}
