@@ -11,27 +11,34 @@
 </head>
 <body>
 <div id="bg"></div>
-<div id="app"><div id="stage"><div id="sIn">
-  <button class="sbtn" id="bNews" style="left:2.2%"><svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.4-2h-4.8a2.5 2.5 0 0 0 2.4 2Zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1Z"/></svg><i id="newsDot"></i></button>
-  <button class="sbtn" id="bSet" style="right:2.2%"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1l-.4-2.6h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L4.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5 1 2-3.5ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg></button>
-  <b class="rv" id="vCoins" style="left:24.9%">0</b>
-  <img class="rdice" src="/art/i_dice.webp" alt="" id="bDiceRes"><b class="rv" id="vDiceRes" style="left:48.2%">0</b>
-  <b class="rv" id="vShields" style="left:71.9%">0</b>
+<div id="app">
+  <header id="hdr">
+    <div class="lrow">
+      <button class="sbtn" id="bNews"><svg viewBox="0 0 24 24"><path d="M12 22a2.5 2.5 0 0 0 2.4-2h-4.8a2.5 2.5 0 0 0 2.4 2Zm7-6V11a7 7 0 0 0-5.5-6.8V3.5a1.5 1.5 0 0 0-3 0v.7A7 7 0 0 0 5 11v5l-2 2v1h18v-1Z"/></svg><i id="newsDot"></i></button>
+      <img class="ulogo" src="/art/ui_logo.webp" alt="Kingdice">
+      <button class="sbtn" id="bSet"><svg viewBox="0 0 24 24"><path d="M19.4 13a7.5 7.5 0 0 0 0-2l2.1-1.6-2-3.5-2.5 1a7.6 7.6 0 0 0-1.7-1l-.4-2.6h-4l-.4 2.6a7.6 7.6 0 0 0-1.7 1l-2.5-1-2 3.5L4.6 11a7.5 7.5 0 0 0 0 2l-2.1 1.6 2 3.5 2.5-1a7.6 7.6 0 0 0 1.7 1l.4 2.6h4l.4-2.6a7.6 7.6 0 0 0 1.7-1l2.5-1 2-3.5ZM12 15.5A3.5 3.5 0 1 1 12 8.5a3.5 3.5 0 0 1 0 7Z"/></svg></button>
+    </div>
+    <div id="res"><b class="rv" id="vCoins">0</b><img class="rdice" src="/art/i_dice.webp" alt=""><b class="rv" id="vDiceRes">0</b><b class="rv" id="vShields">0</b></div>
+  </header>
 
-  <section class="scr on" id="sBoard">
-    <div id="pieces"><div id="dice" hidden><div class="die" id="die1"></div><div class="die" id="die2"></div></div><div id="token"><span></span></div></div>
-    <div id="dragHint"><i></i><span data-t="drag_hint">Swipe to shake the dice, release to throw</span></div>
-    <div id="fly"></div>
-    <span class="lbl" id="lEnergy" data-t="energy">ENERGY</span>
-    <div id="energy"><i id="vDiceBar"></i><b id="vDice">50/50</b></div><small id="vRegen"></small>
-    <span class="lbl" id="lMult" data-t="multiplier">Multiplier</span>
-    <button id="bMult"><b id="vMult">×1</b></button>
-    <button id="bRoll" aria-label="Roll"></button><span id="tRollSub"></span>
-  </section>
-  <section class="scr pnl" id="sCity"><div class="scroll" id="cityBody"></div></section>
-  <section class="scr pnl" id="sFriends"><div class="scroll" id="friendsBody"></div></section>
-  <section class="scr pnl" id="sAlbum"><div class="scroll" id="albumBody"></div></section>
-  <section class="scr pnl" id="sShop"><div class="scroll" id="shopBody"></div></section>
+  <main id="main">
+    <section class="scr on" id="sBoard">
+      <div id="area"><div id="box"><div id="pieces"><div id="token"><span></span></div></div><div id="fly"></div></div>
+        <div id="dragHint"><i></i><span data-t="drag_hint">Swipe to shake the dice, release to throw</span></div>
+      </div>
+      <div id="ctrl">
+        <span class="lbl" id="lEnergy" data-t="energy">ENERGY</span>
+        <div id="energy"><i id="vDiceBar"></i><b id="vDice">50/50</b></div><small id="vRegen"></small>
+        <span class="lbl" id="lMult" data-t="multiplier">Multiplier</span>
+        <button id="bMult"><b id="vMult">×1</b></button>
+        <button id="bRoll" aria-label="Roll"></button><span id="tRollSub"></span>
+      </div>
+    </section>
+    <section class="scr pnl" id="sCity"><div class="scroll" id="cityBody"></div></section>
+    <section class="scr pnl" id="sFriends"><div class="scroll" id="friendsBody"></div></section>
+    <section class="scr pnl" id="sAlbum"><div class="scroll" id="albumBody"></div></section>
+    <section class="scr pnl" id="sShop"><div class="scroll" id="shopBody"></div></section>
+  </main>
 
   <nav id="tabs">
     <button data-s="sBoard" class="on" style="left:3%"><span data-t="tab_board">Board</span></button>
@@ -40,7 +47,7 @@
     <button data-s="sAlbum" style="left:59.5%"><span data-t="tab_album">Collection</span><i class="dot" id="albumDot"></i></button>
     <button data-s="sShop" style="left:78.2%"><span data-t="tab_shop">Shop</span><i class="dot" id="shopDot"></i></button>
   </nav>
-</div></div></div>
+</div>
 
 <div id="ov"></div>
 <div id="toasts"></div>

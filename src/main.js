@@ -9,7 +9,7 @@ import { t, initLang, setLang, lang, applyStatic } from './i18n.js'
 import { sfx, soundOn, setSound } from './sfx.js'
 import { createDice } from './dice3d.js'
 
-const AV = '10'
+const AV = '12'
 const TG = window.Telegram?.WebApp
 const inTG = !!(TG && TG.initData)
 const $ = s => document.querySelector(s)
@@ -107,42 +107,43 @@ rb.addEventListener('contextmenu', e => e.preventDefault())
 async function autoLoop() { while (auto) { if (!S || S.dice < mult) { auto = false; break } if (!overlayOpen()) await doRoll(); else await sleep(300) } rollLabel() }
 
 // ---------------- board: the approved concept art is the stage; live pieces sit on its 24 painted tiles ----------------
-const N = 24, AW = 1152, AH = 2160
-const TILES = [[576, 1399], [472, 1283], [378, 1179], [293, 1086], [216, 999], [144, 918], [74, 840], [171, 754], [259, 674], [342, 600], [422, 527], [501, 454], [579, 382], [657, 454], [742, 528], [817, 603], [899, 679], [985, 757], [1080, 840], [1008, 918], [937, 998], [860, 1084], [774, 1179], [681, 1282]]
+const N = 24, BW = 1600                                 // board art is 1600x1600; tiles are in its pixels
+const TILES = [[800, 1346], [663, 1212], [539, 1091], [427, 982], [326, 881], [232, 787], [139, 696], [267, 597], [383, 504], [492, 418], [598, 333], [701, 248],
+  [804, 164], [907, 248], [1018, 334], [1117, 421], [1225, 509], [1338, 600], [1463, 697], [1369, 787], [1275, 880], [1174, 980], [1061, 1091], [938, 1211]]
 const ICON = { coin: 'i_coin', attack: 'i_attack', heist: 'i_heist', shield: 'i_shield', chest: 'i_chest', chance: 'i_chance' }
-const depth = y => (y - 382) / (1399 - 382)           // 0 back corner .. 1 front corner
-let U = 1, D3 = null                                   // screen px per art px; 3D dice
+const depth = y => (y - 164) / (1346 - 164)            // 0 back corner .. 1 front corner
+let BS = 300, D3 = null                                 // board box size in px; 3D dice
 function buildBoard() {
   const pc = $('#pieces'); pc.querySelectorAll('.pc').forEach(e => e.remove())
   D.board.forEach((k, i) => {
     const [x, y] = TILES[i], e = document.createElement('div'), d = depth(y)
     e.className = 'pc t-' + k; e.dataset.i = i
-    e.style.left = x / AW * 100 + '%'; e.style.top = y / AH * 100 + '%'; e.style.zIndex = y
-    e.style.setProperty('--s', (76 + 40 * d).toFixed(0))
+    e.style.left = x / BW * 100 + '%'; e.style.top = y / BW * 100 + '%'; e.style.zIndex = y
+    e.style.setProperty('--s', ((5.2 + 2.6 * d) / 100).toFixed(4))
     e.innerHTML = k === 'start' ? '' : `<img src="${art(ICON[k])}" alt="">`
     pc.appendChild(e)
   })
 }
 function tileEl(i) { return $(`#pieces .pc[data-i="${i}"]`) }
-function center(i) { const [x, y] = TILES[i]; return { x: x * U, y: y * U } }
+function center(i) { const [x, y] = TILES[i]; return { x: x * BS / BW, y: y * BS / BW } }
 function placeToken(i, anim = false) {
   const tk = $('#token'), te = tileEl(i); if (!te) return
   const { x, y } = center(i), d = depth(TILES[i][1])
   tk.style.zIndex = TILES[i][1] + 1
-  const sc = .72 + .3 * d
+  const sc = .78 + .32 * d
   if (!anim) { gsap.set(tk, { x, y, scale: sc }); return }
   return new Promise(res => {
     gsap.timeline({ onComplete: res })
       .to(tk, { x, y, scale: sc, duration: .17, ease: 'power1.inOut' })
-      .to(tk.querySelector('span'), { y: -16, duration: .085, ease: 'power2.out', yoyo: true, repeat: 1 }, 0)
+      .to(tk.querySelector('span'), { y: -14, duration: .085, ease: 'power2.out', yoyo: true, repeat: 1 }, 0)
       .add(() => { sfx.hop(); te.classList.remove('land'); void te.offsetWidth; te.classList.add('land') }, .16)
   })
 }
 function layoutBoard() {
-  const st = $('#stage'), vw = innerWidth, vh = innerHeight
-  const w = Math.min(vw, vh * AW / AH, 620); st.style.width = w + 'px'; st.style.height = w * AH / AW + 'px'
-  U = w / AW; $('#sIn').style.setProperty('--u', U + 'px')
-  D3 && D3.resize(w, w * AH / AW)
+  const a = $('#area'); if (!a || !a.clientWidth) return
+  BS = Math.floor(Math.min(a.clientWidth, a.clientHeight)); const b = $('#box')
+  b.style.setProperty('--bs', BS + 'px'); $('#app').style.setProperty('--bs', BS + 'px')
+  D3 && D3.resize(BS, BS)
   if (S) placeToken(S.pos)
 }
 addEventListener('resize', () => layoutBoard())
@@ -154,24 +155,8 @@ function makeDie(el) {
   el.innerHTML = '<div class="cube">' + [['f', 1], ['bk', 6], ['r', 3], ['l', 4], ['tp', 5], ['bt', 2]].map(([c, v]) =>
     `<div class="face ${c}">${Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[v].includes(i + 1) ? 'p' : ''}"></i>`).join('')}</div>`).join('') + '</div>'
 }
-makeDie($('#die1')); makeDie($('#die2'))
-function restDice(d1 = 5, d2 = 3) {
-  ;[[$('#die1'), d1, -1], [$('#die2'), d2, 1]].forEach(([el, v, sg]) => { const [rx, ry] = FACE[v]; gsap.set(el, { x: sg * 44 * U, y: sg * -8 * U, opacity: 1, scale: 1 }); gsap.set(el.querySelector('.cube'), { rotateX: rx - 18, rotateY: ry + 28 * sg, rotateZ: 0 }) })
-}
-async function throwDice(d1, d2) {
-  sfx.dice(); haptic('medium')
-  const tl = gsap.timeline()
-  ;[[$('#die1'), d1, -1], [$('#die2'), d2, 1]].forEach(([el, v, sg], k) => {
-    const c = el.querySelector('.cube'), [rx, ry] = FACE[v]
-    tl.to(el, { y: (-150 - k * 20) * U, x: sg * 70 * U, duration: .32, ease: 'power2.out' }, k * .05)
-      .to(el, { y: sg * -8 * U, x: sg * 44 * U, duration: .45, ease: 'bounce.out' }, .32 + k * .05)
-      .to(c, { rotateX: rx - 18 + 720 * (k ? 1 : -1), rotateY: ry + 28 * sg + 720, duration: .8, ease: 'power3.out' }, k * .05)
-  })
-  await tl
-  gsap.set($$('#dice .cube'), { rotateX: (i, e) => (gsap.getProperty(e, 'rotateX') % 360), rotateY: (i, e) => (gsap.getProperty(e, 'rotateY') % 360) })
-  await sleep(160)
-}
-function hideDice() {}
+
+
 
 // ---------------- roll ----------------
 async function doRoll(fromDrag = false) {
@@ -202,11 +187,9 @@ async function doRoll(fromDrag = false) {
 }
 // drag on the board: lift the dice, shake them, release to throw
 let dragging = false
-function boardPoint(e) { const r = $('#sIn').getBoundingClientRect(); return (e.clientY - r.top) / U }
-$('#sIn').addEventListener('pointerdown', e => {
+$('#area').addEventListener('pointerdown', e => {
   if (cur !== 'sBoard' || busy || overlayOpen() || !S || !D3) return
   if (e.target.closest('button,nav,.sbtn')) return
-  const y = boardPoint(e); if (y < 560 || y > 1495) return
   if (S.dice < mult) { sfx.fail(); haptic('err'); toast(t('no_dice')); return }
   auto = false; rollLabel()
   if (D3.grab(e.clientX, e.clientY)) { dragging = true; hideHint(); haptic('light'); try { e.target.setPointerCapture?.(e.pointerId) } catch (er) {} }
@@ -215,10 +198,10 @@ addEventListener('pointermove', e => { if (dragging) { D3.move(e.clientX, e.clie
 const endDrag = () => { if (!dragging) return; dragging = false; const tops = D3.release(); if (tops) doRoll(true) }
 addEventListener('pointerup', endDrag); addEventListener('pointercancel', endDrag)
 function powerFx() {
-  const e = document.createElement('div'); e.className = 'power'; e.textContent = t('full_power'); $('#sIn').appendChild(e)
+  const e = document.createElement('div'); e.className = 'power'; e.textContent = t('full_power'); $('#area').appendChild(e)
   gsap.fromTo(e, { scale: .4, opacity: 0 }, { scale: 1, opacity: 1, duration: .35, ease: 'back.out(2.5)' })
   gsap.to(e, { opacity: 0, y: -20, delay: 1.1, duration: .4, onComplete: () => e.remove() })
-  $('#stage').classList.add('charged'); setTimeout(() => $('#stage').classList.remove('charged'), 1500)
+  $('#app').classList.add('charged'); setTimeout(() => $('#app').classList.remove('charged'), 1500)
 }
 function showHint() { if (LS.get('kd_hint')) return; const h = $('#dragHint'); h && h.classList.add('on') }
 function hideHint() { const h = $('#dragHint'); if (h && h.classList.contains('on')) { h.classList.remove('on'); LS.set('kd_hint', '1') } }
@@ -239,7 +222,7 @@ async function resolve(r) {
 
 // ---------------- FX ----------------
 function floatText(i, txt, cls = '') {
-  const te = tileEl(i), wrap = $('#sIn'); if (!te) return
+  const te = tileEl(i), wrap = $('#box'); if (!te) return
   const r = te.getBoundingClientRect(), w = wrap.getBoundingClientRect()
   const e = document.createElement('div'); e.className = 'ftxt ' + cls; e.textContent = txt
   e.style.left = r.left - w.left + r.width / 2 + 'px'; e.style.top = r.top - w.top + 'px'; $('#fly').appendChild(e)
@@ -392,7 +375,7 @@ let cur = 'sBoard'
 function go(id) {
   if (cur === id) return
   const a = $('#' + cur), b = $('#' + id); cur = id
-  $$('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.s === id)); $('#stage').dataset.tab = id
+  $$('#tabs button').forEach(x => x.classList.toggle('on', x.dataset.s === id)); $('#app').dataset.tab = id
   a.classList.remove('on'); b.classList.add('on'); gsap.fromTo(b, { opacity: 0, y: 10 }, { opacity: 1, y: 0, duration: .25 })
   if (id === 'sCity') renderCity(); if (id === 'sFriends') renderFriends(); if (id === 'sAlbum') renderAlbum(); if (id === 'sShop') renderShop()
   if (id === 'sBoard') requestAnimationFrame(layoutBoard)
@@ -535,14 +518,14 @@ $('#bSet').onclick = () => {
   const e = sheet(t('settings'), `<div class="set"><span>${t('lang')}</span><div class="seg sm"><button data-l="en" class="${lang() === 'en' ? 'on' : ''}">English</button><button data-l="ru" class="${lang() === 'ru' ? 'on' : ''}">Русский</button></div></div>
     <div class="set"><span>${t('sound')}</span><div class="seg sm"><button data-snd="1" class="${soundOn() ? 'on' : ''}">${t('on')}</button><button data-snd="0" class="${soundOn() ? '' : 'on'}">${t('off')}</button></div></div>
     <h3>${t('how')}</h3><p class="how">${t('how_text')}</p><p class="ver">Kingdice v${AV}</p>`)
-  e.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { setLang(b.dataset.l); api('lang', { lang: b.dataset.l }); applyStatic(); $('#stage').dataset.lang = lang(); hud(false); closeOv(e); $('#bSet').onclick() })
+  e.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { setLang(b.dataset.l); api('lang', { lang: b.dataset.l }); applyStatic(); $('#app').dataset.lang = lang(); hud(false); closeOv(e); $('#bSet').onclick() })
   e.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { setSound(b.dataset.snd === '1'); closeOv(e); $('#bSet').onclick() })
 }
 $('#vCoins').onclick = () => { sfx.tap(); go('sCity') }
 
 // ---------------- boot ----------------
 async function preload() {
-  const list = ['stage', 'i_coin', 'i_attack', 'i_heist', 'i_shield', 'i_chest', 'i_chance', 'i_dice', 'bg_n', 'logo']
+  const list = ['board', 'ui_logo', 'ui_res', 'ui_ctrl', 'ui_tabs', 'i_coin', 'i_attack', 'i_heist', 'i_shield', 'i_chest', 'i_chance', 'i_dice', 'bg_n', 'logo']
   await Promise.all(list.map(n => new Promise(r => { const i = new Image(); i.onload = i.onerror = r; i.src = art(n); i.decode?.().then(r, r) })))
   setTimeout(() => ['vault', 'i_safe', 'i_safe_open', ...['casino', 'hotel', 'bank', 'tower', 'marina', 'cars'].map(k => 'b_' + k)].forEach(n => { const i = new Image(); i.src = art(n) }), 800)
 }
@@ -552,13 +535,13 @@ async function boot() {
   }
   initLang(TG?.initDataUnsafe?.user?.language_code || navigator.language)
   applyStatic()
-  $('#bg').style.backgroundImage = `url(${art('bg_n')})`; $('#stage').style.backgroundImage = `url(${art('stage')})`; $('#bRoll').style.backgroundImage = `url(${art('stage')})`
+  $('#bg').style.backgroundImage = `url(${art('bg_n')})`
   const ref = new URLSearchParams(location.search).get('ref') || TG?.initDataUnsafe?.start_param || ''
   gsap.to('#loader .lbar i', { width: '60%', duration: 1.2 })
   let j
   try { [j] = await Promise.all([api('state', { ref }), preload()]) } catch (e) { $('#loader .lbar').outerHTML = `<p class="lerr">${t('err')}</p><button class="btn gold" onclick="location.reload()">↻</button>`; return }
-  initLang(null, j.me?.lang); applyStatic(); $('#stage').dataset.lang = lang(); $('#stage').dataset.tab = 'sBoard'
-  D3 = createDice($('#sBoard'), { onClack: v => { sfx.clack(v); if (v > .35) haptic('light') }, onPower: () => { haptic('heavy'); sfx.coin(); powerFx() } })
+  initLang(null, j.me?.lang); applyStatic(); $('#app').dataset.lang = lang(); $('#app').dataset.tab = 'sBoard'
+  D3 = createDice($('#box'), { onClack: v => { sfx.clack(v); if (v > .35) haptic('light') }, onPower: () => { haptic('heavy'); sfx.coin(); powerFx() } })
   buildBoard(); layoutBoard(); D3.rest(5, 3); hud(false); showHint()
   gsap.to('#loader .lbar i', { width: '100%', duration: .3 })
   await sleep(320)
