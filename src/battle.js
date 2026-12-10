@@ -5,19 +5,21 @@ import { CT, cardHTML, cardAHTML, cname, ename, enemyArt, avaArt, art, effects, 
 import { sfx } from './sfx.js'
 import { api, toast, errToast, haptic, S, setState, rwHTML, esc, showCards, UI } from './main.js'
 import { setSound, soundOn } from './sfx.js'
-import { createDice } from './dice3d.js'
+import { createDice, faceURL } from './dice3d.js'
 
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
 const wait = ms => new Promise(r => setTimeout(r, ms))
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }
+export const die3 = v => `<img class="d3" src="${faceURL(v)}" alt="${v}">`
 export const die2 = v => `<span class="d2">${Array.from({ length: 9 }, (_, i) => `<i${PIPS[v]?.includes(i) ? ' class="p"' : ''}></i>`).join('')}</span>`
 const INTENT_ICO = { atk: 'sword', aoe: 'swords', def: 'shield', heal: 'heart', buff: 'up', poison: 'drop', weak: 'down' }
 
+const U3 = n => art('ui3/' + n)
 let B = null      // current battle controller
 
 export function openBattle(bid, view, onEnd) {
   if (B) B.destroy()
-  B = new Battle(bid, view, onEnd)
+  B = new Battle(bid, view, onEnd); window.__B = B
 }
 
 class Battle {
@@ -25,29 +27,27 @@ class Battle {
     this.bid = bid; this.onEnd = onEnd; this.v = v; this.lastE = 0; this.busy = false; this.alive = true
     this.slots = [0, 2, 1]          // dice index in [attack, defense, resource]
     this.sel = -1; this.cardSel = -1; this.tgt = -1; this.thrown = false; this.thrownTurn = -1
-    this.el = document.createElement('div'); this.el.className = 'battle'
-    const RU = getLang() === 'ru'
-    const btn = (k, img) => `<button class="slot sl-${k}" data-s="${['attack', 'defense', 'resource'].indexOf(k)}"><img class="sl-bg" src="${UI('btn_' + img + (RU ? '_ru' : '') + '.png')}">${RU ? '' : `<b class="sl-lbl">${t(k)}</b>`}<span class="tok" data-s="${['attack', 'defense', 'resource'].indexOf(k)}"></span><em class="pv"></em></button>`
+    this.el = document.createElement('div'); this.el.className = 'battle b3'
+    const slot = (k, i) => `<button class="slot3 s3-${k}" data-s="${i}"><span class="tok" data-s="${i}"></span><b class="s3-l"></b></button>`
     this.el.innerHTML = `
-      <div class="b-bg"><img src="${art('ui/bg_battle.webp')}" onerror="this.remove()"></div>
-      <div class="b-hdr">
-        <button class="bh-me" id="bGear"><span class="h-ava"><img class="h-pic" src="${avaArt(S.st.ava)}" onerror="this.remove()"><img class="h-frame" src="${UI('avaframe.png')}"></span><span class="bh-who"><b>${esc(S.st.name)}</b><small>${t('lvl')} ${S.st.lvl}</small></span></button>
-        <div class="bh-plaque"><img src="${UI('plaque_brand.png')}"><b>Dreadroll</b></div>
-        <div class="bh-res"><span class="h-pill gold"><img src="${UI('pill_gold.png')}"><b>${S.st.gold}</b></span><button class="bh-flag" id="bSur"><img src="${UI('gear.png')}"></button></div>
+      <div class="b3-zone" id="bTop">
+        <div class="b3-tbar">
+          <span class="b3-ava"><img class="b3-pic" src="${avaArt(S.st.ava)}" onerror="this.remove()"><img class="b3-ring" src="${U3('b_ava.png')}"></span>
+          <div class="b3-plq"><img src="${U3('b_plaque.webp')}"><b id="bRound"></b><small id="bTimer"></small></div>
+          <button class="b3-flag" id="bSur"><img src="${U3('b_flag.webp')}"></button>
+        </div>
+        <div class="b3-foes" id="bFoes"></div>
+        <div class="b3-allies" id="bAllies"></div>
       </div>
-      <div class="b-round" id="bRound"></div>
-      <div class="b-foes" id="bFoes"></div>
+      <div class="b3-pan">
+        <div class="b3-tray" id="bTray"><div class="tray-hint" id="bHint"><i class="hand"></i><span>${t('throw_hint')}</span></div></div>
+        <button class="b3-rr" id="bRe"><img src="${U3('b_reroll.webp')}"><b></b></button>
+        <div class="b3-me" id="bMe"></div>
+        ${slot('attack', 0)}${slot('defense', 1)}${slot('resource', 2)}
+        <div class="b3-hand" id="bHand"></div>
+        <button class="b3-act" id="bAct"><b id="bActL"></b></button>
+      </div>
       <div class="b-turn" id="bTurn"></div>
-      <div class="b-zone" id="bZone">
-        <div class="tray" id="bTray"><div class="tray-hint" id="bHint"><i class="hand"></i><span>${t('throw_hint')}</span></div></div>
-        <button class="b-reroll" id="bRe"><i></i><b></b></button>
-      </div>
-      <div class="b-me" id="bMe"></div>
-      <div class="slots" id="bSlots">${btn('attack', 'atk')}${btn('defense', 'def')}${btn('resource', 'res')}</div>
-      <div class="hand-panel"><div class="hp-h"><span class="hp-chip"><img src="${UI('handchip.png')}"><b>${t('your_hand')}</b></span><small id="bHandN"></small></div><div class="hand" id="bHand"></div></div>
-      <div class="b-foot"><button class="bf-r" id="bHelp"><img src="${UI('b_help.png')}"><small>${t('help')}</small></button>
-        <button class="bf-pill" id="bAct"><img src="${UI('turnpill.png')}"><span class="bf-gems" id="bGems"></span><b id="bActL"></b></button>
-        <button class="bf-r" id="bSnd"><img src="${UI('b_sound.png')}"><small>${t('sound')}</small></button></div>
       <div class="b-peek" id="bPeek"></div>
       <div class="b-tip" id="bTip"></div>`
     document.body.appendChild(this.el)
@@ -55,14 +55,10 @@ class Battle {
     this.D3 = createDice($('#bTray', this.el), {
       n: 3, onClack: v => sfx.clack(v), onPower: () => { haptic('heavy'); this.el.classList.add('pw'); setTimeout(() => this.el.classList.remove('pw'), 500) },
     })
-    this.onResize = () => { const r = $('#bTray', this.el).getBoundingClientRect(); this.D3.resize(Math.max(1, r.width), Math.max(1, r.height), Math.round(r.height * .55)) }
+    this.onResize = () => { const r = $('#bTray', this.el).getBoundingClientRect(); this.D3.resize(Math.max(1, r.width), Math.max(1, r.height), Math.round(r.height * .7)) }
     addEventListener('resize', this.onResize); this.onResize(); this.D3.rest([1, 2, 3].map(() => 1 + Math.floor(Math.random() * 6)))
     this.bindTray()
     $('#bSur', this.el).onclick = () => this.surrender()
-    $('#bGear', this.el).onclick = () => this.surrender()
-    $('#bHelp', this.el).onclick = () => { S.st.tut = 0; this.tip(this.v.phase === 'roll' ? (this.thrown ? 2 : 1) : 3) }
-    $('#bSnd', this.el).onclick = () => { setSound(!soundOn()); this.el.classList.toggle('mute', !soundOn()); toast(t('sound') + ': ' + (soundOn() ? t('on') : t('off'))) }
-    this.el.classList.toggle('mute', !soundOn())
     $('#bAct', this.el).onclick = () => this.mainAction()
     $('#bRe', this.el).onclick = () => this.reroll()
     this.timer = setInterval(() => this.tick(), 500)
@@ -87,7 +83,7 @@ class Battle {
   // ---------------- rendering ----------------
   render(first) {
     const v = this.v
-    $('#bRound', this.el).innerHTML = `${t('round')} ${v.round}<i id="bTimer"></i>`
+    $('#bRound', this.el).textContent = `${t('round')} ${v.round}`
     this.renderFoes(); this.renderMe(); this.renderZone(); this.renderHand(); this.renderBtns()
   }
 
@@ -101,22 +97,22 @@ class Battle {
     const foes = this.foes(), many = foes.length > 1
     const alive = foes.filter(f => this.fd(f.i).hp > 0)
     if (this.tgt < 0 || !alive.find(f => f.i === this.tgt)) this.tgt = alive.length ? alive.reduce((a, b) => this.fd(a.i).hp <= this.fd(b.i).hp ? a : b).i : -1
-    $('#bFoes', this.el).className = 'b-foes' + (many ? ' two' : '') + (foes[0]?.kind === 'mob' ? '' : ' pvp')
-    $('#bFoes', this.el).innerHTML = foes.map(f => {
+    const box = $('#bFoes', this.el); box.className = 'b3-foes n' + Math.min(3, foes.length)
+    box.innerHTML = foes.map((f, k) => {
       const d = this.fd(f.i), mob = f.kind === 'mob', dead = d.hp <= 0
       const img = mob ? enemyArt(f.mob) : avaArt(f.ava)
-      const intent = mob && !dead ? `<div class="intent it-${f.intent[0]}"><i class="ii ii-${INTENT_ICO[f.intent[0]]}"></i>${['atk', 'aoe', 'def', 'heal', 'poison', 'buff', 'weak'].includes(f.intent[0]) ? `<b>${f.intent[1]}</b>` : ''}<small>${t('intent_' + f.intent[0])}</small></div>` : ''
-      const dz = (d.dice || f.dice || []).filter(x => x > 0), pv = !mob ? `<div class="opp-dice">${dz.map(x => die2(x)).join('')}</div><div class="opp-info"><span class="mana-s"><i></i>${d.mana ?? f.mana}</span><span class="hand-s"><i></i>${f.nh}</span></div>` : ''
+      const it = mob && !dead ? `<div class="f3-int it-${f.intent[0]}"><img src="${U3('b_intent.webp')}"><i class="ii ii-${INTENT_ICO[f.intent[0]]}"></i>${['atk', 'aoe', 'def', 'heal', 'poison', 'buff', 'weak'].includes(f.intent[0]) ? `<b>${f.intent[1]}</b>` : ''}</div>` : ''
+      const dz = (d.dice || f.dice || []).filter(x => x > 0)
+      const pv = !mob ? `<div class="f3-pv">${dz.map(x => die3(x)).join('')}<span class="f3-mh"><i class="mi"></i>${d.mana ?? f.mana}<i class="hi"></i>${f.nh}</span></div>` : ''
       const isT = many && f.i === this.tgt && !dead
-      return `<div class="foe${mob ? ' mob' : ' plr'}${f.boss ? ' boss' : ''}${dead ? ' dead' : ''}${isT ? ' tgt' : ''}${this.v.turn === f.i ? ' act' : ''}" data-i="${f.i}">
-        ${intent}
-        <div class="foe-art"><img src="${img}" onerror="this.remove()"><div class="foe-ph">${mob ? (f.boss ? '☠' : '✦') : esc((f.name || '?')[0])}</div>${isT ? '<i class="crosshair"></i>' : ''}</div>
-        <div class="foe-name"><b>${esc(this.fighterName(f))}</b>${!mob ? `<small>${t('lvl')} ${f.lvl}${f.kind === 'ghost' ? ' · ' + t('ghost') : ''}</small>` : ''}</div>
-        <div class="hpbar big"><i style="width:${Math.max(0, d.hp / f.mx * 100)}%"></i><span>${Math.max(0, d.hp)}/${f.mx}</span>${d.arm ? `<em class="armb">${d.arm}</em>` : ''}</div>
-        <div class="sts">${this.statusHTML(d.st)}</div>${pv}
+      return `<div class="foe3${mob ? '' : ' plr'}${f.boss ? ' boss' : ''}${dead ? ' dead' : ''}${isT ? ' tgt' : ''}${this.v.turn === f.i ? ' act' : ''}" data-i="${f.i}" style="--k:${k}">
+        <div class="f3-art"><img src="${img}" onerror="this.remove()"></div>${it}${pv}
+        <div class="f3-sts">${this.statusHTML(d.st)}</div>
+        <div class="f3-name"><img src="${U3('b_name.webp')}"><b style="--nf:${this.fighterName(f).length > 13 ? 19 : this.fighterName(f).length > 10 ? 22 : 25}">${esc(this.fighterName(f))}</b></div>
+        <div class="f3-hp"><img src="${U3('b_ehp.webp')}"><i style="width:calc(${Math.max(0, d.hp / f.mx) * 438} * var(--q))"></i><span>${Math.max(0, d.hp)} / ${f.mx}</span>${d.arm ? `<em>${d.arm}</em>` : ''}</div>
       </div>`
     }).join('')
-    $$('.foe', this.el).forEach(el => el.onclick = () => {
+    $$('.foe3', this.el).forEach(el => el.onclick = () => {
       const i = +el.dataset.i; if (this.fd(i).hp <= 0 || !many) return
       this.tgt = i; sfx.tap(); this.renderFoes()
     })
@@ -125,38 +121,34 @@ class Battle {
   renderMe() {
     const f = this.me, d = this.fd(f.i)
     const mana = this.myTurn ? f.mana : 0
-    $('#bMe', this.el).innerHTML = `
-      <div class="me-hp"><img class="me-heart" src="${UI('heart.png')}"><div class="hpbar me"><i style="width:${Math.max(0, d.hp / f.mx * 100)}%"></i><span>${Math.max(0, d.hp)}/${f.mx}</span></div></div>
-      <div class="armor${d.arm ? '' : ' z'}"><i></i><b>${d.arm}</b></div>
-      <div class="mana"><i></i><b>${mana}</b></div>
-      <div class="sts">${this.statusHTML(d.st)}</div>
-      ${this.allies().map(a => { const x = this.fd(a.i); return `<div class="ally${x.hp <= 0 ? ' dead' : ''}${this.v.turn === a.i ? ' act' : ''}" data-i="${a.i}"><b>${esc(a.name)}</b><div class="hpbar"><i style="width:${Math.max(0, x.hp / a.mx * 100)}%"></i><span>${Math.max(0, x.hp)}</span></div></div>` }).join('')}`
+    $('#bMe', this.el).innerHTML = `<i class="m3-fill" style="width:calc(${Math.max(0, d.hp / f.mx) * 337} * var(--v))"></i><b class="m3-hp">${Math.max(0, d.hp)} / ${f.mx}</b>
+      <b class="m3-arm armor">${d.arm}</b><b class="m3-mana mana">${mana}</b><div class="m3-sts">${this.statusHTML(d.st)}</div>`
+    $('#bAllies', this.el).innerHTML = this.allies().map(a => { const x = this.fd(a.i); return `<div class="ally3${x.hp <= 0 ? ' dead' : ''}${this.v.turn === a.i ? ' act' : ''}" data-i="${a.i}"><span class="a3-ava"><img src="${avaArt(a.ava)}" onerror="this.remove()"></span><span class="a3-t"><b>${esc(a.name)}</b><span class="a3-hp"><i style="width:${Math.max(0, x.hp / a.mx * 100)}%"></i></span></span><small>${Math.max(0, x.hp)}</small></div>` }).join('')
   }
 
   renderZone() {
     const f = this.me, myTurn = this.myTurn, roll = myTurn && this.v.phase === 'roll'
-    const zone = $('#bZone', this.el)
     const showTray = roll && !this.thrown
-    zone.classList.toggle('throw', showTray); zone.classList.toggle('done', !roll)
+    this.el.classList.toggle('throw', showTray)
     $('#bHint', this.el).style.display = showTray ? '' : 'none'
     if (showTray && this.D3.mode === 'rest' && this.restedFor !== this.turnKey()) { this.D3.rest([0, 0, 0].map(() => 1 + Math.floor(Math.random() * 6))); this.restedFor = this.turnKey() }
     const dice = f.dice || [1, 1, 1]
-    const sl0 = $('#bSlots', this.el); sl0.classList.toggle('live', roll && this.thrown); sl0.classList.toggle('used', myTurn && this.v.phase === 'act')
-    $$('.slot', this.el).forEach((sl, s) => {
+    this.el.classList.toggle('live', roll && this.thrown); this.el.classList.toggle('used', myTurn && this.v.phase === 'act')
+    $$('.slot3', this.el).forEach((sl, s) => {
       const tok = $('.tok', sl), k = this.slots[s]
       const has = (roll && this.thrown) || (myTurn && this.v.phase === 'act')
-      tok.innerHTML = has ? die2(dice[k]) : ''
-      tok.classList.toggle('sel', roll && has && this.sel === s)
-      $('.pv', sl).innerHTML = has ? this.preview(s, dice[k]) : ''
+      tok.innerHTML = has ? die3(dice[k]) : ''
+      sl.classList.toggle('sel', roll && has && this.sel === s); sl.classList.toggle('has', has)
+      $('.s3-l', sl).innerHTML = has ? this.preview(s, dice[k]) : t(['attack', 'defense', 'resource'][s])
       sl.onclick = () => this.tapToken(s)
     })
   }
 
   preview(s, val) {
     const st = this.fd(this.me.i).st || {}
-    if (s === 0) { let a = val * (st.boost ? 2 : 1) + (st.atkplus || 0); const dc = this.me.dice; if (dc[0] === dc[1] && dc[1] === dc[2]) a = Math.floor(a * 1.5) + 2; return `<b>${a}</b> ${t('attack').toLowerCase()}` }
-    if (s === 1) return `<b>+${val}</b> ${t('armor').toLowerCase()}`
-    return `<b>+${val}</b> ${t('mana').toLowerCase()}`
+    if (s === 0) { let a = val * (st.boost ? 2 : 1) + (st.atkplus || 0); const dc = this.me.dice; if (dc[0] === dc[1] && dc[1] === dc[2]) a = Math.floor(a * 1.5) + 2; return `${t('attack')} <em>${a}</em>` }
+    if (s === 1) return `${t('defense')} <em>+${val}</em>`
+    return `${t('resource')} <em>+${val}</em>`
   }
 
   renderHand() {
@@ -165,10 +157,10 @@ class Battle {
     const n = hand.length, mid = (n - 1) / 2
     el.innerHTML = hand.map((h, k) => {
       const c = CT.cards[h.c], ok = this.myTurn && c.cost <= mana && !this.busy
-      const rot = (k - mid) * 2.5, y = Math.abs(k - mid) * 3
-      return `<div class="hc${ok ? ' ok' : ''}${this.cardSel === k ? ' sel' : ''}" data-k="${k}" style="--r:${rot}deg;--y:${y}px;--z:${k}">${cardAHTML(h.c, { lv: h.lv })}</div>`
+      const rot = (k - mid) * 4, y = Math.abs(k - mid) * Math.abs(k - mid) * 3
+      return `<div class="hc${ok ? ' ok' : ''}${this.cardSel === k ? ' sel' : ''}" data-k="${k}" style="--r:${rot}deg;--y:${y};--z:${k};--x:${k - mid}">${cardAHTML(h.c, { lv: h.lv })}</div>`
     }).join('')
-    el.style.setProperty('--n', n); const hn = $('#bHandN', this.el); if (hn) hn.textContent = `${n} · ${t('deck_cards')} ${f.deck_n ?? ''}`
+    el.style.setProperty('--n', n)
     $$('.hc', el).forEach(c => c.onclick = () => this.tapCard(+c.dataset.k))
     this.renderPeek()
   }
@@ -187,17 +179,17 @@ class Battle {
   }
 
   renderBtns() {
-    const f = this.me, v = this.v, L = $('#bActL', this.el), P = $('#bAct', this.el), R = $('#bRe', this.el), G = $('#bGems', this.el)
-    const rr = this.myTurn && v.phase === 'roll' ? f.rr : 0
-    G.innerHTML = Array.from({ length: 3 }, (_, i) => `<i class="hexg${i < rr ? ' on' : ''}"></i>`).join('')
+    const f = this.me, v = this.v, L = $('#bActL', this.el), P = $('#bAct', this.el), R = $('#bRe', this.el)
     R.style.display = this.myTurn && v.phase === 'roll' && this.thrown && f.rr > 0 ? '' : 'none'
-    R.disabled = this.busy; $('b', R).textContent = this.sel >= 0 ? t('reroll_sel', { n: 1 }) : t('reroll')
-    P.className = 'bf-pill'
+    R.disabled = this.busy; $('b', R).textContent = f.rr; R.classList.toggle('one', this.sel >= 0)
+    P.className = 'b3-act'
+    const fit = () => { const n = L.textContent.length; P.style.setProperty('--fs', n <= 8 ? 46 : n <= 10 ? 37 : n <= 13 ? 32 : 27) }
+    queueMicrotask(fit)
     if (v.over) { L.textContent = ''; P.disabled = true; return }
     if (!this.myTurn) { const cur = v.f[v.turn]; L.textContent = cur?.team === f.team ? t('ally_turn') : t('enemy_turn'); P.disabled = true; P.classList.add('waiting'); return }
     P.disabled = this.busy
-    if (v.phase === 'roll' && !this.thrown) { L.textContent = t('tap_throw'); P.classList.add('go'); return }
-    if (v.phase === 'roll') { L.textContent = t('commit'); P.classList.add('go'); return }
+    if (v.phase === 'roll' && !this.thrown) { L.textContent = t('tap_throw'); return }
+    if (v.phase === 'roll') { L.textContent = t('commit'); return }
     L.textContent = t('end_turn'); P.classList.add('end')
   }
   mainAction() {
@@ -213,7 +205,7 @@ class Battle {
     const cur = v.f[v.turn]
     if (!cur || cur.kind !== 'human') { el.textContent = ''; return }
     const left = Math.max(0, Math.round(v.dl - Date.now() / 1000 + this.skew))
-    el.textContent = left > 0 ? ' · ' + left + t('turn_timer') : ''; el.classList.toggle('low', left <= 10)
+    el.textContent = left > 0 ? `⌛ ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}` : ''; el.classList.toggle('low', left <= 10)
   }
   get skew() { return this._skew ?? 0 }
 
@@ -252,7 +244,7 @@ class Battle {
     const fl = []
     this.slots.forEach((k, s) => {
       const tok = $(`.tok[data-s="${s}"]`, this.el).getBoundingClientRect()
-      const e = document.createElement('div'); e.className = 'flytok'; e.innerHTML = die2(this.me.dice[k]); document.body.appendChild(e)
+      const e = document.createElement('div'); e.className = 'flytok'; e.innerHTML = die3(this.me.dice[k]); document.body.appendChild(e)
       const sz = tok.width
       gsap.set(e, { left: tray.left + pos[k].x - sz / 2, top: tray.top + pos[k].y - sz / 2, width: sz, height: sz, rotation: -20 + Math.random() * 40 })
       fl.push(gsap.to(e, { left: tok.left, top: tok.top, rotation: 0, duration: .45, delay: .08 * s, ease: 'power3.inOut', onComplete: () => e.remove() }))
@@ -346,7 +338,7 @@ class Battle {
     if (this.alive && this.myTurn && this.v.phase === 'roll' && !this.thrown) this.tip(1)
   }
 
-  fEl(i) { return this.el.querySelector(`.foe[data-i="${i}"], .ally[data-i="${i}"]`) || (i === this.v.me ? $('#bMe', this.el) : null) }
+  fEl(i) { return this.el.querySelector(`.foe3[data-i="${i}"], .ally3[data-i="${i}"]`) || (i === this.v.me ? $('#bMe', this.el) : null) }
 
   float(i, txt, cls) {
     const host = this.fEl(i); if (!host) return
@@ -416,7 +408,7 @@ class Battle {
       case 'over': break
     }
   }
-  manaPop() { const m = $('#bMe .mana', this.el); if (m) gsap.fromTo(m, { scale: 1.4 }, { scale: 1, duration: .35, ease: 'back.out(3)' }) }
+  manaPop() { const m = $('#bMe .m3-mana', this.el); if (m) gsap.fromTo(m, { scale: 1.4 }, { scale: 1, duration: .35, ease: 'back.out(3)' }) }
 
   turnBanner(txt, cls = '') {
     const b = $('#bTurn', this.el); b.className = 'b-turn on ' + cls; b.textContent = txt
