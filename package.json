@@ -1,0 +1,9 @@
+{
+  "name": "kosti-sudby",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": { "dev": "vite", "build": "vite build" },
+  "dependencies": { "gsap": "^3.13.0", "three": "^0.170.0", "cannon-es": "^0.20.0", "@fontsource/inter": "^5.1.0", "@fontsource/playfair-display-sc": "^5.1.0", "@fontsource/cormorant-garamond": "^5.1.0" },
+  "devDependencies": { "vite": "^7.0.0" }
+}

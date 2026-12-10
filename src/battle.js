@@ -1,0 +1,442 @@
+// Battle screen: replays server events, 3D dice throw, dice-to-slot assignment, hand of cards, live polling.
+import gsap from 'gsap'
+import { t, getLang } from './i18n.js'
+import { CT, cardHTML, cname, ename, enemyArt, avaArt, art, effects, effText } from './cards.js'
+import { sfx } from './sfx.js'
+import { api, toast, errToast, haptic, S, setState, rwHTML, esc, showCards } from './main.js'
+import { createDice } from './dice3d.js'
+
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
+const wait = ms => new Promise(r => setTimeout(r, ms))
+const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] }
+export const die2 = v => `<span class="d2">${Array.from({ length: 9 }, (_, i) => `<i${PIPS[v]?.includes(i) ? ' class="p"' : ''}></i>`).join('')}</span>`
+const INTENT_ICO = { atk: 'sword', aoe: 'swords', def: 'shield', heal: 'heart', buff: 'up', poison: 'drop', weak: 'down' }
+
+let B = null      // current battle controller
+
+export function openBattle(bid, view, onEnd) {
+  if (B) B.destroy()
+  B = new Battle(bid, view, onEnd)
+}
+
+class Battle {
+  constructor(bid, v, onEnd) {
+    this.bid = bid; this.onEnd = onEnd; this.v = v; this.lastE = 0; this.busy = false; this.alive = true
+    this.slots = [0, 2, 1]          // dice index in [attack, defense, resource]
+    this.sel = -1; this.cardSel = -1; this.tgt = -1; this.thrown = false; this.thrownTurn = -1
+    this.el = document.createElement('div'); this.el.className = 'battle'
+    this.el.innerHTML = `
+      <div class="b-bg"><img src="${art('ui/bg_battle.webp')}" onerror="this.remove()"></div>
+      <div class="b-top"><button class="b-flag" id="bSur" aria-label="surrender"></button><div class="b-round" id="bRound"></div><div class="b-timer" id="bTimer"></div></div>
+      <div class="b-foes" id="bFoes"></div>
+      <div class="b-turn" id="bTurn"></div>
+      <div class="b-me" id="bMe"></div>
+      <div class="b-zone" id="bZone">
+        <div class="tray" id="bTray"><div class="tray-hint" id="bHint"><i class="hand"></i><span>${t('throw_hint')}</span></div></div>
+        <div class="slots" id="bSlots">${['attack', 'defense', 'resource'].map((k, i) => `<div class="slot sl-${k}" data-s="${i}"><small>${t(k)}</small><div class="tok" data-s="${i}"></div><em class="pv"></em></div>`).join('')}</div>
+      </div>
+      <div class="b-btns" id="bBtns"></div>
+      <div class="hand" id="bHand"></div>
+      <div class="b-peek" id="bPeek"></div>
+      <div class="b-tip" id="bTip"></div>`
+    document.body.appendChild(this.el)
+    document.body.classList.add('in-battle')
+    this.D3 = createDice($('#bTray', this.el), {
+      n: 3, onClack: v => sfx.clack(v), onPower: () => { haptic('heavy'); this.el.classList.add('pw'); setTimeout(() => this.el.classList.remove('pw'), 500) },
+    })
+    this.onResize = () => { const r = $('#bTray', this.el).getBoundingClientRect(); this.D3.resize(Math.max(1, r.width), Math.max(1, r.height)) }
+    addEventListener('resize', this.onResize); this.onResize()
+    this.bindTray()
+    $('#bSur', this.el).onclick = () => this.surrender()
+    this.timer = setInterval(() => this.tick(), 500)
+    // first paint: no replay of old events, just the current state
+    this.lastE = v.e; this.D = JSON.parse(JSON.stringify(v.f))
+    this.render(true)
+    gsap.fromTo(this.el, { opacity: 0 }, { opacity: 1, duration: .3 })
+    this.after()
+  }
+
+  destroy() {
+    this.alive = false; clearInterval(this.timer); removeEventListener('resize', this.onResize)
+    this.el.remove(); document.body.classList.remove('in-battle'); if (B === this) B = null
+  }
+
+  get me() { return this.v.f[this.v.me] }
+  get myTurn() { return this.v.turn === this.v.me && !this.v.over }
+  foes() { return this.v.f.filter(f => f.team !== this.me.team) }
+  allies() { return this.v.f.filter(f => f.team === this.me.team && f.i !== this.v.me) }
+  fd(i) { return this.D[i] }
+
+  // ---------------- rendering ----------------
+  render(first) {
+    const v = this.v
+    $('#bRound', this.el).textContent = `${t('round')} ${v.round}`
+    this.renderFoes(); this.renderMe(); this.renderZone(); this.renderHand(); this.renderBtns()
+  }
+
+  fighterName(f) { return f.kind === 'mob' ? ename(f.mob) : f.name }
+
+  statusHTML(st) {
+    return Object.entries(st || {}).filter(([, n]) => n).map(([k, n]) => `<span class="st st-${k}" title="${t('st_' + k)}"><i></i>${k === 'boost' ? '×2' : n}</span>`).join('')
+  }
+
+  renderFoes() {
+    const foes = this.foes(), many = foes.length > 1
+    const alive = foes.filter(f => this.fd(f.i).hp > 0)
+    if (this.tgt < 0 || !alive.find(f => f.i === this.tgt)) this.tgt = alive.length ? alive.reduce((a, b) => this.fd(a.i).hp <= this.fd(b.i).hp ? a : b).i : -1
+    const allies = this.allies()
+    $('#bFoes', this.el).className = 'b-foes' + (many ? ' two' : '') + (foes[0]?.kind === 'mob' ? '' : ' pvp')
+    $('#bFoes', this.el).innerHTML = foes.map(f => {
+      const d = this.fd(f.i), mob = f.kind === 'mob', dead = d.hp <= 0
+      const img = mob ? enemyArt(f.mob) : avaArt(f.ava)
+      const intent = mob && !dead ? `<div class="intent it-${f.intent[0]}"><i class="ii ii-${INTENT_ICO[f.intent[0]]}"></i>${['atk', 'aoe', 'def', 'heal', 'poison', 'buff', 'weak'].includes(f.intent[0]) ? `<b>${f.intent[1]}</b>` : ''}<small>${t('intent_' + f.intent[0])}</small></div>` : ''
+      const pv = !mob ? `<div class="opp-dice">${(d.dice || f.dice || []).map(x => die2(x)).join('')}</div><div class="opp-info"><span class="mana-s"><i></i>${d.mana ?? f.mana}</span><span class="hand-s"><i></i>${f.nh}</span></div>` : ''
+      const isT = many && f.i === this.tgt && !dead
+      return `<div class="foe${mob ? ' mob' : ' plr'}${f.boss ? ' boss' : ''}${dead ? ' dead' : ''}${isT ? ' tgt' : ''}${this.v.turn === f.i ? ' act' : ''}" data-i="${f.i}">
+        ${intent}
+        <div class="foe-art"><img src="${img}" onerror="this.remove()"><div class="foe-ph">${mob ? (f.boss ? '☠' : '✦') : esc((f.name || '?')[0])}</div>${isT ? '<i class="crosshair"></i>' : ''}</div>
+        <div class="foe-name"><b>${esc(this.fighterName(f))}</b>${!mob ? `<small>${t('lvl')} ${f.lvl}${f.kind === 'ghost' ? ' · ' + t('ghost') : ''}</small>` : ''}</div>
+        <div class="hpbar big"><i style="width:${Math.max(0, d.hp / f.mx * 100)}%"></i><span>${Math.max(0, d.hp)}/${f.mx}</span>${d.arm ? `<em class="armb">${d.arm}</em>` : ''}</div>
+        <div class="sts">${this.statusHTML(d.st)}</div>${pv}
+      </div>`
+    }).join('') + (allies.length ? `<div class="allies">${allies.map(a => { const d = this.fd(a.i); return `<div class="ally${d.hp <= 0 ? ' dead' : ''}${this.v.turn === a.i ? ' act' : ''}" data-i="${a.i}">
+        <span class="ava sm"><img src="${avaArt(a.ava)}" onerror="this.remove()"></span><span class="grow"><b>${esc(a.name)}</b><div class="hpbar"><i style="width:${Math.max(0, d.hp / a.mx * 100)}%"></i><span>${Math.max(0, d.hp)}</span>${d.arm ? `<em class="armb">${d.arm}</em>` : ''}</div></span></div>` }).join('')}</div>` : '')
+    $$('.foe', this.el).forEach(el => el.onclick = () => {
+      const i = +el.dataset.i; if (this.fd(i).hp <= 0 || !many) return
+      this.tgt = i; sfx.tap(); this.renderFoes()
+    })
+  }
+
+  renderMe() {
+    const f = this.me, d = this.fd(f.i)
+    const mana = this.myTurn ? f.mana : 0
+    $('#bMe', this.el).innerHTML = `
+      <span class="ava"><img src="${avaArt(f.ava)}" onerror="this.remove()"><em>${f.lvl}</em></span>
+      <div class="me-mid"><div class="hpbar me"><i style="width:${Math.max(0, d.hp / f.mx * 100)}%"></i><span>${Math.max(0, d.hp)}/${f.mx}</span></div><div class="sts">${this.statusHTML(d.st)}</div></div>
+      <div class="armor${d.arm ? '' : ' z'}"><i></i><b>${d.arm}</b></div>
+      <div class="mana"><i></i><b>${mana}</b></div>`
+  }
+
+  renderZone() {
+    const f = this.me, myTurn = this.myTurn, roll = myTurn && this.v.phase === 'roll'
+    const zone = $('#bZone', this.el)
+    const showTray = roll && !this.thrown
+    zone.classList.toggle('throw', showTray); zone.classList.toggle('done', !roll)
+    this.D3.visible(showTray)
+    $('#bHint', this.el).style.display = showTray ? '' : 'none'
+    if (showTray && this.D3.mode === 'rest') this.D3.rest([1, 1, 1])
+    const dice = f.dice || [1, 1, 1]
+    $$('.slot', this.el).forEach((sl, s) => {
+      const tok = $('.tok', sl), k = this.slots[s]
+      const has = (roll && this.thrown) || (myTurn && this.v.phase === 'act')
+      tok.innerHTML = has ? die2(dice[k]) : ''
+      tok.classList.toggle('sel', roll && has && this.sel === s)
+      $('.pv', sl).innerHTML = has ? this.preview(s, dice[k]) : ''
+      tok.onclick = () => this.tapToken(s)
+    })
+  }
+
+  preview(s, val) {
+    const st = this.fd(this.me.i).st || {}
+    if (s === 0) { let a = val * (st.boost ? 2 : 1) + (st.atkplus || 0); const dc = this.me.dice; if (dc[0] === dc[1] && dc[1] === dc[2]) a = Math.floor(a * 1.5) + 2; return `<b>${a}</b> ${t('attack').toLowerCase()}` }
+    if (s === 1) return `<b>+${val}</b> ${t('armor').toLowerCase()}`
+    return `<b>+${val}</b> ${t('mana').toLowerCase()}`
+  }
+
+  renderHand() {
+    const f = this.me, hand = f.hand || [], mana = this.myTurn ? f.mana : 0
+    const el = $('#bHand', this.el)
+    const n = hand.length, mid = (n - 1) / 2
+    el.innerHTML = hand.map((h, k) => {
+      const c = CT.cards[h.c], ok = this.myTurn && c.cost <= mana && !this.busy
+      const rot = (k - mid) * (n > 5 ? 4 : 5), y = Math.abs(k - mid) * (n > 5 ? 5 : 6)
+      return `<div class="hc${ok ? ' ok' : ''}${this.cardSel === k ? ' sel' : ''}" data-k="${k}" style="--r:${rot}deg;--y:${y}px;--z:${k}">${cardHTML(h.c, { lv: h.lv, small: true })}</div>`
+    }).join('')
+    el.style.setProperty('--n', n)
+    $$('.hc', el).forEach(c => c.onclick = () => this.tapCard(+c.dataset.k))
+    this.renderPeek()
+  }
+
+  renderPeek() {
+    const pk = $('#bPeek', this.el), k = this.cardSel, h = this.me.hand?.[k]
+    if (k < 0 || !h) { pk.classList.remove('on'); pk.innerHTML = ''; return }
+    const c = CT.cards[h.c], ok = this.myTurn && c.cost <= this.me.mana
+    pk.innerHTML = `<div class="pk-card">${cardHTML(h.c, { lv: h.lv })}</div>
+      <div class="pk-act"><button class="btn dim" data-a="x">${t('close')}</button>
+      ${this.myTurn ? `<button class="btn ${ok ? 'gold' : 'dim'}" data-a="play" ${ok ? '' : 'disabled'}>${ok ? t('play_card') : t('not_enough_mana')}</button>` : ''}</div>`
+    pk.classList.add('on')
+    pk.onclick = e => { if (e.target === pk) { this.cardSel = -1; this.renderHand() } }
+    $('[data-a="x"]', pk).onclick = () => { this.cardSel = -1; sfx.tap(); this.renderHand() }
+    const p = $('[data-a="play"]', pk); if (p) p.onclick = () => this.playCard(k)
+  }
+
+  renderBtns() {
+    const f = this.me, el = $('#bBtns', this.el), v = this.v
+    if (v.over) { el.innerHTML = ''; return }
+    if (!this.myTurn) {
+      const cur = v.f[v.turn]
+      el.innerHTML = `<div class="wait">${cur?.team === f.team ? t('ally_turn') : t('enemy_turn')}<i class="dots"></i></div>`; return
+    }
+    if (v.phase === 'roll' && !this.thrown) { el.innerHTML = `<button class="btn gold wide" id="bThrow">${t('tap_throw')}</button>`; $('#bThrow', el).onclick = () => this.autoThrow(); return }
+    if (v.phase === 'roll') {
+      el.innerHTML = `<button class="btn dim" id="bRe" ${f.rr > 0 && !this.busy ? '' : 'disabled'}>${this.sel >= 0 ? t('reroll_sel', { n: 1 }) : t('reroll')}<em>${f.rr}</em></button>
+        <button class="btn gold" id="bCommit" ${this.busy ? 'disabled' : ''}>${t('commit')}</button>`
+      $('#bRe', el).onclick = () => this.reroll(); $('#bCommit', el).onclick = () => this.commit(); return
+    }
+    el.innerHTML = `<div class="hint-s">${t('cards_hint')}</div><button class="btn red" id="bEnd" ${this.busy ? 'disabled' : ''}>${t('end_turn')}</button>`
+    $('#bEnd', el).onclick = () => this.endTurn()
+  }
+
+  tick() {
+    const v = this.v, el = $('#bTimer', this.el)
+    if (!v || v.over || !v.dl) { el.textContent = ''; return }
+    const cur = v.f[v.turn]
+    if (!cur || cur.kind !== 'human') { el.textContent = ''; return }
+    const left = Math.max(0, Math.round(v.dl - Date.now() / 1000 + this.skew))
+    el.textContent = left + t('turn_timer'); el.classList.toggle('low', left <= 10)
+  }
+  get skew() { return this._skew ?? 0 }
+
+  // ---------------- tray / throw ----------------
+  bindTray() {
+    const tray = $('#bTray', this.el)
+    let down = false
+    tray.addEventListener('pointerdown', e => {
+      if (!this.canThrow()) return
+      down = true; tray.setPointerCapture(e.pointerId); this.D3.grab(e.clientX, e.clientY); sfx.dice(); $('#bHint', this.el).style.display = 'none'
+    })
+    tray.addEventListener('pointermove', e => { if (down) this.D3.move(e.clientX, e.clientY) })
+    const up = () => { if (!down) return; down = false; const tops = this.D3.release(); if (tops) this.landed() }
+    tray.addEventListener('pointerup', up); tray.addEventListener('pointercancel', up)
+  }
+  canThrow() { return this.myTurn && this.v.phase === 'roll' && !this.thrown && !this.busy && this.D3.mode !== 'fly' }
+  autoThrow() { if (!this.canThrow()) return; sfx.dice(); $('#bHint', this.el).style.display = 'none'; if (this.D3.throwAuto()) this.landed() }
+  async landed() {
+    this.busy = true; this.renderBtns()
+    this.D3.setResult(this.me.dice)
+    await this.D3.done()
+    this.thrown = true; this.thrownTurn = this.turnKey()
+    this.autoSlots()
+    await this.flyTokens()
+    this.busy = false; this.render()
+    this.tip(2)
+  }
+  turnKey() { return this.v.round + ':' + this.v.turn }
+  autoSlots() {
+    const d = this.me.dice, o = [0, 1, 2].sort((a, b) => d[b] - d[a])
+    const low = this.fd(this.me.i).hp < this.me.mx * .35
+    this.slots = low ? [o[1], o[0], o[2]] : [o[0], o[2], o[1]]
+  }
+  async flyTokens() {
+    const tray = $('#bTray', this.el).getBoundingClientRect(), pos = this.D3.screenPos()
+    const fl = []
+    this.slots.forEach((k, s) => {
+      const tok = $(`.tok[data-s="${s}"]`, this.el).getBoundingClientRect()
+      const e = document.createElement('div'); e.className = 'flytok'; e.innerHTML = die2(this.me.dice[k]); document.body.appendChild(e)
+      const sz = tok.width
+      gsap.set(e, { left: tray.left + pos[k].x - sz / 2, top: tray.top + pos[k].y - sz / 2, width: sz, height: sz, rotation: -20 + Math.random() * 40 })
+      fl.push(gsap.to(e, { left: tok.left, top: tok.top, rotation: 0, duration: .45, delay: .08 * s, ease: 'power3.inOut', onComplete: () => e.remove() }))
+    })
+    this.D3.visible(false)
+    await wait(600)
+  }
+
+  tapToken(s) {
+    if (!this.myTurn || this.v.phase !== 'roll' || !this.thrown || this.busy) return
+    sfx.tap()
+    if (this.sel < 0) { this.sel = s }
+    else if (this.sel === s) { this.sel = -1 }
+    else { const a = this.slots[this.sel]; this.slots[this.sel] = this.slots[s]; this.slots[s] = a; this.sel = -1; haptic() }
+    this.renderZone(); this.renderBtns()
+  }
+
+  // ---------------- actions ----------------
+  async send(op, extra = {}) {
+    this.busy = true; this.renderBtns(); this.renderHand()
+    try {
+      const v = await api('battle/act', { bid: this.bid, op, tgt: this.tgt, ...extra })
+      await this.apply(v)
+    } catch (e) {
+      errToast(e)
+      try { await this.apply(await api('battle/get', { bid: this.bid, seq: -9 })) } catch (x) {}
+    }
+    this.busy = false; if (this.alive) this.render()
+    this.after()
+  }
+  async reroll() {
+    if (this.me.rr <= 0) return
+    const keep = [true, true, true]
+    if (this.sel >= 0) keep[this.slots[this.sel]] = false; else keep.fill(false)
+    this.sel = -1; this.busy = true; this.renderBtns()
+    let v
+    try { v = await api('battle/act', { bid: this.bid, op: 'reroll', keep }) } catch (e) { this.busy = false; this.render(); return errToast(e) }
+    // visual re-throw of the dice that changed
+    $('#bZone', this.el).classList.add('throw'); this.D3.visible(true); sfx.dice()
+    this.lastE = v.e; this.v = v; this.D = JSON.parse(JSON.stringify(v.f))
+    if (this.D3.throwAuto()) { this.D3.setResult(v.f[v.me].dice); await this.D3.done() }
+    await this.flyTokens(); this.busy = false; this.render()
+  }
+  commit() {
+    sfx.tap(); haptic('medium')
+    this.send('commit', { slots: { a: this.slots[0], d: this.slots[1], r: this.slots[2] } })
+    this.tip(3)
+  }
+  tapCard(k) {
+    sfx.tap()
+    this.cardSel = this.cardSel === k ? -1 : k; this.renderHand()
+  }
+  playCard(k) {
+    const h = this.me.hand[k]; if (!h) return
+    this.cardSel = -1
+    const el = $(`.hc[data-k="${k}"]`, this.el)
+    if (el) gsap.to(el, { y: -160, scale: 1.25, opacity: 0, duration: .3 })
+    haptic('medium')
+    this.send('play', { k })
+  }
+  endTurn() { sfx.tap(); this.cardSel = -1; this.tip(0); this.send('end') }
+  surrender() {
+    if (this.v.over) return
+    const o = document.createElement('div'); o.className = 'ov confirm'
+    o.innerHTML = `<div class="sh"><h2>${t('surrender_q')}</h2><div class="row"><button class="btn dim" data-n>${t('no')}</button><button class="btn red" data-y>${t('yes')}</button></div></div>`
+    document.body.appendChild(o)
+    o.onclick = e => { if (e.target === o || e.target.closest('[data-n]')) o.remove() }
+    $('[data-y]', o).onclick = () => { o.remove(); this.send('surrender') }
+  }
+
+  // ---------------- applying server views ----------------
+  async apply(v) {
+    if (!this.alive) return
+    this._skew = v.now - Date.now() / 1000
+    const evs = (v.ev || []).filter(e => e.e > this.lastE)
+    const prevTurnKey = this.turnKey()
+    this.v = { ...this.v, f: this.v.f.map(f => ({ ...f, ...(v.f[f.i] || {}) })) }   // hands/dice update; hp replayed below
+    for (const e of evs) { if (!this.alive) return; await this.play(e, v) }
+    this.lastE = v.e; this.v = v; this.D = JSON.parse(JSON.stringify(v.f))
+    if (this.thrownTurn !== this.turnKey() || v.phase !== 'roll') this.thrown = false
+    if (this.turnKey() !== prevTurnKey && this.myTurn) this.turnBanner(t('your_turn'))
+    this.render()
+    if (v.over) this.finish(v)
+  }
+
+  // poll while others act
+  async after() {
+    while (this.alive && !this.v.over && !this.myTurn) {
+      try { const v = await api('battle/get', { bid: this.bid, seq: this.v.seq }); if (!this.alive) return; await this.apply(v) }
+      catch (e) { await wait(1500) }
+    }
+    if (this.alive && this.myTurn && this.v.phase === 'roll' && !this.thrown) this.tip(1)
+  }
+
+  fEl(i) { return this.el.querySelector(`.foe[data-i="${i}"], .ally[data-i="${i}"]`) || (i === this.v.me ? $('#bMe', this.el) : null) }
+
+  float(i, txt, cls) {
+    const host = this.fEl(i); if (!host) return
+    const r = host.getBoundingClientRect(), e = document.createElement('div'); e.className = 'fnum ' + cls; e.textContent = txt
+    document.body.appendChild(e)
+    gsap.set(e, { left: r.left + r.width / 2, top: r.top + r.height * (i === this.v.me ? .1 : .4) })
+    gsap.fromTo(e, { y: 0, scale: .6, opacity: 0 }, { y: -50, scale: 1, opacity: 1, duration: .35, ease: 'back.out(2)' })
+    gsap.to(e, { opacity: 0, y: -80, delay: .7, duration: .35, onComplete: () => e.remove() })
+  }
+  shake(i, k = 1) {
+    const el = this.fEl(i); if (!el) return
+    gsap.fromTo(el, { x: 0 }, { x: 0, duration: .4, ease: 'none', keyframes: { x: [0, -8 * k, 7 * k, -5 * k, 3 * k, 0] } })
+    el.classList.remove('hit'); void el.offsetWidth; el.classList.add('hit')
+  }
+  lunge(i) {
+    const el = this.fEl(i); if (!el) return
+    const up = this.D[i].team !== this.me.team
+    gsap.fromTo(el, { y: 0, scale: 1 }, { y: up ? 26 : -18, scale: 1.06, duration: .16, yoyo: true, repeat: 1, ease: 'power2.in' })
+  }
+  showPlayed(i, cid, lv) {
+    const e = document.createElement('div'); e.className = 'played'
+    e.innerHTML = `<small>${esc(this.fighterName(this.v.f[i]))} ${t('opp_played')}</small>${cardHTML(cid, { lv })}`
+    this.el.appendChild(e)
+    gsap.fromTo(e, { scale: .5, opacity: 0, y: -40 }, { scale: 1, opacity: 1, y: 0, duration: .3, ease: 'back.out(1.7)' })
+    gsap.to(e, { opacity: 0, scale: .8, delay: 1.1, duration: .25, onComplete: () => e.remove() })
+  }
+
+  async play(e, final) {
+    const D = this.D, me = this.v.me
+    switch (e.t) {
+      case 'turn': {
+        if (e.i !== me) { this.v.turn = e.i; this.renderFoes(); this.renderBtns() }
+        await wait(e.i === me ? 50 : 250); break
+      }
+      case 'roll': {
+        if (e.i !== me) { D[e.i].dice = e.dice; this.renderFoes(); sfx.dice(); await wait(450) }
+        break
+      }
+      case 'commit': {
+        if (e.i === me) { if (e.fate) { this.turnBanner(t('fate'), 'fate'); sfx.big() } }
+        else { this.lunge(e.i); await wait(200) }
+        break
+      }
+      case 'card': {
+        if (e.i !== me) { this.showPlayed(e.i, e.c, e.lv); sfx.hop(); await wait(900) }
+        else { sfx.hop(); await wait(150) }
+        D[e.i].mana = e.mana; break
+      }
+      case 'intent': { this.lunge(e.i); await wait(220); break }
+      case 'dmg': case 'poison': case 'self': {
+        const d = D[e.d]; d.hp = e.hp; d.arm = e.arm
+        if (e.n || e.bl) {
+          if (e.t === 'dmg') { sfx.boom(); if (e.d === me) haptic('heavy') } else sfx.fail()
+          this.shake(e.d, e.n > 10 ? 1.6 : 1)
+          if (e.bl) this.float(e.d, '🛡' + e.bl, 'bl')
+          if (e.n) setTimeout(() => this.float(e.d, '-' + e.n, e.t === 'poison' ? 'po' : 'dm'), e.bl ? 180 : 0)
+          if (e.d === me && e.n) { this.el.classList.remove('hurt'); void this.el.offsetWidth; this.el.classList.add('hurt') }
+        }
+        this.renderFoes(); this.renderMe(); await wait(380); break
+      }
+      case 'heal': { D[e.d].hp = e.hp; this.float(e.d, '+' + e.n, 'he'); sfx.build(); this.renderFoes(); this.renderMe(); await wait(300); break }
+      case 'arm': { D[e.d].arm = e.arm; this.float(e.d, '+' + e.n + '🛡', 'bl'); sfx.shield(); this.renderFoes(); this.renderMe(); await wait(260); break }
+      case 'st': { D[e.d].st = { ...(D[e.d].st || {}) }; if (e.k === 'cleanse') { delete D[e.d].st.poison; delete D[e.d].st.weak } else D[e.d].st[e.k] = e.n; this.float(e.d, t('st_' + e.k) || '✦', 'st'); this.renderFoes(); this.renderMe(); await wait(260); break }
+      case 'mana': { D[e.i].mana = e.n; if (e.i === me) { this.me.mana = e.n; this.renderMe(); this.manaPop() } break }
+      case 'die': { const el = this.fEl(e.d); if (el) { el.classList.add('dying'); sfx.boom() } await wait(500); break }
+      case 'end': break
+      case 'over': break
+    }
+  }
+  manaPop() { const m = $('#bMe .mana', this.el); if (m) gsap.fromTo(m, { scale: 1.4 }, { scale: 1, duration: .35, ease: 'back.out(3)' }) }
+
+  turnBanner(txt, cls = '') {
+    const b = $('#bTurn', this.el); b.className = 'b-turn on ' + cls; b.textContent = txt
+    gsap.fromTo(b, { scale: .7, opacity: 0 }, { scale: 1, opacity: 1, duration: .3, ease: 'back.out(2)' })
+    gsap.to(b, { opacity: 0, delay: 1, duration: .3, onComplete: () => b.className = 'b-turn' })
+  }
+
+  tip(n) {
+    const box = $('#bTip', this.el)
+    if (!n || S.st.tut >= 4) { box.classList.remove('on'); return }
+    if (n <= S.st.tut) return
+    box.innerHTML = `<p>${t('tut' + n)}</p><button>${t('ok')}</button>`; box.classList.add('on')
+    $('button', box).onclick = () => { box.classList.remove('on'); S.st.tut = n; api('tut', { t: n }).catch(() => {}) }
+  }
+
+  finish(v) {
+    if (this.done) return; this.done = true
+    const win = v.over.win === this.me.team
+    setTimeout(async () => {
+      let rw = v.rw
+      for (let k = 0; !rw && k < 4; k++) { await wait(500); try { rw = (await api('battle/get', { bid: this.bid, seq: -9 })).rw } catch (e) {} }
+      rw = rw || {}
+      win ? sfx.big() : sfx.fail(); haptic(win ? 'heavy' : 'light')
+      const o = document.createElement('div'); o.className = 'result ' + (win ? 'win' : 'lose')
+      o.innerHTML = `<div class="rs-in">
+        <div class="rs-crest"><img src="${art(win ? 'ui/victory.webp' : 'ui/defeat.webp')}" onerror="this.remove()"></div>
+        <h1>${win ? t('victory') : t('defeat')}</h1>
+        ${v.mode === 'boss' && rw.dmg != null ? `<p class="rs-sub">${t('boss_hp')}: −${rw.dmg}</p>` : ''}
+        ${rw.rating != null ? `<p class="rs-rt ${rw.rating >= 0 ? 'up' : 'dn'}">${t('rating')} ${rw.rating >= 0 ? '+' : ''}${rw.rating}</p>` : ''}
+        <h3>${t('rewards')}</h3>${rwHTML(rw)}
+        <button class="btn gold wide" id="rsOk">${t('continue')}</button></div>`
+      document.body.appendChild(o)
+      gsap.fromTo($('.rs-in', o), { scale: .8, opacity: 0 }, { scale: 1, opacity: 1, duration: .45, ease: 'back.out(1.6)' })
+      gsap.fromTo($('h1', o), { letterSpacing: '.6em', opacity: 0 }, { letterSpacing: '.12em', opacity: 1, duration: .8, delay: .15 })
+      $('#rsOk', o).onclick = () => {
+        o.remove(); this.destroy()
+        if (rw.got?.length) showCards(rw.got, rw.pack)
+        this.onEnd && this.onEnd(v)
+      }
+    }, 700)
+  }
+}

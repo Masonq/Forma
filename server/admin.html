@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Кости Судьбы — админка</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+:root{--bg:#0d0a0d;--card:#1a1417;--line:#2e2428;--tx:#e8ecf7;--mut:#8c97b5;--gold:#d9ae5f;--red:#ef5b5b;--grn:#3ccf8e}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--tx);font:14px/1.4 -apple-system,Segoe UI,Roboto,sans-serif}
+header{position:sticky;top:0;z-index:5;background:rgba(13,10,13,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top{display:flex;align-items:center;gap:10px;padding:12px 16px;max-width:1100px;margin:auto}.top b{color:var(--gold);font-size:16px}.top span{margin-left:auto;color:var(--mut);font-size:12px}
+nav{display:flex;gap:4px;padding:0 12px 8px;max-width:1100px;margin:auto;overflow-x:auto}
+nav button{flex:none;background:none;border:0;color:var(--mut);padding:8px 12px;border-radius:10px;font:inherit;cursor:pointer}nav button.on{background:var(--card);color:var(--tx)}
+main{max-width:1100px;margin:auto;padding:14px 16px 60px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.k{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px}.k i{display:block;font-style:normal;color:var(--mut);font-size:12px}.k b{font-size:22px}
+.box{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-top:12px}.box h3{margin:0 0 10px;font-size:14px}
+.chart{display:flex;align-items:flex-end;gap:4px;height:120px}.chart div{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.chart s{display:block;width:100%;background:linear-gradient(#e9b949,#a87a1c);border-radius:4px 4px 0 0;min-height:2px}.chart small{color:var(--mut);font-size:10px}
+table{width:100%;border-collapse:collapse}td,th{padding:8px 6px;border-bottom:1px solid var(--line);text-align:left;white-space:nowrap}th{color:var(--mut);font-weight:500;font-size:12px}
+tr.cl{cursor:pointer}tr.cl:hover{background:#241a1e}.scroll{overflow-x:auto}
+input,select,textarea{background:#120d10;border:1px solid var(--line);color:var(--tx);border-radius:10px;padding:9px 10px;font:inherit;width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.row>*{flex:1;min-width:120px}
+.btn{background:var(--gold);color:#1a1200;border:0;border-radius:10px;padding:9px 14px;font-weight:600;cursor:pointer;font:inherit;font-weight:600;flex:none}
+.btn.g{background:#2e2428;color:var(--tx)}.btn.r{background:var(--red);color:#fff}
+.mut{color:var(--mut)}.pill{display:inline-block;padding:2px 8px;border-radius:99px;background:#2e2428;font-size:12px}.pill.r{background:#4a1d24;color:#ffb3b3}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:flex-end;justify-content:center;z-index:9}
+#modal.on{display:flex}#modal .sh{background:var(--bg);border:1px solid var(--line);border-radius:18px 18px 0 0;width:100%;max-width:640px;max-height:88vh;overflow:auto;padding:16px}
+@media(min-width:700px){#modal{align-items:center}#modal .sh{border-radius:18px}}
+#login{padding:40px 20px;text-align:center}.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#2e2428;padding:10px 16px;border-radius:12px;display:none;z-index:20}
+</style></head><body>
+<header><div class="top"><b>Кости Судьбы</b> админка<span id="me"></span></div>
+<nav id="nav"><button data-t="dash" class="on">Обзор</button><button data-t="users">Игроки</button><button data-t="cards">Карты и шансы</button><button data-t="live">Бои</button><button data-t="promos">Промокоды</button><button data-t="mail">Почта</button><button data-t="bc">Рассылка</button><button data-t="pays">Платежи</button></nav></header>
+<main id="app"><div id="login" class="mut">Загрузка…</div></main>
+<div id="modal"><div class="sh" id="sheet"></div></div><div class="toast" id="toast"></div>
+<script>
+const $=s=>document.querySelector(s), A=document.getElementById('app')
+const api=async(p,o={})=>{const r=await fetch('/api/admin/'+p,{credentials:'include',headers:{'Content-Type':'application/json'},...o});if(r.status==401)throw 401;return r.json()}
+const post=(p,b)=>api(p,{method:'POST',body:JSON.stringify(b)})
+const f=n=>{n=+n||0;const a=Math.abs(n);return a>=1e9?(n/1e9).toFixed(1).replace('.0','')+'B':a>=1e6?(n/1e6).toFixed(1).replace('.0','')+'M':a>=1e3?(n/1e3).toFixed(1).replace('.0','')+'K':''+n}
+const ago=t=>{if(!t)return'—';const s=Date.now()/1e3-t;return s<60?'сейчас':s<3600?Math.floor(s/60)+' мин':s<86400?Math.floor(s/3600)+' ч':Math.floor(s/86400)+' дн'}
+const dt=t=>t?new Date(t*1e3).toLocaleString('ru-RU',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—'
+const esc=s=>(s??'').toString().replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))
+const toast=t=>{const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2200)}
+const sheet=h=>{$('#sheet').innerHTML=h;$('#modal').classList.add('on')};$('#modal').onclick=e=>{if(e.target.id=='modal')$('#modal').classList.remove('on')}
+let tab='dash'
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{document.querySelectorAll('#nav button').forEach(x=>x.classList.toggle('on',x==b));tab=b.dataset.t;show()})
+async function boot(){
+  const tw=window.Telegram&&Telegram.WebApp; if(tw&&tw.initData){tw.ready();tw.expand();try{await fetch('/api/admin/tglogin',{method:'POST',credentials:'include',headers:{'Content-Type':'application/json'},body:JSON.stringify({init:tw.initData})})}catch(e){}}
+  try{const m=await api('me');$('#me').textContent=m.name;show()}catch(e){A.innerHTML='<div id="login">Нет доступа. Отправь боту <b>/admin</b> и открой панель по кнопке.</div>'}
+}
+async function show(){try{await ({dash,users,cards,live,promos,mail,bc,pays})[tab]()}catch(e){if(e==401)boot()}}
+const kpi=(t,v)=>`<div class="k"><i>${t}</i><b>${v}</b></div>`
+async function dash(){
+  const s=await api('stats'), mx=k=>Math.max(1,...s.chart.map(x=>x[k]))
+  const ch=(k,t)=>`<div class="box"><h3>${t}</h3><div class="chart">${s.chart.map(x=>`<div><small>${x[k]?f(x[k]):''}</small><s style="height:${x[k]/mx(k)*100}%"></s><small>${x.d}</small></div>`).join('')}</div></div>`
+  const MN={quick:'Быстрый',duel:'Дуэль',team:'2 на 2',boss:'Босс',maze:'Лабиринт'}
+  A.innerHTML=`<div class="grid">${kpi('Игроков',f(s.users))+kpi('Новых сегодня',s.new_today)+kpi('Активных сегодня',s.dau)+kpi('За 7 дней',s.wau)+kpi('Боёв сегодня',f(s.battles_today))
+   +kpi('Идут сейчас',s.live)+kpi('В очереди дуэли',s.queue)+kpi('Комнат 2 на 2',s.rooms)+kpi('Наборов за сутки',s.packs)
+   +kpi('Звёзд всего ⭐',f(s.stars_total))+kpi('Звёзд сегодня',s.stars_today)+kpi('Платящих',s.payers)+kpi('Пишут боту',f(s.bot_users))+kpi('Гостей (браузер)',s.guests)}</div>
+   ${ch('dau','Активные игроки по дням')}${ch('new','Новые игроки')}${ch('battles','Бои')}${ch('stars','Выручка, звёзды')}
+   <div class="box"><h3>Бои за сутки по режимам</h3>${Object.entries(s.modes).map(([k,n])=>`<span class="pill">${MN[k]||k}: ${n}</span> `).join('')||'<span class=mut>Пока пусто</span>'}</div>
+   <div class="box"><h3>Игроки по рангам</h3>${s.ranks.map(r=>`<span class="pill">${r.r}: ${r.n}</span> `).join('')}</div>`
+}
+let uq='',us='seen',up=0
+async function users(){
+  const r=await api(`users?q=${encodeURIComponent(uq)}&sort=${us}&page=${up}`)
+  A.innerHTML=`<div class="row"><input id="q" placeholder="Поиск: имя, @username или ID" value="${esc(uq)}"><select id="s">${[['seen','Последний вход'],['rating','Рейтинг'],['lvl','Уровень'],['stars','Платежи'],['created','Регистрация']].map(([v,t])=>`<option value="${v}" ${v==us?'selected':''}>${t}</option>`).join('')}</select></div>
+  <div class="box scroll"><h3>Найдено: ${r.total}</h3><table><tr><th>Игрок</th><th>Ур.</th><th>Рейтинг</th><th>Золото</th><th>Кристаллы</th><th>Боёв</th><th>Побед</th><th>⭐</th><th>Был</th></tr>
+  ${r.rows.map(u=>`<tr class="cl" data-id="${u.id}"><td>${esc(u.name)} ${u.username?'<span class=mut>@'+esc(u.username)+'</span>':''} ${u.banned?'<span class="pill r">бан</span>':''}</td><td>${u.lvl}</td><td>${u.rating}</td><td>${f(u.gold)}</td><td>${u.gems}</td><td>${u.battles}</td><td>${u.wins}</td><td>${u.stars||''}</td><td>${ago(u.seen)}</td></tr>`).join('')}</table>
+  <div class="row" style="margin-top:10px"><button class="btn g" id="pv" ${up?'':'disabled'}>Назад</button><span class="mut" style="text-align:center">стр. ${up+1}</span><button class="btn g" id="nx" ${r.rows.length<50?'disabled':''}>Дальше</button></div></div>`
+  let t;$('#q').oninput=e=>{clearTimeout(t);t=setTimeout(()=>{uq=e.target.value;up=0;users().then(()=>{const q=$('#q');q.focus();q.setSelectionRange(99,99)})},350)}
+  $('#s').onchange=e=>{us=e.target.value;up=0;users()};$('#pv').onclick=()=>{up--;users()};$('#nx').onclick=()=>{up++;users()}
+  A.querySelectorAll('tr.cl').forEach(tr=>tr.onclick=()=>user(+tr.dataset.id))
+}
+let CT=null
+const cn=c=>CT&&CT.cards[c]?CT.cards[c].ru:c
+const PK={small:'Малый',big:'Большой',epic:'Эпический',legend:'Легендарный'}
+async function content(){if(!CT)CT=await (await fetch('/api/content')).json();return CT}
+async function user(id){
+  await content()
+  const r=await api('user/'+id),u=r.u,s=r.s
+  sheet(`<div class="row"><h3 style="margin:0">${esc(u.name)}</h3><button class="btn g" onclick="$('#modal').classList.remove('on')">Закрыть</button></div>
+  <p class="mut">ID ${u.id} ${u.username?'· @'+esc(u.username):''} · язык ${u.lang||'—'} · рег. ${dt(u.created)} · был ${ago(u.seen)} ${u.blocked?'· бот заблокирован':''}</p>
+  <div class="grid">${kpi('Уровень',s.lvl)+kpi('Рейтинг',s.rating)+kpi('Победы / поражения',s.wins+' / '+s.losses)+kpi('Золото',f(s.gold))+kpi('Кристаллы',s.gems)+kpi('Энергия',s.energy)+kpi('Карт',Object.keys(s.cards).length+' / 45')+kpi('Премиум-пропуск',s.prem?'да':'нет')+kpi('Друзей',r.friends)+kpi('Оплачено ⭐',u.stars||0)}</div>
+  <div class="box"><h3>Колода</h3>${s.deck.map(c=>`<span class="pill">${esc(cn(c))} · ур.${s.cards[c]?.lv||1}</span> `).join('')}</div>
+  <div class="box"><h3>Выдать (минус — забрать)</h3><div class="row"><input id="gg1" type="number" placeholder="Золото"><input id="gg2" type="number" placeholder="Кристаллы"><input id="gg3" type="number" placeholder="Энергия"></div>
+   <div class="row" style="margin-top:8px"><select id="gp"><option value="">— набор —</option>${Object.keys(PK).map(k=>`<option value="${k}">${PK[k]} набор</option>`).join('')}</select>
+   <select id="gc"><option value="">— карта —</option>${Object.keys(CT.cards).map(k=>`<option value="${k}">${esc(CT.cards[k].ru)}</option>`).join('')}</select>
+   <select id="gpr"><option value="-1">пропуск без изменений</option><option value="1">выдать премиум</option><option value="0">убрать премиум</option></select><button class="btn" id="gg">Выдать</button></div></div>
+  <div class="box"><h3>Сообщение от бота</h3><textarea id="mt" rows="3" placeholder="Текст (можно HTML: <b>, <i>)"></textarea><div class="row" style="margin-top:8px"><button class="btn" id="ms">Отправить</button></div></div>
+  <div class="box"><h3>Последние бои</h3>${r.battles.map(b=>`<div class="mut">${dt(b.ts)} · ${b.mode} ${b.done?'':'· идёт'}</div>`).join('')||'<span class=mut>Нет</span>'}</div>
+  <div class="box"><h3>Открытые наборы</h3>${r.opens.map(o=>`<div class="mut">${dt(o.ts)} · ${PK[o.pack]||o.pack}: ${o.cards.split(',').map(cn).join(', ')}</div>`).join('')||'<span class=mut>Нет</span>'}</div>
+  ${r.pays.length?`<div class="box"><h3>Покупки</h3>${r.pays.map(p=>`<div>${dt(p.ts)} · ${p.item} · ${p.stars}⭐</div>`).join('')}</div>`:''}
+  <div class="row" style="margin-top:12px"><button class="btn ${u.banned?'g':'r'}" id="bn">${u.banned?'Разбанить':'Забанить'}</button><button class="btn r" id="rs">Сбросить прогресс</button></div>`)
+  $('#gg').onclick=async()=>{await post('grant',{uid:id,gold:+$('#gg1').value||0,gems:+$('#gg2').value||0,energy:+$('#gg3').value||0,pack:$('#gp').value,card:$('#gc').value,prem:+$('#gpr').value});toast('Выдано');user(id)}
+  $('#ms').onclick=async()=>{const r=await post('message',{uid:id,text:$('#mt').value});toast(r.ok?'Отправлено':'Ошибка: '+r.err)}
+  $('#bn').onclick=async()=>{await post(`user/${id}/ban`,{v:u.banned?0:1});toast('Готово');user(id);if(tab=='users')users()}
+  $('#rs').onclick=async()=>{if(!confirm('Сбросить весь прогресс игрока?'))return;await post(`user/${id}/reset`,{});toast('Сброшено');user(id)}
+}
+async function cards(){
+  await content(); const o=await api('odds'), R={C:'Простая',R:'Редкая',E:'Эпическая',L:'Легендарная'}, tot=Object.values(o.opened).reduce((a,b)=>a+b,0)||1
+  A.innerHTML=`<div class="box"><h3>Шансы редкости в наборах, %</h3><p class="mut">Сумма приводится к 100. Гарантия в большом, эпическом и легендарном наборах работает поверх шансов.</p>
+   <div class="row">${Object.keys(R).map(k=>`<label style="flex:1"><span class="mut">${R[k]}</span><input id="o${k}" type="number" step="0.1" value="${o.odds[k]}"></label>`).join('')}</div>
+   <div class="row" style="margin-top:8px"><button class="btn" id="os">Сохранить</button><button class="btn g" id="od">По умолчанию</button></div></div>
+   <div class="box"><h3>Выпало за 30 дней</h3>${Object.keys(R).map(k=>`<span class="pill">${R[k]}: ${o.opened[k]||0} (${Math.round((o.opened[k]||0)/tot*100)}%)</span> `).join('')}</div>
+   <div class="box"><h3>Наборы</h3><table><tr><th>Набор</th><th>Цена</th><th>Карт</th><th>Гарантия</th></tr>${Object.entries(o.packs).map(([k,p])=>`<tr><td>${PK[k]}</td><td>${p.price} ${p.cur=='gold'?'золота':'кристаллов'}</td><td>${p.n}</td><td>${p.g?R[p.g]:'—'}</td></tr>`).join('')}</table></div>
+   <div class="box scroll"><h3>Все карты (45)</h3><table><tr><th>Карта</th><th>Масть</th><th>Редкость</th><th>Мана</th><th>Эффект</th></tr>${Object.values(CT.cards).map(c=>`<tr><td>${esc(c.ru)}</td><td>${{k:'Кости',b:'Кровь',r:'Руны',s:'Тени'}[c.suit]}</td><td>${R[c.r]}</td><td>${c.cost}</td><td class=mut>${c.eff.map(e=>e.join(' ')).join(', ')}</td></tr>`).join('')}</table></div>`
+  $('#os').onclick=async()=>{const r=await post('odds',{C:+$('#oC').value,R:+$('#oR').value,E:+$('#oE').value,L:+$('#oL').value});toast('Сохранено');cards()}
+  $('#od').onclick=async()=>{await post('odds',o.default);toast('Сброшено');cards()}
+}
+async function live(){
+  const r=await api('battles'), MN={quick:'Быстрый',duel:'Дуэль',team:'2 на 2',boss:'Босс',maze:'Лабиринт'}, K={human:'игрок',ghost:'тень',mob:'монстр'}
+  A.innerHTML=`<div class="box scroll"><h3>Бои в памяти сервера</h3><table><tr><th>Когда</th><th>Режим</th><th>Раунд</th><th>Участники</th><th>Итог</th></tr>${r.rows.map(b=>`<tr><td>${dt(b.ts)}</td><td>${MN[b.mode]||b.mode}</td><td>${b.round}</td><td>${b.f.map(x=>`${esc(x.name)} <span class=mut>(${K[x.kind]}, ${Math.max(0,x.hp)}/${x.mx})</span>`).join(' · ')}</td><td>${b.over?'победила команда '+(b.over.win+1):'идёт'}</td></tr>`).join('')||'<tr><td class=mut>Пока нет</td></tr>'}</table></div>`
+}
+async function promos(){
+  const r=await api('promos')
+  A.innerHTML=`<div class="box"><h3>Новый промокод</h3><div class="row"><input id="pc" placeholder="Код"><input id="pg" type="number" placeholder="Золото"><input id="pm" type="number" placeholder="Кристаллы"><select id="pp"><option value="">без набора</option>${Object.keys(PK).map(k=>`<option value="${k}">${PK[k]} набор</option>`).join('')}</select><input id="pu" type="number" placeholder="Лимит (0 — без)"><input id="pn" type="number" placeholder="Дней (0 — бессрочно)"><button class="btn" id="pa">Создать</button></div></div>
+  <div class="box scroll"><table><tr><th>Код</th><th>Золото</th><th>Кристаллы</th><th>Набор</th><th>Использован</th><th>До</th><th></th></tr>${r.rows.map(p=>`<tr><td><b>${esc(p.code)}</b></td><td>${f(p.gold)}</td><td>${p.gems}</td><td>${PK[p.pack]||'—'}</td><td>${p.used}${p.max_uses?' / '+p.max_uses:''}</td><td>${p.expires?dt(p.expires):'∞'}</td><td><button class="btn g" data-c="${esc(p.code)}">Удалить</button></td></tr>`).join('')}</table></div>`
+  $('#pa').onclick=async()=>{await post('promos',{code:$('#pc').value,gold:+$('#pg').value||0,gems:+$('#pm').value||0,pack:$('#pp').value,max_uses:+$('#pu').value||0,days:+$('#pn').value||0});toast('Создан');promos()}
+  A.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{await api('promos/'+encodeURIComponent(b.dataset.c),{method:'DELETE'});promos()})
+}
+async function mail(){
+  A.innerHTML=`<div class="box"><h3>Письмо с подарком во внутриигровую почту</h3><p class="mut">Заголовок и текст можно дать на двух языках через «|»: «Подарок|Gift». ID пустой — письмо всем игрокам.</p>
+   <div class="row"><input id="mu" type="number" placeholder="ID игрока (пусто — всем)"><input id="mti" placeholder="Заголовок"></div>
+   <textarea id="mtx" rows="3" placeholder="Текст" style="margin-top:8px"></textarea>
+   <div class="row" style="margin-top:8px"><input id="mg" type="number" placeholder="Золото"><input id="mm" type="number" placeholder="Кристаллы"><select id="mp"><option value="">без набора</option>${Object.keys(PK).map(k=>`<option value="${k}">${PK[k]} набор</option>`).join('')}</select><button class="btn" id="msd">Отправить</button></div></div>`
+  $('#msd').onclick=async()=>{const uid=+$('#mu').value||0;if(!uid&&!confirm('Отправить письмо всем игрокам?'))return
+    const r=await post('mail',{uid,all:uid?0:1,title:$('#mti').value,text:$('#mtx').value,gold:+$('#mg').value||0,gems:+$('#mm').value||0,pack:$('#mp').value});toast('Отправлено: '+r.n)}
+}
+async function bc(){
+  const r=await api('broadcasts')
+  A.innerHTML=`<div class="box"><h3>Рассылка всем, кто писал боту</h3><textarea id="bt" rows="5" placeholder="Текст рассылки. Можно HTML: <b>жирный</b>, <i>курсив</i>"></textarea>
+  <label class="row" style="margin-top:8px"><span style="flex:none"><input type="checkbox" id="bb" checked style="width:auto"></span><span>Добавить кнопку «Играть»</span></label><div class="row" style="margin-top:8px"><button class="btn" id="bs">Отправить</button></div></div>
+  <div class="box scroll"><h3>История</h3><table><tr><th>Когда</th><th>Текст</th><th>Отправлено</th><th>Ошибок</th><th>Статус</th></tr>${r.rows.map(b=>`<tr><td>${dt(b.created)}</td><td>${esc(b.text.slice(0,50))}</td><td>${b.sent} / ${b.total}</td><td>${b.failed}</td><td>${b.status=='done'?'готово':'идёт'}</td></tr>`).join('')}</table></div>`
+  $('#bs').onclick=async()=>{const t=$('#bt').value.trim();if(!t||!confirm('Отправить рассылку всем?'))return;const r=await post('broadcast',{text:t,button:$('#bb').checked?1:0});toast('Запущено: '+r.total);setTimeout(bc,1500)}
+}
+async function pays(){
+  const r=await api('payments')
+  A.innerHTML=`<div class="box scroll"><h3>Покупки за звёзды</h3><table><tr><th>Когда</th><th>Игрок</th><th>Покупка</th><th>⭐</th></tr>${r.rows.map(p=>`<tr class="cl" data-id="${p.uid}"><td>${dt(p.ts)}</td><td>${esc(p.name||p.uid)} ${p.username?'<span class=mut>@'+esc(p.username)+'</span>':''}</td><td>${p.item}</td><td>${p.stars}</td></tr>`).join('')||'<tr><td class=mut>Пока нет</td></tr>'}</table></div>`
+  A.querySelectorAll('tr.cl').forEach(tr=>tr.onclick=()=>user(+tr.dataset.id))
+}
+boot()
+</script></body></html>
