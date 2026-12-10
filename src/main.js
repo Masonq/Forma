@@ -8,7 +8,7 @@ import './style.css'
 import { t, initLang, setLang, lang, applyStatic } from './i18n.js'
 import { sfx, soundOn, setSound } from './sfx.js'
 
-const AV = '4'
+const AV = '5'
 const TG = window.Telegram?.WebApp
 const inTG = !!(TG && TG.initData)
 const $ = s => document.querySelector(s)
@@ -64,21 +64,18 @@ function setCoins(v, anim = true) {
 function hud(anim = true) {
   if (!S) return
   setCoins(S.coins, anim)
-  $('#vShields').innerHTML = [0, 1, 2].map(i => `<img src="${art('i_shield')}" class="${i < S.shields ? 'on' : ''}" alt="">`).join('')
-  $('#vDice').textContent = `${S.dice}/${S.dice_max}`
+  $('#vShields').textContent = S.shields + '/3'
+  $('#vDice').textContent = `${S.dice}/${S.dice_max}`; $('#top .sh').classList.toggle('on', S.shields > 0)
   $('#vDiceBar').style.width = Math.min(100, S.dice / S.dice_max * 100) + '%'
   const stars = S.b.reduce((a, b) => a + b, 0)
-  $('#vCity').textContent = t(S.city_name)
   $('#vCStars').textContent = `${stars}/25`
-  $('#vCProg').style.width = stars / 25 * 100 + '%'
   fixMult(); rollLabel()
   $('#newsDot').style.display = D.news?.length ? 'block' : 'none'
   $('#cityDot').style.display = S.costs.some((c, i) => (c && c <= S.coins && !S.dmg[i]) || (S.dmg[i] && S.repair[i] <= S.coins)) ? 'block' : 'none'
   $('#shopDot').style.display = S.daily_in <= 0 ? 'block' : 'none'
   $('#albumDot').style.display = Object.values(S.cards).some(n => n > 1) ? 'block' : 'none'
-  const me = D.me; const av = $('#bMe')
-  av.innerHTML = me.photo ? `<img src="${esc(me.photo)}" alt="">` : `<span>${esc((me.name || 'P')[0])}</span>`
-  $('#token span').innerHTML = av.innerHTML
+  const me = D.me
+  $('#token span').innerHTML = me.photo ? `<img src="${esc(me.photo)}" alt="">` : `<span>${esc((me.name || 'P')[0])}</span>`
 }
 setInterval(() => {
   if (!S) return
@@ -90,7 +87,7 @@ setInterval(() => {
 
 // ---------------- multiplier / roll button ----------------
 let mult = +LS.get('kd_mult') || 1
-function fixMult() { while (mult > 1 && S.dice < mult) mult = D.mults[D.mults.indexOf(mult) - 1] || 1; $('#bMult').textContent = '×' + mult; $('#bMult').classList.toggle('hi', mult > 1) }
+function fixMult() { while (mult > 1 && S.dice < mult) mult = D.mults[D.mults.indexOf(mult) - 1] || 1; $('#vMult').textContent = '×' + mult; $('#bMult').classList.toggle('hi', mult > 1) }
 $('#bMult').onclick = () => {
   if (!S || busy) return; sfx.tap(); haptic()
   const ok = D.mults.filter(m => m <= Math.max(1, S.dice)); const i = ok.indexOf(mult); mult = ok[(i + 1) % ok.length]; LS.set('kd_mult', mult); fixMult()
@@ -121,9 +118,8 @@ function buildBoard() {
   D.board.forEach((k, i) => {
     const [r, c] = cell(i), e = document.createElement('div')
     e.className = `tile t-${k}` + ([0, 6, 12, 18].includes(i) ? ' corner' : ''); e.style.gridArea = `${r + 1}/${c + 1}`; e.dataset.i = i
-    e.innerHTML = '<i class="sb"></i><i class="sr"></i>' + (k === 'start' ? `<b>${t('t_start')}</b>` : '')
+    e.innerHTML = '<i class="sb"></i><i class="sr"></i>' + (k === 'start' ? `<b>${t('t_start')}<svg viewBox="0 0 24 24"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></b>` : `<img class="ti" src="${art(ICON[k])}" alt="">`)
     b.appendChild(e)
-    if (k !== 'start') { const p = document.createElement('img'); p.className = 'pc'; p.dataset.i = i; p.src = art(ICON[k]); p.alt = ''; pc.appendChild(p) }
   })
 }
 function tileEl(i) { return $(`.tile[data-i="${i}"]`) }
@@ -132,10 +128,11 @@ function center(i) {
   const r = te.getBoundingClientRect(); return { x: r.left - w.left + r.width / 2, y: r.top - w.top + r.height / 2 }
 }
 function positionPieces() {
-  $$('#pieces .pc').forEach(p => { const c = center(+p.dataset.i); p.style.left = c.x + 'px'; p.style.top = c.y + 'px'; p.style.zIndex = Math.round(c.y) })
   const br = $('#board').getBoundingClientRect(), w = $('#boardWrap').getBoundingClientRect(), d = $('#district')
   d.style.left = br.left - w.left + br.width / 2 + 'px'; d.style.top = br.top - w.top + br.height / 2 + 'px'; d.style.width = br.width * .62 + 'px'
   d.style.zIndex = Math.round(br.top - w.top + br.height / 2)
+  const s0 = center(0), cx = br.left - w.left + br.width / 2, cy = br.top - w.top + br.height / 2   // dice rest on the board just inside START
+  gsap.set("#dice", { left: s0.x + (cx - s0.x) * .52, top: s0.y + (cy - s0.y) * .52 })
   if (S) placeToken(S.pos)
 }
 function placeToken(i, anim = false) {
@@ -147,13 +144,13 @@ function placeToken(i, anim = false) {
     gsap.timeline({ onComplete: res })
       .to(tk, { x, y, duration: .17, ease: 'power1.inOut' })
       .to(tk.querySelector('span'), { y: -18, duration: .085, ease: 'power2.out', yoyo: true, repeat: 1 }, 0)
-      .add(() => { sfx.hop(); te.classList.remove('land'); void te.offsetWidth; te.classList.add('land'); const p = $(`#pieces .pc[data-i="${i}"]`); p && gsap.fromTo(p, { y: -8 }, { y: 0, duration: .35, ease: 'bounce.out' }) }, .16)
+      .add(() => { sfx.hop(); te.classList.remove('land'); void te.offsetWidth; te.classList.add('land'); }, .16)
   })
 }
 function layoutBoard() {
   const w = $('#boardWrap'), b = $('#board')
   const W = w.clientWidth, H = w.clientHeight
-  const sz = Math.max(180, Math.min(W * .7, H * .78, 430))
+  const sz = Math.max(200, Math.min(W * .72, H * .8, 470))
   b.style.width = b.style.height = sz + 'px'; w.style.setProperty('--ts', sz / 7 + 'px')
   requestAnimationFrame(positionPieces)
 }
@@ -167,19 +164,23 @@ function makeDie(el) {
     `<div class="face ${c}">${Array.from({ length: 9 }, (_, i) => `<i class="${PIPS[v].includes(i + 1) ? 'p' : ''}"></i>`).join('')}</div>`).join('') + '</div>'
 }
 makeDie($('#die1')); makeDie($('#die2'))
+function restDice(d1 = 5, d2 = 3) {
+  ;[[$('#die1'), d1, -1], [$('#die2'), d2, 1]].forEach(([el, v, sg]) => { const [rx, ry] = FACE[v]; gsap.set(el, { x: sg * 26, y: sg * -6, opacity: 1, scale: 1 }); gsap.set(el.querySelector('.cube'), { rotateX: rx - 18, rotateY: ry + 28 * sg, rotateZ: 0 }) })
+}
 async function throwDice(d1, d2) {
-  const box = $('#dice'); box.classList.add('on'); sfx.dice(); haptic('medium')
+  sfx.dice(); haptic('medium')
   const tl = gsap.timeline()
-  ;[[$('#die1 .cube'), d1, -1], [$('#die2 .cube'), d2, 1]].forEach(([c, v, s], k) => {
-    const [rx, ry] = FACE[v]
-    gsap.set(c, { rotateX: Math.random() * 360, rotateY: Math.random() * 360, rotateZ: 0 })
-    tl.fromTo(c.parentNode, { x: s * 140, y: 160, scale: .6, opacity: 0 }, { x: s * 34, y: 0, scale: 1, opacity: 1, duration: .62, ease: 'bounce.out' }, k * .04)
-      .to(c, { rotateX: rx + 720 * (k ? 1 : -1), rotateY: ry + 720, rotateZ: 0, duration: .75, ease: 'power3.out' }, k * .04)
+  ;[[$('#die1'), d1, -1], [$('#die2'), d2, 1]].forEach(([el, v, sg], k) => {
+    const c = el.querySelector('.cube'), [rx, ry] = FACE[v]
+    tl.to(el, { y: -90 - k * 14, x: sg * 40, duration: .32, ease: 'power2.out' }, k * .05)
+      .to(el, { y: sg * -6, x: sg * 26, duration: .45, ease: 'bounce.out' }, .32 + k * .05)
+      .to(c, { rotateX: rx - 18 + 720 * (k ? 1 : -1), rotateY: ry + 28 * sg + 720, duration: .8, ease: 'power3.out' }, k * .05)
   })
   await tl
-  await sleep(220)
+  gsap.set($$('#dice .cube'), { rotateX: (i, e) => (gsap.getProperty(e, 'rotateX') % 360), rotateY: (i, e) => (gsap.getProperty(e, 'rotateY') % 360) })
+  await sleep(160)
 }
-function hideDice() { gsap.to('#dice .die', { opacity: 0, scale: .7, duration: .25, onComplete: () => $('#dice').classList.remove('on') }) }
+function hideDice() {}
 
 // ---------------- roll ----------------
 async function doRoll() {
@@ -210,7 +211,7 @@ async function resolve(r) {
   const i = r.to
   if (r.tile === 'coin') { floatText(i, '+' + fmt(r.coins), 'gold'); coinBurst(tileEl(i)); sfx.coin(); haptic() }
   else if (r.tile === 'shield') {
-    if (r.shield) { floatText(i, t('shield_plus'), 'blue'); flyTo(tileEl(i), $('#vShields'), 'i_shield'); sfx.shield() }
+    if (r.shield) { floatText(i, t('shield_plus'), 'blue'); flyTo(tileEl(i), $('#top .sh'), 'i_shield'); sfx.shield() }
     else { floatText(i, '+' + fmt(r.coins), 'gold'); sfx.coin() }
   }
   else if (r.tile === 'chest') { sfx.big(); await cardsModal(r.cards, r.coins); if (r.album) await albumDone(r.album) }
@@ -519,10 +520,10 @@ $('#bSet').onclick = () => {
   const e = sheet(t('settings'), `<div class="set"><span>${t('lang')}</span><div class="seg sm"><button data-l="en" class="${lang() === 'en' ? 'on' : ''}">English</button><button data-l="ru" class="${lang() === 'ru' ? 'on' : ''}">Русский</button></div></div>
     <div class="set"><span>${t('sound')}</span><div class="seg sm"><button data-snd="1" class="${soundOn() ? 'on' : ''}">${t('on')}</button><button data-snd="0" class="${soundOn() ? '' : 'on'}">${t('off')}</button></div></div>
     <h3>${t('how')}</h3><p class="how">${t('how_text')}</p><p class="ver">Kingdice v${AV}</p>`)
-  e.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { setLang(b.dataset.l); api('lang', { lang: b.dataset.l }); applyStatic(); buildBoard(); placeToken(S.pos); hud(false); closeOv(e); $('#bSet').onclick() })
+  e.querySelectorAll('[data-l]').forEach(b => b.onclick = () => { setLang(b.dataset.l); api('lang', { lang: b.dataset.l }); applyStatic(); buildBoard(); layoutBoard(); hud(false); closeOv(e); $('#bSet').onclick() })
   e.querySelectorAll('[data-snd]').forEach(b => b.onclick = () => { setSound(b.dataset.snd === '1'); closeOv(e); $('#bSet').onclick() })
 }
-$('#bMe').onclick = () => { sfx.tap(); go('sFriends') }
+$('#bCityRes').onclick = () => { sfx.tap(); go('sCity') }
 
 // ---------------- boot ----------------
 async function preload() {
@@ -542,11 +543,11 @@ async function boot() {
   let j
   try { [j] = await Promise.all([api('state', { ref }), preload()]) } catch (e) { $('#loader .lbar').outerHTML = `<p class="lerr">${t('err')}</p><button class="btn gold" onclick="location.reload()">↻</button>`; return }
   initLang(null, j.me?.lang); applyStatic()
-  buildBoard(); hud(false); layoutBoard()
+  buildBoard(); restDice(); hud(false); layoutBoard()
   gsap.to('#loader .lbar i', { width: '100%', duration: .3 })
   await sleep(320)
   gsap.to('#loader', { opacity: 0, duration: .4, onComplete: () => $('#loader').remove() })
-  gsap.from('#pieces .pc', { y: -30, opacity: 0, stagger: { each: .02, from: 'start' }, duration: .4, ease: 'bounce.out' })
+  gsap.from('#board .tile', { opacity: 0, stagger: { each: .02, from: 'start' }, duration: .3 })
   gsap.from('#district', { scale: .85, opacity: 0, duration: .6, delay: .2, ease: 'power2.out' })
   if (j.ref_bonus) toast(`+${j.ref_bonus} dice`)
   if (j.news?.length) { const n = j.news.filter(x => x.type === 'attack' || x.type === 'heist').length; if (n) gsap.fromTo('#bNews', { rotate: -18 }, { rotate: 0, duration: .8, ease: 'elastic.out(3,.2)', repeat: 2 }) }
