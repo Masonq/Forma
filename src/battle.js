@@ -84,13 +84,12 @@ class Battle {
     const foes = this.foes(), many = foes.length > 1
     const alive = foes.filter(f => this.fd(f.i).hp > 0)
     if (this.tgt < 0 || !alive.find(f => f.i === this.tgt)) this.tgt = alive.length ? alive.reduce((a, b) => this.fd(a.i).hp <= this.fd(b.i).hp ? a : b).i : -1
-    const allies = this.allies()
     $('#bFoes', this.el).className = 'b-foes' + (many ? ' two' : '') + (foes[0]?.kind === 'mob' ? '' : ' pvp')
     $('#bFoes', this.el).innerHTML = foes.map(f => {
       const d = this.fd(f.i), mob = f.kind === 'mob', dead = d.hp <= 0
       const img = mob ? enemyArt(f.mob) : avaArt(f.ava)
       const intent = mob && !dead ? `<div class="intent it-${f.intent[0]}"><i class="ii ii-${INTENT_ICO[f.intent[0]]}"></i>${['atk', 'aoe', 'def', 'heal', 'poison', 'buff', 'weak'].includes(f.intent[0]) ? `<b>${f.intent[1]}</b>` : ''}<small>${t('intent_' + f.intent[0])}</small></div>` : ''
-      const pv = !mob ? `<div class="opp-dice">${(d.dice || f.dice || []).map(x => die2(x)).join('')}</div><div class="opp-info"><span class="mana-s"><i></i>${d.mana ?? f.mana}</span><span class="hand-s"><i></i>${f.nh}</span></div>` : ''
+      const dz = (d.dice || f.dice || []).filter(x => x > 0), pv = !mob ? `<div class="opp-dice">${dz.map(x => die2(x)).join('')}</div><div class="opp-info"><span class="mana-s"><i></i>${d.mana ?? f.mana}</span><span class="hand-s"><i></i>${f.nh}</span></div>` : ''
       const isT = many && f.i === this.tgt && !dead
       return `<div class="foe${mob ? ' mob' : ' plr'}${f.boss ? ' boss' : ''}${dead ? ' dead' : ''}${isT ? ' tgt' : ''}${this.v.turn === f.i ? ' act' : ''}" data-i="${f.i}">
         ${intent}
@@ -99,8 +98,7 @@ class Battle {
         <div class="hpbar big"><i style="width:${Math.max(0, d.hp / f.mx * 100)}%"></i><span>${Math.max(0, d.hp)}/${f.mx}</span>${d.arm ? `<em class="armb">${d.arm}</em>` : ''}</div>
         <div class="sts">${this.statusHTML(d.st)}</div>${pv}
       </div>`
-    }).join('') + (allies.length ? `<div class="allies">${allies.map(a => { const d = this.fd(a.i); return `<div class="ally${d.hp <= 0 ? ' dead' : ''}${this.v.turn === a.i ? ' act' : ''}" data-i="${a.i}">
-        <span class="ava sm"><img src="${avaArt(a.ava)}" onerror="this.remove()"></span><span class="grow"><b>${esc(a.name)}</b><div class="hpbar"><i style="width:${Math.max(0, d.hp / a.mx * 100)}%"></i><span>${Math.max(0, d.hp)}</span>${d.arm ? `<em class="armb">${d.arm}</em>` : ''}</div></span></div>` }).join('')}</div>` : '')
+    }).join('')
     $$('.foe', this.el).forEach(el => el.onclick = () => {
       const i = +el.dataset.i; if (this.fd(i).hp <= 0 || !many) return
       this.tgt = i; sfx.tap(); this.renderFoes()
@@ -112,7 +110,8 @@ class Battle {
     const mana = this.myTurn ? f.mana : 0
     $('#bMe', this.el).innerHTML = `
       <span class="ava"><img src="${avaArt(f.ava)}" onerror="this.remove()"><em>${f.lvl}</em></span>
-      <div class="me-mid"><div class="hpbar me"><i style="width:${Math.max(0, d.hp / f.mx * 100)}%"></i><span>${Math.max(0, d.hp)}/${f.mx}</span></div><div class="sts">${this.statusHTML(d.st)}</div></div>
+      <div class="me-mid"><div class="hpbar me"><i style="width:${Math.max(0, d.hp / f.mx * 100)}%"></i><span>${Math.max(0, d.hp)}/${f.mx}</span></div><div class="sts">${this.statusHTML(d.st)}</div>
+        ${this.allies().map(a => { const x = this.fd(a.i); return `<div class="ally${x.hp <= 0 ? ' dead' : ''}${this.v.turn === a.i ? ' act' : ''}" data-i="${a.i}"><b>${esc(a.name)}</b><div class="hpbar"><i style="width:${Math.max(0, x.hp / a.mx * 100)}%"></i><span>${Math.max(0, x.hp)}</span>${x.arm ? `<em class="armb">${x.arm}</em>` : ''}</div></div>` }).join('')}</div>
       <div class="armor${d.arm ? '' : ' z'}"><i></i><b>${d.arm}</b></div>
       <div class="mana"><i></i><b>${mana}</b></div>`
   }
