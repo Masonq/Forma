@@ -1,5 +1,5 @@
-import { Bowl } from './table3d.js?v=61';
-import { Ambient } from './ambient.js?v=61';
+import { Bowl } from './table3d.js?v=63';
+import { Ambient } from './ambient.js?v=63';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);

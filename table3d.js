@@ -52,7 +52,7 @@ export class Bowl {
       x.globalAlpha = 0.35; x.fillStyle = '#ff9a30'; x.beginPath(); x.arc(0, 0, 60, 0, 6.283); x.fill();
       const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
       this.seals = NOTCH.map((p) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.012, p.z); this.scene.add(m); return m; });
-      const cord = new THREE.Mesh(new THREE.BoxGeometry(xLim(DIV_Z) * 2 - 0.1, 0.05, 0.06), new THREE.MeshStandardMaterial({ color: 0xc9953f, metalness: 0.9, roughness: 0.35, emissive: 0x3a2205 })); cord.position.set(CX, 0.025, DIV_Z); cord.castShadow = true; this.scene.add(cord); }
+      const cord = new THREE.Mesh(new THREE.BoxGeometry(xLim(DIV_Z) * 2 - 0.1, 0.05, 0.06), new THREE.MeshStandardMaterial({ color: 0xc9953f, metalness: 0.9, roughness: 0.35, emissive: 0x3a2205 })); cord.position.set(CX, 0.025, DIV_Z); cord.castShadow = true; cord.visible = false; this.scene.add(cord); }
     const L = new THREE.TextureLoader();
     this.tex = {}; this.mask = {};
     // glow masks: only the carved symbol lights up, not the whole bone face
