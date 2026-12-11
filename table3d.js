@@ -48,9 +48,9 @@ export class Bowl {
     this._loop = this._loop.bind(this); requestAnimationFrame(this._loop);
   }
   _physics() {
-    const w = this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -40, 0) });
+    const w = this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -78, 0) });
     w.solver.iterations = 14; w.allowSleep = true;
-    w.defaultContactMaterial.friction = 0.32; w.defaultContactMaterial.restitution = 0.34;
+    w.defaultContactMaterial.friction = 0.38; w.defaultContactMaterial.restitution = 0.42;
     const g = this.ground = new CANNON.Body({ mass: 0, shape: new CANNON.Plane() }); g.quaternion.setFromEuler(-Math.PI / 2, 0, 0); w.addBody(g);
     const box = (x, y, z, hx, hy, hz) => { const b = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(hx, hy, hz)) }); b.position.set(x, y, z); w.addBody(b); };
     box(CX - HW - 0.5, 3, CZ, 0.5, 4, HD + 1); box(CX + HW + 0.5, 3, CZ, 0.5, 4, HD + 1);
@@ -63,8 +63,8 @@ export class Bowl {
     for (let i = 0; i < n; i++) {
       const mats = FACES.map((s) => new THREE.MeshStandardMaterial({ map: this.tex[s], roughness: 0.45, metalness: 0.05, emissive: new THREE.Color(0xffb040), emissiveIntensity: 0 }));
       const mesh = new THREE.Mesh(this.geo, mats); mesh.castShadow = true; mesh.userData.id = i; mesh.visible = false; this.scene.add(mesh);
-      const body = new CANNON.Body({ mass: 1, shape: new CANNON.Box(new CANNON.Vec3(HALF, HALF, HALF)), linearDamping: 0.06, angularDamping: 0.1, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.25 });
-      body.addEventListener('collide', (e) => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 2.5) this.onClack(Math.min(1, v / 16)); const d = this.dice[i]; if (e.body === this.ground && v > 3 && this.rolling === 'settle' && this.time - (d.ring || 0) > 0.18) { d.ring = this.time; this._ring(body.position.x, body.position.z, Math.min(1.25, v / 12)); } });
+      const body = new CANNON.Body({ mass: 1, shape: new CANNON.Box(new CANNON.Vec3(HALF, HALF, HALF)), linearDamping: 0.04, angularDamping: 0.06, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.25 });
+      body.addEventListener('collide', (e) => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 4) this.onClack(Math.min(1, v / 26)); const d = this.dice[i]; if (e.body === this.ground && v > 5 && this.rolling === 'settle' && this.time - (d.ring || 0) > 0.18) { d.ring = this.time; this._ring(body.position.x, body.position.z, Math.min(1.25, v / 20)); } });
       this.dice.push({ id: i, mesh, body, mats, inWorld: false, state: 'hidden', value: null });
     }
   }
@@ -110,7 +110,7 @@ export class Bowl {
   _grab(cx, cy, target) {
     this.rolling = 'hold'; this.onShakeStart && this.onShakeStart();
     const fr = this.free(), n = fr.length;
-    fr.forEach((d, k) => { d.value = null; d.ring = 0; this.tweens = this.tweens.filter((t) => t.obj !== d.mesh); this._in(d); d.body.wakeUp(); d.off = new THREE.Vector3(Math.cos(k / n * 6.283) * 0.62, (k % 2) * 0.35, Math.sin(k / n * 6.283) * 0.45); d.spin = new THREE.Vector3((Math.random() - .5) * 2, (Math.random() - .5) * 2, (Math.random() - .5) * 2).normalize().multiplyScalar(9 + Math.random() * 5); });
+    fr.forEach((d, k) => { d.value = null; d.ring = 0; this.tweens = this.tweens.filter((t) => t.obj !== d.mesh); this._in(d); d.body.wakeUp(); d.orb = { r: 0.75 + Math.random() * 0.7, ph: k / n * 6.283, w: (4.5 + Math.random() * 2.5) * (k % 2 ? 1 : -1), h: Math.random() * 0.6, bw: 7 + Math.random() * 5 }; d.spin = new THREE.Vector3((Math.random() - .5) * 2, (Math.random() - .5) * 2, (Math.random() - .5) * 2).normalize().multiplyScalar(20 + Math.random() * 8); });
     const p = target || this._worldAt(cx, cy, HOLD_Y);
     this._hold = { p, s: [{ p: p.clone(), t: performance.now() }] };
   }
@@ -120,12 +120,14 @@ export class Bowl {
   }
   // every frame while held: pull each die towards its spot in the hand and keep it tumbling
   _holdStep() {
-    const h = this._hold; if (!h) return; const fr = this.free(), a = this.time * 2.6;
+    const h = this._hold; if (!h) return; const fr = this.free(), t = this.time;
     for (const d of fr) {
-      const b = d.body, o = d.off, tx = h.p.x + o.x * Math.cos(a) - o.z * Math.sin(a), tz = h.p.z + o.x * Math.sin(a) + o.z * Math.cos(a), ty = h.p.y + o.y + Math.sin(this.time * 9 + d.id) * 0.12;
-      const vx = (tx - b.position.x) * 13, vy = (ty - b.position.y) * 13, vz = (tz - b.position.z) * 13, m = Math.hypot(vx, vy, vz), k = m > 28 ? 28 / m : 1;
-      b.velocity.set(vx * k, vy * k, vz * k);
-      b.angularVelocity.x += (d.spin.x - b.angularVelocity.x) * 0.15; b.angularVelocity.y += (d.spin.y - b.angularVelocity.y) * 0.15; b.angularVelocity.z += (d.spin.z - b.angularVelocity.z) * 0.15;
+      const b = d.body, o = d.orb, an = o.ph + t * o.w;
+      const tx = h.p.x + Math.cos(an) * o.r * 1.25, tz = h.p.z + Math.sin(an) * o.r * 0.55, ty = h.p.y + o.h + Math.sin(t * o.bw + o.ph) * 0.35;
+      const vx = (tx - b.position.x) * 10, vy = (ty - b.position.y) * 10, vz = (tz - b.position.z) * 10, m = Math.hypot(vx, vy, vz), k = m > 42 ? 42 / m : 1;
+      b.velocity.x += (vx * k - b.velocity.x) * 0.55; b.velocity.y = vy * k; b.velocity.z += (vz * k - b.velocity.z) * 0.55;
+      b.angularVelocity.x += (d.spin.x - b.angularVelocity.x) * 0.2; b.angularVelocity.y += (d.spin.y - b.angularVelocity.y) * 0.2; b.angularVelocity.z += (d.spin.z - b.angularVelocity.z) * 0.2;
+      if (Math.random() < 0.02) d.spin.set((Math.random() - .5) * 2, (Math.random() - .5) * 2, (Math.random() - .5) * 2).normalize().multiplyScalar(20 + Math.random() * 8);
     }
   }
   _release(force) {
@@ -134,11 +136,11 @@ export class Bowl {
     if (force) v = force;
     else { const s = h.s, a = s[0], z = s[s.length - 1], dt = Math.max(0.03, (z.t - a.t) / 1000); v = new THREE.Vector3((z.p.x - a.p.x) / dt, 0, (z.p.z - a.p.z) / dt); if (performance.now() - z.t > 140) v.set(0, 0, 0); }
     let sp = Math.hypot(v.x, v.z);
-    if (sp < 7) { const ang = sp > 0.5 ? Math.atan2(v.z, v.x) : (h.p.x > CX ? Math.PI : 0) + (Math.random() - .5) * 0.6; v.set(Math.cos(ang) * 8, 0, Math.sin(ang) * 8); sp = 8; }
-    if (sp > 24) v.multiplyScalar(24 / sp);
+    if (sp < 12) { const ang = sp > 0.5 ? Math.atan2(v.z, v.x) : (h.p.x > CX ? Math.PI : 0) + (Math.random() - .5) * 0.6; v.set(Math.cos(ang) * 14, 0, Math.sin(ang) * 14); sp = 14; }
+    if (sp > 34) v.multiplyScalar(34 / sp);
     for (const d of this.free()) {
-      const b = d.body; b.wakeUp(); b.velocity.set(v.x * (0.85 + Math.random() * 0.3) + (Math.random() - .5) * 2.5, -3 - Math.random() * 4, v.z * 0.7 * (0.85 + Math.random() * 0.3) + (Math.random() - .5) * 2.5);
-      b.angularVelocity.set(v.z * 1.6 + (Math.random() - .5) * 26, (Math.random() - .5) * 16, -v.x * 1.6 + (Math.random() - .5) * 26);
+      const b = d.body; b.wakeUp(); b.velocity.set(v.x * (0.85 + Math.random() * 0.3) + (Math.random() - .5) * 2.5, -10 - Math.random() * 6, v.z * 0.7 * (0.85 + Math.random() * 0.3) + (Math.random() - .5) * 2.5);
+      b.angularVelocity.set(v.z * 2.4 + (Math.random() - .5) * 50, (Math.random() - .5) * 30, -v.x * 2.4 + (Math.random() - .5) * 50);
     }
     this.rolling = 'settle'; this.rollStart = this.time;
   }
@@ -150,8 +152,8 @@ export class Bowl {
   }
   _autoStep() {
     const A = this._auto; if (!A || !this._hold) { this._auto = null; return; } const el = this.time - A.t0;
-    this._hold.p.set(CX - A.dir * (HW - 1.6) + Math.sin(el * 34) * 0.35, HOLD_Y + Math.abs(Math.sin(el * 17)) * 0.3, CZ + Math.cos(el * 27) * 0.25);
-    if (el > 0.55) { this._auto = null; this._release(new THREE.Vector3(A.dir * (15 + Math.random() * 5), 0, (Math.random() - .5) * 6)); }
+    this._hold.p.set(CX - A.dir * (HW - 1.9) + Math.sin(el * 30) * 0.6, HOLD_Y + Math.abs(Math.sin(el * 15)) * 0.4, CZ + Math.cos(el * 24) * 0.35);
+    if (el > 0.5) { this._auto = null; this._release(new THREE.Vector3(A.dir * (24 + Math.random() * 6), 0, (Math.random() - .5) * 8)); }
   }
   _ring(x, z, k) {
     const m = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -161,8 +163,8 @@ export class Bowl {
   _settle() {
     if (this.rolling !== 'settle') return;
     const el = this.time - this.rollStart, fr = this.free();
-    const still = fr.every((d) => d.body.sleepState === CANNON.Body.SLEEPING || (d.body.velocity.length() < 0.12 && d.body.angularVelocity.length() < 0.2));
-    if (!((still && el > 0.5) || el > 3.4)) return;
+    const still = fr.every((d) => d.body.sleepState === CANNON.Body.SLEEPING || (d.body.velocity.length() < 0.18 && d.body.angularVelocity.length() < 0.3));
+    if (!((still && el > 0.35) || el > 2.6)) return;
     const res = {}, placed = [];
     const ok = (p) => placed.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > DIE * 1.12);
     const clampP = (p) => { p.x = Math.max(CX - HW + HALF * 1.45, Math.min(CX + HW - HALF * 1.45, p.x)); p.z = Math.max(CZ - HD + HALF * 1.2, Math.min(CZ + HD - HALF * 1.2, p.z)); return p; };
