@@ -591,3 +591,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .dkbtn{display:block;width:100%;margin:6px 0 4px;height:28px;border-radius:14px;border:1px solid rgba(226,174,76,.45);background:rgba(10,6,4,.6);color:var(--ink2);font:700 12px var(--sans)}
 .dkbtn.on{background:linear-gradient(180deg,#e7b65a,#a8742a);color:#1a0f06;border-color:#f3d28a}
 .cgrid .card{position:relative}
+
+/* v24: played card flies away */
+.card.flyout{transition:transform .5s cubic-bezier(.3,.7,.3,1),opacity .5s ease-in;box-shadow:0 0 24px rgba(255,190,90,.7)}

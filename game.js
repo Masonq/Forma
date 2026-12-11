@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=22';
+import { Bowl } from './table3d.js?v=24';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -409,9 +409,9 @@ function layoutHand() {
   });
 }
 function renderHand() {
-  const fan = $('#fan'), ids = deckIds(), have = counts();
+  const fan = $('#fan'), ids = deckIds().filter((id) => !F.played.includes(id)), have = counts();
   if (fan.dataset.sig !== ids.join()) {
-    fan.innerHTML = ''; fan.dataset.sig = ids.join();
+    fan.innerHTML = ''; fan.dataset.sig = ids.join(); handFocus = -1;
     ids.forEach((id) => { const el = document.createElement('div'); el.dataset.id = id; fan.appendChild(el); });
     if (!fan.dataset.bound) { fan.dataset.bound = 1; bindHand(fan); }
   }
@@ -504,12 +504,22 @@ function hitDemon(dmg, pierce) {
   return { real, abs };
 }
 function shake() { const g = $('#bgrid'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); }
+// a played card leaves the hand: it flies up towards the demon and fades out
+function flyCard(id) {
+  const el = [...$('#fan').children].find((e) => e.dataset.id === id); if (!el) return;
+  const r = el.getBoundingClientRect(), cl = el.cloneNode(true);
+  cl.className = el.className.replace(/\b(no|focus)\b/g, '') + ' flyout';
+  Object.assign(cl.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', transform: 'none', margin: 0, zIndex: 90, pointerEvents: 'none' });
+  document.body.appendChild(cl);
+  requestAnimationFrame(() => { cl.style.transform = `translate(${(innerWidth / 2 - r.left - r.width / 2).toFixed(0)}px, ${(-Math.min(260, r.top * 0.55)).toFixed(0)}px) scale(.55) rotate(-4deg)`; cl.style.opacity = '0'; });
+  setTimeout(() => cl.remove(), 600);
+}
 async function play(id) {
   if (!F || F.busy) return;
   if (!canPlay(id)) { if (F.played.includes(id)) return; toast(!F.rolled ? 'Сначала брось кости — проведи пальцем по столу' : 'Не хватает символов для этой карты'); return; }
   F.hist.push(snap());
   const c = CARDS[id], used = pickDice(id); used.forEach((d) => { d.used = true; bowl.spend(d.id); });
-  F.played.push(id); buzz([15, 20, 30]);
+  flyCard(id); F.played.push(id); buzz([15, 20, 30]);
   if (c.dmg) { const dmg = strikeDmg(id); F.next = 0; F.strikes++; const r = hitDemon(dmg, c.pierce); pop(r.real, c.name + (r.abs ? ` · щит −${r.abs}` : '') + (invisible() ? ' · ×0,5' : '')); if (dmg >= 25) shake(); }
   if (c.block) F.block += st(id, 'block');
   if (c.heal) F.php = Math.min(HUNTER.hp, F.php + st(id, 'heal'));
