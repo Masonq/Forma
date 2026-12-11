@@ -46,6 +46,59 @@ const URLS = {}
 export function faceURL(v) { return URLS[v] || (URLS[v] = faceCanvas(v).toDataURL('image/png')) }
 function faceTexture(v) { const t = new THREE.CanvasTexture(faceCanvas(v)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t }
 
+
+// ------- rune dais the dice land on (after the boss-fight reference): dark stone, engraved golden circle -------
+const RUNES = [
+  [[.3,0,.3,1],[.3,.25,.75,0],[.3,.5,.75,.25]], [[.25,1,.25,0],[.25,0,.75,.3],[.75,.3,.75,1]], [[.3,0,.3,1],[.3,.3,.7,.5],[.7,.5,.3,.7]],
+  [[.3,0,.3,1],[.3,0,.7,.25],[.3,.3,.7,.55]], [[.3,0,.3,1],[.3,0,.7,.25],[.7,.25,.3,.5],[.3,.5,.7,1]], [[.7,0,.3,.5],[.3,.5,.7,1]],
+  [[.2,0,.8,1],[.8,0,.2,1]], [[.25,0,.25,1],[.75,0,.75,1],[.25,.35,.75,.65]], [[.5,0,.5,1],[.3,.35,.7,.6]], [[.5,0,.5,1],[.5,0,.75,.2],[.5,1,.25,.8]],
+  [[.5,0,.5,1],[.5,.45,.2,0],[.5,.45,.8,0]], [[.7,0,.3,.4],[.3,.4,.7,.6],[.7,.6,.3,1]], [[.5,0,.5,1],[.5,0,.2,.3],[.5,0,.8,.3]],
+  [[.3,0,.3,1],[.3,0,.7,.25],[.7,.25,.3,.5],[.3,.5,.7,.75],[.7,.75,.3,1]], [[.25,0,.25,1],[.75,0,.75,1],[.25,0,.75,.4],[.75,0,.25,.4]],
+  [[.35,0,.35,1],[.35,0,.7,.3]], [[.2,0,.2,1],[.8,0,.8,1],[.2,0,.8,1],[.8,0,.2,1]], [[.5,0,.2,.35],[.5,0,.8,.35],[.2,.35,.8,1],[.8,.35,.2,1]],
+]
+function daisCanvases() {
+  const s = 1024, c = s / 2, mk = () => { const k = document.createElement('canvas'); k.width = k.height = s; return k }
+  const base = mk(), g = base.getContext('2d'), lines = mk(), l = lines.getContext('2d')
+  let sd = 77; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647
+  // stone
+  const st = g.createRadialGradient(c, c, 0, c, c, c); st.addColorStop(0, '#3a302a'); st.addColorStop(.75, '#2a221d'); st.addColorStop(1, '#17120f')
+  g.fillStyle = st; g.fillRect(0, 0, s, s)
+  for (let i = 0; i < 2600; i++) { g.fillStyle = `rgba(${rnd() < .5 ? '0,0,0' : '120,100,80'},${.05 + rnd() * .12})`; g.beginPath(); g.arc(rnd() * s, rnd() * s, .6 + rnd() * 2.6, 0, 7); g.fill() }
+  g.lineCap = 'round'
+  for (let i = 0; i < 26; i++) {                         // cracks
+    let x = rnd() * s, y = rnd() * s, a = rnd() * 6.28; g.strokeStyle = `rgba(0,0,0,${.25 + rnd() * .3})`; g.lineWidth = .8 + rnd() * 1.6; g.beginPath(); g.moveTo(x, y)
+    for (let k = 0; k < 8; k++) { a += (rnd() - .5) * 1.2; x += Math.cos(a) * 16; y += Math.sin(a) * 16; g.lineTo(x, y) } g.stroke()
+  }
+  for (const [r0, w] of [[.985, 10], [.62, 6], [.33, 5]]) { g.strokeStyle = 'rgba(0,0,0,.45)'; g.lineWidth = w; g.beginPath(); g.arc(c, c, r0 * c, 0, 7); g.stroke() }  // carved steps
+  // engraving: drawn on both canvases (base = gold paint, lines = glow mask)
+  const both = f => { f(g, '#d9a54c'); f(l, '#fff') }
+  const ring = (r, w) => both((x, col) => { x.strokeStyle = col; x.lineWidth = w; x.beginPath(); x.arc(c, c, r * c, 0, 7); x.stroke() })
+  ring(.95, 5); ring(.915, 2.2); ring(.79, 2.2); ring(.755, 4); ring(.6, 2); ring(.42, 2.4); ring(.4, 1.2); ring(.13, 2)
+  const N = 36
+  both((x, col) => {
+    x.strokeStyle = col; x.lineWidth = 3.2; x.lineCap = 'round'; x.lineJoin = 'round'
+    for (let i = 0; i < N; i++) {                          // rune band
+      const a = i / N * Math.PI * 2, R = RUNES[(i * 7) % RUNES.length], h = .085 * c, w = .055 * c, rr = .853 * c
+      x.save(); x.translate(c + Math.cos(a) * rr, c + Math.sin(a) * rr); x.rotate(a + Math.PI / 2)
+      x.beginPath(); for (const [x0, y0, x1, y1] of R) { x.moveTo((x0 - .5) * w, (y0 - .5) * h); x.lineTo((x1 - .5) * w, (y1 - .5) * h) } x.stroke(); x.restore()
+    }
+    x.lineWidth = 2.4; x.beginPath()                       // seven-pointed star in the inner circle
+    for (let i = 0; i <= 7; i++) { const a = (i * 3 % 7) / 7 * Math.PI * 2 - Math.PI / 2; const px = c + Math.cos(a) * .6 * c, py = c + Math.sin(a) * .6 * c; i ? x.lineTo(px, py) : x.moveTo(px, py) }
+    x.stroke()
+    for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2 - Math.PI / 2; x.beginPath(); x.arc(c + Math.cos(a) * .6 * c, c + Math.sin(a) * .6 * c, .035 * c, 0, 7); x.stroke() }
+    for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2, r0 = i % 2 ? .765 : .77; x.lineWidth = 1.6; x.beginPath(); x.moveTo(c + Math.cos(a) * r0 * c, c + Math.sin(a) * r0 * c); x.lineTo(c + Math.cos(a) * .785 * c, c + Math.sin(a) * .785 * c); x.stroke() }
+  })
+  // worn gold: darken the paint here and there so it reads as old metal inlay
+  g.globalCompositeOperation = 'multiply'
+  for (let i = 0; i < 900; i++) { g.fillStyle = `rgba(${90 + rnd() * 60},${70 + rnd() * 40},${40 + rnd() * 30},${.25 + rnd() * .3})`; g.beginPath(); g.arc(rnd() * s, rnd() * s, 2 + rnd() * 7, 0, 7); g.fill() }
+  g.globalCompositeOperation = 'source-over'
+  // round mask so the square texture leaves no corners
+  for (const x of [g, l]) { x.globalCompositeOperation = 'destination-in'; x.beginPath(); x.arc(c, c, c - 1, 0, 7); x.fill(); x.globalCompositeOperation = 'source-over' }
+  const lc = l.getImageData(0, 0, s, s); for (let i = 0; i < lc.data.length; i += 4) { lc.data[i + 3] = 255 } l.putImageData(lc, 0, 0)   // glow mask on black
+  return { base, lines }
+}
+const DAIS = { rx: 4.75, rz: 1.9 }
+
 function makeWorld() {
   const w = new CANNON.World({ gravity: new CANNON.Vec3(0, G, 0), allowSleep: true })
   w.defaultContactMaterial.friction = .25; w.defaultContactMaterial.restitution = .4
@@ -78,7 +131,7 @@ export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
   scene.add(sun)
   const rim = new THREE.PointLight(0xb07cff, 10, 24); rim.position.set(4, 5, -4); scene.add(rim)
   const warm = new THREE.PointLight(0xff9a4a, 12, 16, 1.5); warm.position.set(-3.5, 3, 3); scene.add(warm)
-  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .42 })); catcher.rotation.x = -Math.PI / 2; catcher.receiveShadow = true; scene.add(catcher)
+  const catcher = new THREE.Mesh(new THREE.PlaneGeometry(30, 30), new THREE.ShadowMaterial({ opacity: .42 })); catcher.rotation.x = -Math.PI / 2; catcher.position.y = .004; catcher.receiveShadow = true; scene.add(catcher)
 
   // landing fx: a puff of dust on every hard hit of the floor, a thin golden ring on the hardest ones
   const ringGeo = new THREE.RingGeometry(.36, .42, 48), rings = []
@@ -112,6 +165,17 @@ export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
   gg.fillStyle = rg; gg.fillRect(0, 0, 128, 128)
   const ig = gg.createRadialGradient(64, 64, 0, 64, 64, 50); ig.addColorStop(0, 'rgba(255,200,110,.35)'); ig.addColorStop(1, 'rgba(255,200,110,0)'); gg.fillStyle = ig; gg.fillRect(0, 0, 128, 128)
   const gtex = new THREE.CanvasTexture(gc); const glows = []
+
+  // the dais
+  {
+    const { base, lines } = daisCanvases(), tx = new THREE.CanvasTexture(base), em = new THREE.CanvasTexture(lines)
+    tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; em.anisotropy = 8
+    const side = new THREE.MeshStandardMaterial({ color: 0x1c1613, roughness: .9 })
+    const top = new THREE.MeshStandardMaterial({ map: tx, roughness: .82, metalness: .15, emissive: 0xff9c3a, emissiveMap: em, emissiveIntensity: .55 })
+    const d1 = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.02, .16, 128), [side, top, side]); d1.scale.set(DAIS.rx, 1, DAIS.rz); d1.position.y = -.08; scene.add(d1)
+    const d2 = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.09, .14, 128), new THREE.MeshStandardMaterial({ color: 0x15100d, roughness: .95 })); d2.scale.set(DAIS.rx, 1, DAIS.rz); d2.position.y = -.17; scene.add(d2)
+    scene.userData.dais = d1
+  }
   const MAT = {}; for (let v = 1; v <= 6; v++) MAT[v] = new THREE.MeshPhysicalMaterial({ map: faceTexture(v), roughness: .48, metalness: 0, clearcoat: .35, clearcoatRoughness: .4, envMapIntensity: .28 })
   const geo = new RoundedBoxGeometry(1, 1, 1, 5, .12)
   const capGeo = new THREE.ConeGeometry(.19, .11, 3, 1); capGeo.rotateX(Math.PI / 2)
@@ -153,7 +217,7 @@ export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
   }
   const draw = () => {
     warm.intensity = 11 + Math.sin(performance.now() / 160) * 1.4
-    dice.forEach((d, i) => { const g = glows[i], p = d.mesh.position; g.position.x = p.x; g.position.z = p.z; const k = Math.max(0, 1 - (p.y - .5) / 2.2); g.material.opacity = k * k * .18; g.scale.setScalar(.8 + .2 * k) })
+    dice.forEach((d, i) => { const g = glows[i], p = d.mesh.position; g.position.x = p.x; g.position.z = p.z; const k = Math.max(0, 1 - (p.y - .5) / 2.2); g.material.opacity = k * k * .5; g.scale.setScalar(.85 + .25 * k) })
     renderer.render(scene, camera)
   }
 
@@ -192,16 +256,16 @@ export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
     if (power >= 1 && !full) { full = true; onPower && onPower() }
     vel.lerp(p.clone().sub(last.p).divideScalar(dt), .5); last = { p: p.clone(), t: now }; target.copy(p)
   }
-  const OFF = [[-.62, 0, .1], [.06, .18, -.2], [.66, .05, .14]]
+  const OFF = [[-.75, 0, .12], [.06, .2, -.25], [.8, .05, .16]]
   function holdForces(t) {
     dice.forEach((d, i) => {
       const b = d.body, o = OFF[i], bob = Math.sin(t * 9 + i * 2) * .12
       const k = 160, c = 14
       b.applyForce(new CANNON.Vec3((target.x + o[0] - b.position.x) * k - b.velocity.x * c, (target.y + o[1] + bob - b.position.y) * k - b.velocity.y * c, (target.z + o[2] - b.position.z) * k - b.velocity.z * c))
       // keep them tumbling in the hand: steer the spin toward a random, fast axis
-      const w = b.angularVelocity, want = 9 + power * 7
-      const len = w.length() || 1; w.scale(.92 + .08 * want / len, w)
-      w.x += (Math.random() - .5) * 3; w.y += (Math.random() - .5) * 2; w.z += (Math.random() - .5) * 3
+      const w = b.angularVelocity, want = 18 + power * 14
+      const len = w.length() || 1; w.scale(.85 + .15 * want / len, w)
+      w.x += (Math.random() - .5) * 6; w.y += (Math.random() - .5) * 4; w.z += (Math.random() - .5) * 6
     })
   }
 
@@ -225,10 +289,32 @@ export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
       const n = new THREE.Vector3(...[[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]][tops[i]]).applyQuaternion(q)
       return new THREE.Quaternion().setFromUnitVectors(n, new THREE.Vector3(0, 1, 0)).multiply(q)
     })
-    if (from.some((q, i) => q.angleTo(to[i]) > .02)) for (let k = 1; k <= 10; k++) {
-      const e = 1 - Math.pow(1 - k / 10, 3)
-      frames.push(last.map((a, i) => { const q = from[i].clone().slerp(to[i], e); const y = a[1] + (.5 - a[1]) * e
-        return [Math.max(B.x0 + .5, Math.min(B.x1 - .5, a[0])), Math.max(.5, y), Math.max(B.z0 + .5, Math.min(B.z1 - .5, a[2])), q.x, q.y, q.z, q.w] }))
+    // spread: no die may rest on or against another, and none in the reroll-medallion corner
+    const P = last.map(a => [a[0], a[2]]), MIN = 1.5
+    const fit = p => { p[0] = Math.max(B.x0 + .65, Math.min(B.x1 - .65, p[0])); p[1] = Math.max(B.z0 + .62, Math.min(B.z1 - .62, p[1]))
+      if (p[0] > B.x1 - 1.8 && p[1] < B.z0 + 1.6) { if (B.x1 - 1.8 - p[0] > p[1] - (B.z0 + 1.6)) p[0] = B.x1 - 1.8; else p[1] = B.z0 + 1.6 } }
+    P.forEach(fit)
+    for (let it = 0; it < 80; it++) {
+      let moved = false
+      for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) {
+        let dx = P[j][0] - P[i][0], dz = P[j][1] - P[i][1], d = Math.hypot(dx, dz)
+        if (d >= MIN) continue
+        if (d < 1e-3) { dx = j - i; dz = 0; d = Math.abs(dx) }
+        const k = (MIN - d) / 2 / d + .002; P[i][0] -= dx * k; P[i][1] -= dz * k; P[j][0] += dx * k; P[j][1] += dz * k; moved = true
+      }
+      P.forEach(fit); if (!moved) break
+    }
+    { let m = 9; for (let i = 0; i < P.length; i++) for (let j = i + 1; j < P.length; j++) m = Math.min(m, Math.hypot(P[i][0] - P[j][0], P[i][1] - P[j][1]))
+      if (m < MIN - .05) { const o = P.map((p, i) => i).sort((a, b) => P[a][0] - P[b][0]), mx = P.reduce((s, p) => s + p[0], 0) / P.length, step = 1.7, h = (P.length - 1) / 2
+        const c = Math.max(B.x0 + .65 + step * h, Math.min(B.x1 - 1.8 - step * h, mx)); o.forEach((i, r) => { P[i][0] = c + (r - h) * step; fit(P[i]) }) } }
+    const far = last.map((a, i) => Math.hypot(P[i][0] - a[0], P[i][1] - a[2]) + Math.abs(a[1] - .5))
+    if (from.some((q, i) => q.angleTo(to[i]) > .02) || far.some(v => v > .02)) {
+      const N = far.some(v => v > .3) ? 18 : 10
+      for (let k = 1; k <= N; k++) {
+        const e = 1 - Math.pow(1 - k / N, 3)
+        frames.push(last.map((a, i) => { const q = from[i].clone().slerp(to[i], e), hop = Math.min(.5, far[i] * .35) * Math.sin(Math.PI * k / N)
+          return [a[0] + (P[i][0] - a[0]) * e, Math.max(.5, a[1] + (.5 - a[1]) * e + hop), a[2] + (P[i][1] - a[2]) * e, q.x, q.y, q.z, q.w] }))
+      }
     }
     return { frames, tops, hits, floor }
   }
@@ -238,7 +324,8 @@ export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
     dice.forEach(d => {
       const b = d.body
       b.velocity.set(vx + (Math.random() - .5) * 3 * e, 1 + 2 * e - Math.random() * 3, vz + (Math.random() - .5) * 2.4 * e)
-      b.angularVelocity.set((Math.random() - .5) * 36 * e, (Math.random() - .5) * 27 * e, (Math.random() - .5) * 36 * e)
+      const ax = new CANNON.Vec3(Math.random() - .5, Math.random() - .5, Math.random() - .5); ax.normalize()
+      ax.scale((30 + Math.random() * 16) * e, ax); b.angularVelocity.copy(ax)
     })
     const sim = simulate(); track = sim; ti = 0; mode = 'fly'
     let res; landed = new Promise(r => res = r); track.res = res

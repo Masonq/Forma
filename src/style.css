@@ -1034,7 +1034,7 @@ button:focus,button:focus-visible{outline:none}
 .ally3.act{border-color:#ffd88a;box-shadow:0 0 12px rgba(255,200,110,.4)}.ally3.dead{filter:grayscale(1) brightness(.5)}
 
 /* bottom panel: coordinates are mockup y − 532 */
-.b3-tray{position:absolute;left:calc(72 * var(--v));top:calc(44 * var(--v));width:calc(726 * var(--v));height:calc(230 * var(--v));z-index:2;touch-action:none}
+.b3-tray{position:absolute;left:calc(72 * var(--v));top:calc(22 * var(--v));width:calc(726 * var(--v));height:calc(272 * var(--v));z-index:2;touch-action:none}
 .b3-tray #dice3d{position:absolute;left:0;pointer-events:none}
 .b3 .tray-hint{position:absolute;left:0;right:0;bottom:calc(14 * var(--v));z-index:3;display:flex;align-items:center;justify-content:center;gap:6px;font:400 calc(24 * var(--v)) 'PT Serif',serif;color:#cbbda6;text-shadow:0 1px 3px #000;pointer-events:none;opacity:.85}
 .b3-rr{position:absolute;left:calc(721 * var(--v));top:calc(14 * var(--v));width:calc(98 * var(--v));height:calc(98 * var(--v));z-index:4;border-radius:50%!important}
