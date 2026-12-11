@@ -1,5 +1,5 @@
-import { Bowl } from './table3d.js?v=63';
-import { Ambient } from './ambient.js?v=63';
+import { Bowl } from './table3d.js?v=64';
+import { Ambient } from './ambient.js?v=64';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -352,6 +352,7 @@ function chance(id) {
 const ICON = {
   atk: '<svg viewBox="0 0 24 24" fill="#ff7a66"><path d="M5 3l3 9-3 9 4-3 3-6-3-6zM11 3l3 9-3 9 4-3 3-6-3-6z" opacity=".9"/></svg>',
   shield: '<svg viewBox="0 0 24 24" fill="#8FD3FF"><path d="M12 2l8 3v6c0 5.5-3.8 9.6-8 11-4.2-1.4-8-5.5-8-11V5z"/></svg>',
+  fire: '<svg viewBox="0 0 24 24" fill="#ff9b4a"><path d="M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z"/></svg>',
   unknown: '<svg viewBox="0 0 24 24" fill="none" stroke="#BFAE8C" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .4c0 1.8-2.5 2.1-2.5 3.8M12 17h.01"/></svg>',
 };
 const atkVal = (x) => Math.max(0, x.v - F.dweak);
@@ -363,21 +364,21 @@ function renderTop() {
   if (seg.children.length !== N) seg.innerHTML = '<i></i>'.repeat(N);
   [...seg.children].forEach((el, i) => { const lo = i * 10, hi = Math.min(D.hp, lo + 10), v = Math.max(0, Math.min(hi, F.dhp) - lo), p = v / (hi - lo) * 100; el.className = v <= 0 ? 'off' : p < 100 ? 'part' : ''; el.style.setProperty('--p', p + '%'); });
   const m = moveOf(F.mi);
-  $('#intent').innerHTML = invisible() ? ICON.unknown + '<span>Невидим</span>' : m.map((x) => x.t === 'atk' ? `${ICON.atk}<span>Удар <b class="v">${atkVal(x)}${x.n ? '×' + x.n : ''}</b></span>` : `${ICON.shield}<span>${x.t === 'sleep' ? 'Сон' : 'Щит'} <b class="v b">${x.v}</b></span>`).join('<span style="opacity:.5">+</span>');
-  $('#nextint').textContent = 'Далее: ' + moveText(moveOf(F.mi + 1));
-  $('#dstat').innerHTML = (F.dsh ? `<span>🛡 ${F.dsh}</span>` : '') + (F.dweak ? `<span class="w">−${F.dweak} к удару</span>` : '');
+  $('#intent').innerHTML = invisible() ? `<div class="it">${ICON.unknown}<small>невидим</small></div>` : m.map((x) => x.t === 'atk' ? `<div class="it atk">${ICON.atk}<b>${atkVal(x)}${x.n ? '×' + x.n : ''}</b><small>удар</small></div>` : `<div class="it def">${ICON.shield}<b>${x.v}</b><small>${x.t === 'sleep' ? 'сон' : 'щит'}</small></div>`).join('');
+  $('#nextint').textContent = 'далее: ' + moveText(moveOf(F.mi + 1)).toLowerCase();
+  $('#dstat').innerHTML = (F.dsh ? `<span>${ICON.shield}${F.dsh}</span>` : '') + (F.dweak ? `<span class="w">−${F.dweak} к удару</span>` : '');
   $('#ruletxt').textContent = invisible() ? 'урон ×0,5' : (D.id === 'agares' && F.turn % 3 === 0) ? '2 броска' : (D.id === 'amon' && F.burn) ? `горишь ${F.burn}` : D.id === 'belphegor' ? '2 броска' : '';
   $('#rule').classList.toggle('on', invisible() || (D.id === 'agares' && F.turn % 3 === 0) || (D.id === 'amon' && F.burn > 0) || D.id === 'belphegor');
   $('#demonArt').classList.toggle('ghost', invisible());
 }
 function renderMe() {
   $('#php').textContent = Math.max(0, F.php);
-  $('#phpbar').style.width = Math.max(0, F.php) / HUNTER.hp * 100 + '%';
+  $('#hring').style.setProperty('--p', Math.max(0, F.php) / HUNTER.hp * 100 + '%'); $('#hring').classList.toggle('low', F.php <= HUNTER.hp * 0.3);
   const after = Math.max(0, F.php - Math.max(0, incoming() - F.block));
   $('#pphp').textContent = after < F.php && !F.over ? `→${after}` : '';
-  $('#pblock').textContent = F.block ? `🛡 ${F.block}` : '';
-  $('#pns').textContent = F.next ? `⚔ +${F.next}` : '';
-  $('#pburn').textContent = F.burn ? `🔥 ${F.burn}` : '';
+  $('#pblock').innerHTML = F.block ? `${ICON.shield}${F.block}` : '';
+  $('#pns').innerHTML = F.next ? `${ICON.atk}+${F.next}` : '';
+  $('#pburn').innerHTML = F.burn ? `${ICON.fire}${F.burn}` : '';
   $('#millv').textContent = `${F.mill}/${MILL_MAX}`;
   $('#cring').style.setProperty('--p', (F.mill / MILL_MAX * 100) + '%');
   $('#chalice').classList.toggle('full', F.mill >= MILL_MAX);
@@ -401,7 +402,7 @@ function cardFace(id, have) {
 let handFocus = -1, handTimer = 0;
 // Hall layout: the hall picture is scaled to the screen width; the shared altar is placed so that its foot ends just above the cards.
 // Everything on the altar (dice canvas, buttons, kept-dice sockets) is positioned in hall-picture coordinates.
-const HALL = { w: 864, h: 1536, altarTop: 806, altarFoot: 1385, band: [760, 1050] };
+const HALL = { w: 864, h: 1536, altarTop: 806, altarFoot: 1385, uiTop: 1098, band: [760, 1050] };
 function layoutHall() {
   const scr = $('#s-battle'), W = scr.clientWidth, H = scr.clientHeight; if (!W || !H) return;
   const cardsH = Math.max(128, Math.min(176, H * 0.2)), s = W / HALL.w, t = H - cardsH - HALL.altarFoot * s;
@@ -410,7 +411,7 @@ function layoutHall() {
   const af = $('#altarFront'); af.style.top = (t + HALL.altarTop * s) + 'px'; af.style.width = W + 'px';
   const bw = scr.querySelector('.bowlwrap'); Object.assign(bw.style, { top: (t + HALL.band[0] * s) + 'px', height: ((HALL.band[1] - HALL.band[0]) * s) + 'px' });
   const rimY = t + HALL.altarTop * s;
-  scr.querySelector('.hudrow').style.top = (rimY - 54) + 'px';
+  const ui = $('#altarUi'), u0 = t + HALL.uiTop * s; Object.assign(ui.style, { top: u0 + 'px', height: ((HALL.altarFoot - HALL.uiTop) * s) + 'px' });
   $('#fan').style.height = cardsH + 'px';
   // the demon stands behind the altar: his lower part is hidden by it
   const art = $('#demonArt'), top = 92, dh = (rimY - top) / 0.8; Object.assign(art.style, { top: top + 'px', height: dh + 'px' });
@@ -517,7 +518,7 @@ function ensureBowl() {
   bowl.onHoldCancel = () => { F.busy = false; renderAll(); };
   bowl.onShakeStart = () => { F.busy = true; F.rollsLeft--; F.rolled = true; F.dice.forEach((d) => { if (!d.kept && !d.used) d.v = null; }); renderAll(); };
   bowl.onSettle = (res) => { for (const [id, v] of Object.entries(res)) F.dice[+id].v = v; F.busy = false; buzz(6); renderAll(); };
-  window.__g = { get F() { return F; }, bowl, play, endTurn };
+  window.__g = { get F() { return F; }, bowl, play, endTurn, renderAll };
   bowl.onTapDie = (id, state) => (state === 'kept' ? unkeep(id) : keep(id));
 }
 function startBattle() {

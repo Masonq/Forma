@@ -694,3 +694,59 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .ontray .act-sm{top:155.2%;width:26.6%;height:20.7%;aspect-ratio:auto}
 .ontray #b-undo{left:22%}
 .ontray #b-end{left:78.1%}
+
+/* v64: demon threat emblem in the top band, player HUD and controls carved into the altar front */
+#s-battle .intent-row{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;gap:6px;margin-top:6px;min-height:0;position:relative;z-index:5;flex-wrap:nowrap}
+#s-battle .rulechip{justify-self:start;height:auto;padding:2px 0;background:none;border:0;box-shadow:none;color:#d9b877;font-family:var(--serif);font-size:13px;font-weight:700;gap:5px;text-shadow:0 1px 3px #000,0 0 6px #000;white-space:nowrap}
+#s-battle .rulechip svg{width:15px;height:15px}
+#s-battle .rulechip.on{color:#ffb39f;box-shadow:none;border:0}
+#s-battle .threat{display:flex;flex-direction:column;align-items:center;gap:4px}
+#s-battle .intent{position:static;display:flex;gap:8px;padding:0;background:none;border:0;box-shadow:none;border-radius:0}
+#s-battle .intent .it{position:relative;width:58px;height:58px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:0;background:radial-gradient(circle at 50% 38%,#5a1712,#1c0705 72%);box-shadow:inset 0 0 0 1.5px #c9953f,inset 0 0 10px rgba(0,0,0,.8),0 0 0 2px rgba(0,0,0,.85),0 0 16px rgba(200,57,42,.55),0 4px 10px rgba(0,0,0,.8)}
+#s-battle .intent .it.def{background:radial-gradient(circle at 50% 38%,#18344a,#060d14 72%);box-shadow:inset 0 0 0 1.5px #c9953f,inset 0 0 10px rgba(0,0,0,.8),0 0 0 2px rgba(0,0,0,.85),0 0 16px rgba(143,211,255,.4),0 4px 10px rgba(0,0,0,.8)}
+#s-battle .intent .it svg{width:14px;height:14px;margin-bottom:1px}
+#s-battle .intent .it b{font-family:var(--serif);font-weight:700;font-size:21px;line-height:1;color:#fff3df;text-shadow:0 1px 2px #000}
+#s-battle .intent .it small{font-family:var(--serif);font-size:9.5px;letter-spacing:.06em;text-transform:uppercase;color:#e9cf96;line-height:1.2}
+#s-battle .next{font-family:var(--serif);font-size:12px;color:#d8c8a6;background:rgba(10,7,5,.62);padding:2px 9px;border-radius:10px;text-shadow:0 1px 2px #000;white-space:nowrap}
+#s-battle .dstat{justify-self:end;margin:0;display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#s-battle .dstat span{display:flex;align-items:center;gap:4px;font-size:12px}
+#s-battle .dstat svg{width:13px;height:13px}
+
+.altar-ui{position:absolute;left:0;right:0;z-index:6;container-type:inline-size;pointer-events:none}
+.altar-ui>*{position:absolute;top:50%;transform:translate(-50%,-50%);pointer-events:auto}
+.altar-ui .me-orb{left:11.5%}
+.altar-ui #b-undo{left:30%}
+.altar-ui .rollbtn{left:50%}
+.altar-ui #b-end{left:70%}
+.altar-ui .chalice{left:88.5%}
+/* player: portrait inside a health ring */
+.me-orb{width:17cqw;display:flex;flex-direction:column;align-items:center}
+.hring{--p:100%;position:relative;width:17cqw;height:17cqw;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#7fc35a var(--p),rgba(30,20,14,.95) 0);box-shadow:0 0 0 1.5px #c9953f,0 0 0 3.5px rgba(0,0,0,.85),0 5px 12px rgba(0,0,0,.8);transition:background .3s}
+.hring.low{background:conic-gradient(#d8483a var(--p),rgba(30,20,14,.95) 0)}
+#altarUi .hring .ava{width:calc(100% - 8px);height:calc(100% - 8px);border:0;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.8)}
+.hpn{margin-top:-9px;position:relative;display:flex;align-items:baseline;gap:3px;padding:1px 8px;border-radius:9px;background:linear-gradient(180deg,#2a1c10,#0e0906);box-shadow:inset 0 0 0 1px rgba(201,149,63,.7),0 2px 5px rgba(0,0,0,.8)}
+.hpn b{font-family:var(--serif);font-size:15px;line-height:1.15;color:#f4e6c6}
+.hpn em{font-style:normal;font-size:12px;font-weight:800;color:#ff7a66}
+.hpn em:empty{display:none}
+#altarUi .me-tags{position:absolute;bottom:calc(100% + 4px);left:-4px;margin:0;display:flex;flex-direction:row;align-items:center;gap:4px;white-space:nowrap;flex-wrap:nowrap;width:max-content}
+#altarUi .tag{display:flex;align-items:center;gap:3px;padding:2px 6px 2px 4px;border-radius:10px;font-size:12px;font-weight:800;background:rgba(8,6,4,.88);box-shadow:0 2px 5px rgba(0,0,0,.7)}
+#altarUi .tag svg{width:12px;height:12px}
+#altarUi .tag:empty{display:none}
+/* side buttons: small stone discs with a gold ring */
+.orb-btn{display:flex;flex-direction:column;align-items:center;gap:4px;padding:0;background:none;border:0;color:#e9cf96;font:inherit;-webkit-tap-highlight-color:transparent}
+.orb-btn i{width:13cqw;height:13cqw;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 50% 32%,#3b2a1b,#0c0806 72%);box-shadow:inset 0 0 0 1.5px #b98a3e,inset 0 2px 6px rgba(255,220,150,.12),0 0 0 2.5px rgba(0,0,0,.85),0 5px 12px rgba(0,0,0,.8);transition:transform .12s,box-shadow .3s}
+.orb-btn svg{width:44%;height:44%}
+.orb-btn span{font-family:var(--serif);font-size:11px;font-weight:700;letter-spacing:.02em;white-space:nowrap;text-shadow:0 1px 2px #000,0 0 6px #000;line-height:1}
+.orb-btn:active i{transform:scale(.92)}
+.orb-btn[disabled]{opacity:.42;filter:grayscale(.7);pointer-events:none}
+.orb-btn.end:not([disabled]) i{color:#fff0c8;background:radial-gradient(circle at 50% 32%,#7a4a14,#2a1505 72%);box-shadow:inset 0 0 0 1.5px #f0c870,0 0 0 2.5px rgba(0,0,0,.85),0 0 16px rgba(255,170,60,.6),0 5px 12px rgba(0,0,0,.8)}
+.orb-btn.end:not([disabled]) span{color:#fff0c8}
+/* roll medallion in the middle */
+#altarUi .rollbtn{width:25cqw;height:30cqw;margin:0;padding-top:1.6cqw}
+#altarUi .rollbtn .rl{font-size:15px}
+/* soul chalice mirrors the portrait */
+#altarUi .chalice{display:flex;flex-direction:column;align-items:center;gap:0;bottom:auto}
+#altarUi .cring{width:17cqw;height:17cqw;box-shadow:0 0 0 1.5px #c9953f,0 0 0 3.5px rgba(0,0,0,.85),0 5px 12px rgba(0,0,0,.8)}
+#altarUi .cring img{width:calc(100% - 8px);height:calc(100% - 8px);padding:12%}
+#altarUi .chalice .cl{margin-top:-9px;position:relative;padding:1px 8px;border-radius:9px;font-family:var(--serif);font-size:15px;font-weight:700;color:#f4e6c6;line-height:1.15;background:linear-gradient(180deg,#2a1c10,#0e0906);box-shadow:inset 0 0 0 1px rgba(201,149,63,.7),0 2px 5px rgba(0,0,0,.8)}
+#s-battle .rulechip:has(#ruletxt:empty){visibility:hidden}

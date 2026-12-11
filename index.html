@@ -8,7 +8,7 @@
 <meta name="claude:search" content="Мобильная игра на костях против демонов в вертикальном формате. Игрок бросает пять кубиков до трёх раз, удерживает нужные и бьёт демона комбинацией. Тёмная готика, золото и свечи. Похоже на покер на костях с боссами.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=63">
+<link rel="stylesheet" href="style.css?v=64">
 </head>
 <body>
 <div id="app">
@@ -88,26 +88,23 @@
     <canvas class="amb" id="ambB"></canvas>
     <img class="demon-art" id="demonArt" alt="">
     <canvas class="amb" id="ambF"></canvas>
-    <img class="altar-front" id="altarFront" src="assets/altar_front.webp?v=3" alt="">
+    <img class="altar-front" id="altarFront" src="assets/altar_front.webp?v=4" alt="">
     <div class="b-wrap" id="bgrid">
       <div class="b-top">
         <div class="d-row"><b id="d-name"></b><div class="dhp"><div class="seg" id="dseg"></div><span class="num" id="d-hpn"></span></div></div>
         <div class="b-tools"><button class="icbtn sm" id="b-info" aria-label="Правило"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3.4" r="1.5"/><rect x="6.7" y="6.2" width="2.6" height="7.6" rx="1.1"/></svg></button><button class="icbtn sm" id="b-pause" aria-label="Пауза"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg></button></div>
       </div>
-      <div class="intent-row"><div class="intent plaque" id="intent"></div><div class="next" id="nextint"></div><button class="rulechip" id="rule" aria-label="Правило демона"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18"/></svg><span id="ruletxt"></span></button><div class="dstat" id="dstat"></div></div>
+      <div class="intent-row"><button class="rulechip" id="rule" aria-label="Правило демона"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18"/></svg><span id="ruletxt"></span></button><div class="threat"><div class="intent" id="intent"></div><div class="next" id="nextint"></div></div><div class="dstat" id="dstat"></div></div>
       <div class="b-space"></div>
-      <div class="hudrow">
-        <div class="mechip plaque"><div class="ava"></div><div class="mhp"><div class="mtop"><b class="num" id="php">50</b><em class="num" id="pphp"></em></div><div class="mbar"><i id="phpbar"></i></div></div></div>
-        <div class="me-tags" id="metags"><span class="tag blk num" id="pblock"></span><span class="tag ns num" id="pns"></span><span class="tag burn num" id="pburn"></span></div>
-        <div class="chalice" id="chalice"><div class="cring" id="cring"><img src="assets/ic_soul.webp" alt=""></div><span class="cl num" id="millv">0/8</span></div>
-      </div>
       <div class="bowlwrap">
         <div class="table3d" id="bowl"><div class="bowl-hint" id="thint"></div></div>
-        <div class="b-actions v2 ontray">
-        <button class="act-sm" id="b-undo" aria-label="Отменить"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg><span>Отмена</span></button>
-        <button class="rollbtn" id="b-roll"><span class="rl" id="rolllbl">Бросить</span><span class="rolls" id="rolls"><i></i><i></i><i></i></span></button>
-        <button class="act-sm end" id="b-end" disabled><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 12h12M13 6l6 6-6 6"/></svg><span id="endlbl">Конец хода</span></button>
       </div>
+      <div class="altar-ui" id="altarUi">
+        <div class="me-orb"><div class="hring" id="hring"><div class="ava"></div></div><div class="hpn num"><b id="php">50</b><em id="pphp"></em></div><div class="me-tags" id="metags"><span class="tag blk num" id="pblock"></span><span class="tag ns num" id="pns"></span><span class="tag burn num" id="pburn"></span></div></div>
+        <button class="orb-btn" id="b-undo" aria-label="Отменить"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i><span>Отмена</span></button>
+        <button class="rollbtn" id="b-roll"><span class="rl" id="rolllbl">Бросить</span><span class="rolls" id="rolls"><i></i><i></i><i></i></span></button>
+        <button class="orb-btn end" id="b-end" disabled><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></i><span id="endlbl">Конец хода</span></button>
+        <div class="chalice" id="chalice"><div class="cring" id="cring"><img src="assets/ic_soul.webp" alt=""></div><span class="cl num" id="millv">0/8</span></div>
       </div>
       <div class="fan" id="fan"></div>
     </div>
@@ -118,6 +115,6 @@
   <div class="toast plaque" id="toast"></div>
   <div class="opener" id="opener"></div>
 </div>
-<script type="module" src="game.js?v=63"></script>
+<script type="module" src="game.js?v=64"></script>
 </body>
 </html>
