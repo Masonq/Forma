@@ -10,7 +10,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 const BASE = [3, 4, 1, 6, 2, 5]                // values on +x,-x,+y,-y,+z,-z (opposites sum to 7)
 const OPP = [1, 0, 3, 2, 5, 4]
 const NORM = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(a => new CANNON.Vec3(...a))
-const B = { x0: -4.7, x1: 4.7, z0: -1.6, z1: 1.6 }  // invisible walls of the tray (dice are 1×1×1)
+const B = { x0: -3.6, x1: 3.6, z0: -1.45, z1: 1.45 }  // invisible walls of the tray (dice are 1×1×1)
 const STEP = 1 / 60, SUB = 2, HOLD_Y = 2.4, G = -42
 
 const SK = 'M12 2C7 2 4 5.5 4 10c0 2.6 1.2 4.6 3 5.8V19a1 1 0 0 0 1 1h1v2h2v-2h2v2h2v-2h1a1 1 0 0 0 1-1v-3.2c1.8-1.2 3-3.2 3-5.8 0-4.5-3-8-8-8zM8.5 9a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zm7 0a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM12 14l1.4 2.6h-2.8z'
@@ -97,7 +97,7 @@ function daisCanvases() {
   const lc = l.getImageData(0, 0, s, s); for (let i = 0; i < lc.data.length; i += 4) { lc.data[i + 3] = 255 } l.putImageData(lc, 0, 0)   // glow mask on black
   return { base, lines }
 }
-const DAIS = { rx: 4.75, rz: 1.9 }
+const DAIS = { rx: 3.8, rz: 1.78 }
 
 function makeWorld() {
   const w = new CANNON.World({ gravity: new CANNON.Vec3(0, G, 0), allowSleep: true })
@@ -170,11 +170,19 @@ export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
   {
     const { base, lines } = daisCanvases(), tx = new THREE.CanvasTexture(base), em = new THREE.CanvasTexture(lines)
     tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 8; em.anisotropy = 8
-    const side = new THREE.MeshStandardMaterial({ color: 0x1c1613, roughness: .9 })
-    const top = new THREE.MeshStandardMaterial({ map: tx, roughness: .82, metalness: .15, emissive: 0xff9c3a, emissiveMap: em, emissiveIntensity: .55 })
+    const side = new THREE.MeshStandardMaterial({ color: 0x3a2a1c, roughness: .6, metalness: .45, emissive: 0x6a3a10, emissiveIntensity: .7 })
+    const top = new THREE.MeshStandardMaterial({ map: tx, roughness: .82, metalness: .15, emissive: 0xffb04a, emissiveMap: em, emissiveIntensity: 1.6 })
     const d1 = new THREE.Mesh(new THREE.CylinderGeometry(1, 1.02, .16, 128), [side, top, side]); d1.scale.set(DAIS.rx, 1, DAIS.rz); d1.position.y = -.08; scene.add(d1)
     const d2 = new THREE.Mesh(new THREE.CylinderGeometry(1.06, 1.09, .14, 128), new THREE.MeshStandardMaterial({ color: 0x15100d, roughness: .95 })); d2.scale.set(DAIS.rx, 1, DAIS.rz); d2.position.y = -.17; scene.add(d2)
     scene.userData.dais = d1
+    // golden halo around the rim and a warm pool of light on the floor, as in the boss-fight reference
+    const hc = document.createElement('canvas'); hc.width = hc.height = 512; const hg = hc.getContext('2d')
+    const hr = hg.createRadialGradient(256, 256, 150, 256, 256, 256)
+    hr.addColorStop(0, 'rgba(255,170,60,0)'); hr.addColorStop(.62, 'rgba(255,175,70,.0)'); hr.addColorStop(.74, 'rgba(255,190,90,.95)'); hr.addColorStop(.8, 'rgba(255,150,50,.55)'); hr.addColorStop(1, 'rgba(200,80,20,0)')
+    hg.fillStyle = hr; hg.fillRect(0, 0, 512, 512)
+    const halo = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(hc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }))
+    halo.rotation.x = -Math.PI / 2; halo.scale.set(DAIS.rx * 1.38, DAIS.rz * 1.42, 1); halo.position.y = -.2; scene.add(halo)
+    const top2 = new THREE.PointLight(0xffc27a, 16, 11, 1.6); top2.position.set(0, 3.6, 1.2); scene.add(top2)
   }
   const MAT = {}; for (let v = 1; v <= 6; v++) MAT[v] = new THREE.MeshPhysicalMaterial({ map: faceTexture(v), roughness: .48, metalness: 0, clearcoat: .35, clearcoatRoughness: .4, envMapIntensity: .28 })
   const geo = new RoundedBoxGeometry(1, 1, 1, 5, .12)

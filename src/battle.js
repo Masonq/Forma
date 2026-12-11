@@ -157,10 +157,10 @@ class Battle {
     const n = hand.length, mid = (n - 1) / 2
     el.innerHTML = hand.map((h, k) => {
       const c = CT.cards[h.c], ok = this.myTurn && c.cost <= mana && !this.busy
-      const rot = (k - mid) * 4, y = Math.abs(k - mid) * Math.abs(k - mid) * 3
+      const rot = (k - mid) * 3, y = Math.abs(k - mid) * Math.abs(k - mid) * 4
       return `<div class="hc${ok ? ' ok' : ''}${this.cardSel === k ? ' sel' : ''}" data-k="${k}" style="--r:${rot}deg;--y:${y};--z:${k};--x:${k - mid}">${cardAHTML(h.c, { lv: h.lv })}</div>`
     }).join('')
-    el.style.setProperty('--n', n)
+    el.style.setProperty('--n', n); el.style.setProperty('--st', n > 1 ? Math.min(140, 640 / (n - 1)) : 0)
     $$('.hc', el).forEach(c => c.onclick = () => this.tapCard(+c.dataset.k))
     this.renderPeek()
   }

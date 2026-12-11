@@ -616,7 +616,7 @@ async function top() {
   const r = await api('top', { scope: topScope }).catch(() => ({ rows: [], pos: 0 }))
   if (S.tab !== 'top') return
   $('#tl').innerHTML = `<div class="mypos"><span>${t('you')}</span><b>${r.pos} ${t('place')}</b><span><i class="rk rk${S.st.rank}"></i>${S.st.rating}</span></div>` +
-    (r.rows.length ? r.rows.map((u, i) => `<div class="lrow${u.id === S.st.uid ? ' me' : ''}"><span class="pos p${i + 1}">${i + 1}</span>
+    (r.rows.length ? r.rows.map((u, i) => `<div class="lrow${u.id === S.st.uid ? ' me' : ''}"><span class="pos pz${i + 1}">${i + 1}</span>
       <span class="ava sm"><img src="${avaArt(u.ava)}" onerror="this.remove()"><em>${u.lvl}</em></span>
       <span class="grow"><b>${esc(u.name)}</b><small><i class="rk rk${u.rank}"></i>${rankName(u.rank)}</small></span><span class="rt">${u.rating}</span></div>`).join('')
       : `<p class="empty">${t('no_friends')}</p>`)
@@ -626,7 +626,7 @@ async function top() {
 async function openSearch() {
   if (S.st.energy < CT.modes.duel.energy) return toast(t('no_energy'))
   let stop = false
-  const o = sheet(`<div class="search"><div class="ring"><span class="ava lg"><img src="${avaArt(S.st.ava)}" onerror="this.remove()"></span><i></i><i></i></div>
+  const o = sheet(`<div class="search-mm"><div class="ring"><span class="ava lg"><img src="${avaArt(S.st.ava)}" onerror="this.remove()"></span><i></i><i></i></div>
     <h2>${t('searching')}</h2><p>${t('searching_d')}</p><b id="sLeft">15</b><button class="btn dim wide" id="sCancel">${t('cancel')}</button></div>`, 'searchov')
   o.querySelector('.sh').addEventListener('click', e => e.stopPropagation())
   $('#sCancel', o).onclick = () => { stop = true; api('mm/cancel').catch(() => {}); o.close() }
