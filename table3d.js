@@ -15,7 +15,7 @@ const CX = (IMG.cx - IMG.w / 2) / PPU, CZ = 0;
 const DIE = 0.92, HALF = DIE / 2;
 const KEEP_S = 0.82;
 const NOTCH = IMG.notchX.map((x) => { const yc = 0.12 + HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((IMG.notchY - IMG.cy) / PPU + yc * Math.cos(ELEV)) / Math.sin(ELEV)); });
-const EX = 0.95;            // canvas extends this fraction of the bowl height above it, so flying dice are never cut
+const EX = 1.75;            // canvas extends this fraction of the bowl height above it, so flying dice are never cut
 const UP = new THREE.Vector3(0, 1, 0);
 const HOLD_Y = 3.0;        // height the dice hover at while held in the hand
 
@@ -53,9 +53,9 @@ export class Bowl {
     w.defaultContactMaterial.friction = 0.38; w.defaultContactMaterial.restitution = 0.42;
     const g = this.ground = new CANNON.Body({ mass: 0, shape: new CANNON.Plane() }); g.quaternion.setFromEuler(-Math.PI / 2, 0, 0); w.addBody(g);
     const box = (x, y, z, hx, hy, hz) => { const b = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(hx, hy, hz)) }); b.position.set(x, y, z); w.addBody(b); };
-    box(CX - HW - 0.5, 1.1, CZ, 0.5, 1.1, HD + 1); box(CX + HW + 0.5, 1.1, CZ, 0.5, 1.1, HD + 1);
-    box(CX, 1.1, CZ - HD - 0.5, HW + 1, 1.1, 0.5); box(CX, 1.1, CZ + HD + 0.5, HW + 1, 1.1, 0.5);
-    const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(HW + 2, 0.5, HD + 2)) }); lid.position.set(CX, 5.2, CZ); w.addBody(lid);
+    box(CX - HW - 0.5, 6, CZ, 0.5, 6, HD + 1); box(CX + HW + 0.5, 6, CZ, 0.5, 6, HD + 1);
+    box(CX, 6, CZ - HD - 0.5, HW + 1, 6, 0.5); box(CX, 6, CZ + HD + 0.5, HW + 1, 6, 0.5);
+    const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(HW + 2, 0.5, HD + 2)) }); lid.position.set(CX, 12.5, CZ); w.addBody(lid);
   }
   setCount(n) {
     this.dice.forEach((d) => { this.scene.remove(d.mesh); this._out(d); });
@@ -100,22 +100,23 @@ export class Bowl {
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   }
   _tap(e) { const r = this.renderer.domElement.getBoundingClientRect(); const id = this.pick(e.clientX - r.left, e.clientY - r.top); if (id != null && this.onTapDie) this.onTapDie(id, this.dice[id].state); }
-  // screen point -> point on the horizontal plane at height h
-  _worldAt(cx, cy, h) {
+  // finger -> point on the upright plane through the middle of the tray: left/right moves along the tray, up/down lifts the dice
+  // above it (up to the demon's chest). Dice always stay above the velvet, so they can only fall into the tray.
+  _worldAt(cx, cy) {
     const r = this.renderer.domElement.getBoundingClientRect();
     this.ray.setFromCamera(new THREE.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), this.camera);
-    const o = this.ray.ray.origin, d = this.ray.ray.direction, t = (h - o.y) / d.y;
-    return new THREE.Vector3(Math.max(CX - HW - 0.3, Math.min(CX + HW + 0.3, o.x + d.x * t)), h, Math.max(CZ - HD - 1.5, Math.min(CZ + HD + 0.4, o.z + d.z * t)));
+    const o = this.ray.ray.origin, d = this.ray.ray.direction, t = (CZ - o.z) / d.z;
+    return new THREE.Vector3(Math.max(CX - HW + 0.95, Math.min(CX + HW - 0.95, o.x + d.x * t)), Math.max(1.5, Math.min(this.yMax || 7, o.y + d.y * t)), CZ);
   }
   _grab(cx, cy, target) {
     this.rolling = 'hold'; this.onShakeStart && this.onShakeStart();
     const fr = this.free(), n = fr.length;
     fr.forEach((d, k) => { d.value = null; d.ring = 0; this.tweens = this.tweens.filter((t) => t.obj !== d.mesh); this._in(d); d.body.wakeUp(); d.orb = { r: k === 0 ? 0 : 0.62, ph: k / Math.max(1, n - 1) * 6.283, w: 1.2 + Math.random() * 0.8, h: (k % 3) * 0.32, bw: 4 + Math.random() * 3 }; d.spin = new THREE.Vector3((Math.random() - .5) * 2, (Math.random() - .5) * 2, (Math.random() - .5) * 2).normalize().multiplyScalar(5 + Math.random() * 4); });
-    const p = target || this._worldAt(cx, cy, HOLD_Y);
+    const p = target || this._worldAt(cx, cy);
     this._hold = { p, s: [{ p: p.clone(), t: performance.now() }] };
   }
   _aim(cx, cy) {
-    if (!this._hold) return; const p = this._worldAt(cx, cy, HOLD_Y), t = performance.now();
+    if (!this._hold) return; const p = this._worldAt(cx, cy), t = performance.now();
     this._hold.p = p; this._hold.s.push({ p: p.clone(), t }); while (this._hold.s.length > 2 && t - this._hold.s[0].t > 110) this._hold.s.shift();
   }
   // every frame while held: pull each die towards its spot in the hand and keep it tumbling
@@ -123,7 +124,7 @@ export class Bowl {
     const h = this._hold; if (!h) return; const fr = this.free(), t = this.time;
     for (const d of fr) {
       const b = d.body, o = d.orb, an = o.ph + t * o.w;
-      const tx = h.p.x + Math.cos(an) * o.r, tz = h.p.z + Math.sin(an) * o.r * 0.8, ty = h.p.y + o.h + Math.sin(t * o.bw + o.ph) * 0.1;
+      const tx = h.p.x + Math.cos(an) * o.r, tz = h.p.z + Math.sin(an) * o.r * 0.55, ty = h.p.y + o.h + Math.sin(t * o.bw + o.ph) * 0.1;
       // soft spring: the cluster lags and swings behind the finger, dice knock into each other and tumble
       const vx = (tx - b.position.x) * 9, vy = (ty - b.position.y) * 9, vz = (tz - b.position.z) * 9, m = Math.hypot(vx, vy, vz), k = m > 36 ? 36 / m : 1;
       b.velocity.x += (vx * k - b.velocity.x) * 0.35; b.velocity.y = vy * k; b.velocity.z += (vz * k - b.velocity.z) * 0.35;
@@ -137,14 +138,12 @@ export class Bowl {
     const h = this._hold; if (!h) return; this._hold = null;
     let v;
     if (force) v = force;
-    else { const s = h.s, a = s[0], z = s[s.length - 1], dt = Math.max(0.03, (z.t - a.t) / 1000); v = new THREE.Vector3((z.p.x - a.p.x) / dt, 0, (z.p.z - a.p.z) / dt); if (performance.now() - z.t > 140) v.set(0, 0, 0); }
-    v.multiplyScalar(0.45); const sp = Math.hypot(v.x, v.z); if (sp > 11) v.multiplyScalar(11 / sp);
+    else { const s = h.s, a = s[0], z = s[s.length - 1], dt = Math.max(0.03, (z.t - a.t) / 1000); v = new THREE.Vector3((z.p.x - a.p.x) / dt, (z.p.y - a.p.y) / dt, 0); if (performance.now() - z.t > 140) v.set(0, 0, 0); }
+    const vx = Math.max(-9, Math.min(9, v.x * 0.45)), down = Math.max(0, -v.y * 0.3);
     const fr = this.free();
     for (const d of fr) {
       const b = d.body; b.wakeUp();
-      // pull back towards the tray when released over the rim
-      const ix = Math.max(CX - HW + 0.8, Math.min(CX + HW - 0.8, b.position.x)) - b.position.x, iz = Math.max(CZ - HD + 0.5, Math.min(CZ + HD - 0.5, b.position.z)) - b.position.z;
-      b.velocity.set(v.x + ix * 3.2 + (Math.random() - .5) * 2, -1 - Math.random() * 2, v.z + iz * 3.2 + (Math.random() - .5) * 2);
+      b.velocity.set(vx + (Math.random() - .5) * 2.5, -2 - down - Math.random() * 2, (Math.random() - .5) * 3);
       b.angularVelocity.set(b.angularVelocity.x * 0.6 + (Math.random() - .5) * 34, (Math.random() - .5) * 14, b.angularVelocity.z * 0.6 + (Math.random() - .5) * 34);
     }
     // flash of rings around the falling dice, like in the reference
@@ -154,15 +153,13 @@ export class Bowl {
   // button roll: the dice jump into the hand on one side, shake for a moment and are thrown across the tray
   autoRoll() {
     const dir = Math.random() < 0.5 ? 1 : -1;
-    this._grab(0, 0, new THREE.Vector3(CX + dir * (HW - 0.6), HOLD_Y, CZ - HD - 0.9));
+    this._grab(0, 0, new THREE.Vector3(CX + dir * (HW - 1), 3.2, CZ));
     this._auto = { t0: this.time, dir };
   }
   _autoStep() {
-    const A = this._auto; if (!A || !this._hold) { this._auto = null; return; } const el = this.time - A.t0, T = 0.85, k = Math.min(1, el / T), e = k * k * (3 - 2 * k);
-    // arc from a back corner over the rim towards the middle of the tray
-    const ang = Math.PI * (0.15 + e * 0.75);
-    this._hold.p.set(CX + A.dir * Math.cos(ang) * (HW - 0.6), HOLD_Y + Math.sin(e * Math.PI) * 0.4, CZ - HD - 0.9 + Math.sin(ang) * (HD + 0.9) * 0.9);
-    if (el > T) { this._auto = null; this._release(new THREE.Vector3(-A.dir * 12, 0, 3)); }
+    const A = this._auto; if (!A || !this._hold) { this._auto = null; return; } const el = this.time - A.t0, T = 0.8, k = Math.min(1, el / T), e = k * k * (3 - 2 * k);
+    this._hold.p.set(CX + A.dir * (HW - 1) * (1 - 1.4 * e), 3.2 + Math.sin(e * Math.PI) * 1.6, CZ);
+    if (el > T) { this._auto = null; this._release(new THREE.Vector3(-A.dir * 10, 0, 0)); }
   }
   _ring(x, z, k, y = 0.03, col = 0xffc860) {
     const m = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -205,7 +202,7 @@ export class Bowl {
     const live = this.dice.filter((d) => d.state === 'bowl' || d.state === 'kept'); const hit = this.ray.intersectObjects(live.map((d) => d.mesh)); if (hit.length) return hit[0].object.userData.id;
     let best = null, bd = 34; for (const d of live) { const v = d.mesh.position.clone().project(this.camera), sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h, dd = Math.hypot(sx - x, sy - y); if (dd < bd) { bd = dd; best = d.id; } } return best;
   }
-  resize() { const w = this.el.clientWidth, h0 = this.el.clientHeight; if (!w || !h0) return; const h = Math.round(h0 * (1 + EX)); this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); this.renderer.setSize(w, h, false); const cs = this.renderer.domElement.style; cs.width = w + 'px'; cs.height = h + 'px'; cs.top = -(h - h0) + 'px'; this.camera.updateProjectionMatrix(); }
+  resize() { const w = this.el.clientWidth, h0 = this.el.clientHeight; if (!w || !h0) return; const h = Math.round(h0 * (1 + EX)); this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); this.renderer.setSize(w, h, false); const cs = this.renderer.domElement.style; cs.width = w + 'px'; cs.height = h + 'px'; cs.top = -(h - h0) + 'px'; this.camera.updateProjectionMatrix(); this.yMax = Math.max(4, ((IMG.cy + 1.38 * IMG.h) / PPU - 0.6) / Math.cos(ELEV)); }
   _loop(now) {
     requestAnimationFrame(this._loop);
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.time += dt;
