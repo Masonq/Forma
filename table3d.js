@@ -20,7 +20,8 @@ const KEEP_S = 0.72;
 // kept dice sit down inside the five sockets on the altar's front rim: only the top face shows, flush with the rim
 const RIM = [172, 302, 432, 562, 692].map((x) => [x, 1024 - 760]);
 const RIM_Y = 0.22;   // height of the rim surface (world)
-const NOTCH = RIM.map(([x, y]) => { const yt = RIM_Y + 0.015, yc = yt - HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((y - IMG.cy) / PPU + yt * Math.cos(ELEV)) / Math.sin(ELEV)); });
+// the die stands in the hole and sticks out of it by ~18 % of its height; the hole opening (rim level) is centred on the socket
+const NOTCH = RIM.map(([x, y]) => { const yt = RIM_Y + 0.18 * DIE * KEEP_S, yc = yt - HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((y - IMG.cy) / PPU + RIM_Y * Math.cos(ELEV)) / Math.sin(ELEV)); });
 const EX = 1.9;             // canvas extends this fraction of the bowl height above it, so flying dice are never cut
 const UP = new THREE.Vector3(0, 1, 0);
 const HOLD_Y = 3.0;        // height the dice hover at while held in the hand
