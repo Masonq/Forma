@@ -127,7 +127,7 @@ export class Bowl {
   }
   pickExact(e) {
     const r = this.renderer.domElement.getBoundingClientRect(); this.ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
-    const live = this.dice.filter((d) => d.state === 'bowl' && d.value); const hit = this.ray.intersectObjects(live.map((d) => d.mesh)); return hit.length ? hit[0].object.userData.id : null;
+    const live = this.dice.filter((d) => (d.state === 'bowl' || d.state === 'kept') && d.value); const hit = this.ray.intersectObjects(live.map((d) => d.mesh)); return hit.length ? hit[0].object.userData.id : null;
   }
   _tap(e) { const r = this.renderer.domElement.getBoundingClientRect(); const id = this.pick(e.clientX - r.left, e.clientY - r.top); if (id != null && this.onTapDie) this.onTapDie(id, this.dice[id].state); }
   // finger -> point on the upright plane through the middle of the tray: left/right moves along the tray, up/down lifts the dice
