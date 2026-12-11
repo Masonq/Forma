@@ -37,11 +37,21 @@ WantedBy=multi-user.target
 UNIT
 run systemctl daemon-reload; run systemctl enable kosti-api; run systemctl restart kosti-api
 
-# 4. nginx
+# 4. nginx — the https block is written here every time (certbot only issues the certificate),
+#    otherwise a rewrite of this file drops https and another site on the server answers for our domain
+CERT=/etc/letsencrypt/live/$DOMAIN
+if [ ! -f $CERT/fullchain.pem ]; then
+  printf 'server { listen 80; server_name %s; root /var/www/html; location / { return 200; } }\n' $DOMAIN > /etc/nginx/sites-available/kosti
+  ln -sf /etc/nginx/sites-available/kosti /etc/nginx/sites-enabled/kosti; run nginx -t && run systemctl reload nginx
+  run certbot certonly --nginx -d $DOMAIN --non-interactive --agree-tos -m $EMAIL
+fi
 cat > /etc/nginx/sites-available/kosti <<NG
+server { listen 80; server_name $DOMAIN; return 301 https://\$host\$request_uri; }
 server {
-  listen 80;
+  listen 443 ssl; http2 on;
   server_name $DOMAIN;
+  ssl_certificate $CERT/fullchain.pem; ssl_certificate_key $CERT/privkey.pem;
+  include /etc/letsencrypt/options-ssl-nginx.conf; ssl_dhparam /etc/letsencrypt/ssl-dhparams.pem;
   root $APP/dist;
   index index.html;
   gzip on; gzip_types text/css application/javascript application/json image/svg+xml;
@@ -55,10 +65,10 @@ server {
   location / { try_files \$uri /index.html; }
 }
 NG
+[ -f /etc/letsencrypt/options-ssl-nginx.conf ] || sed -i '/options-ssl-nginx.conf/d' /etc/nginx/sites-available/kosti
 ln -sf /etc/nginx/sites-available/kosti /etc/nginx/sites-enabled/kosti
+if ! nginx -t >>$LOG 2>&1; then say "nginx: http2 directive unsupported, retrying old syntax"; sed -i 's/listen 443 ssl; http2 on;/listen 443 ssl http2;/' /etc/nginx/sites-available/kosti; fi
 run nginx -t && run systemctl reload nginx
-[ -f /etc/letsencrypt/live/$DOMAIN/fullchain.pem ] || run certbot --nginx -d $DOMAIN --non-interactive --agree-tos -m $EMAIL --redirect
-run systemctl reload nginx
 
 # 5. auto-update every minute; restart API only when server code changes
 cat > /usr/local/bin/kosti-pull <<'PULL'
@@ -80,7 +90,7 @@ mkdir -p $DATA/assets; cp -n $APP/dist/assets/* $DATA/assets/ 2>/dev/null
 
 sleep 3
 say "api: $(curl -s -m 10 http://127.0.0.1:$PORT/api/ping)"
-say "https: $(curl -s -o /dev/null -w '%{http_code}' -m 10 https://$DOMAIN/)"
+say "https: $(curl -s -o /dev/null -w '%{http_code}' -m 10 https://$DOMAIN/) title: $(curl -s -m 10 https://$DOMAIN/ | grep -o '<title>[^<]*')"
 say "api https: $(curl -s -m 10 https://$DOMAIN/api/ping)"
 journalctl -u kosti-api -n 15 --no-pager >> $LOG 2>&1
 echo; echo "ГОТОВО: https://$DOMAIN — теперь отправь новому боту /start, а затем /admin"
