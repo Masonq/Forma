@@ -5,21 +5,21 @@ import * as CANNON from './lib/cannon-es.js';
 
 export const FACES = ['blade', 'blade', 'fire', 'fire', 'seal', 'eye']; // +x -x +y -y +z -z
 const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((v) => new THREE.Vector3(...v));
-// Bowl image bowl3.webp (1792x768): oval velvet floor centred at (886,250) px; floor half-width 600 px <-> 4 world units
-const IMG = { w: 1792, h: 768, cx: 886, cy: 250, a: 600 };
+// Altar image altar.webp (1792x768): velvet floor is a trapezoid (perspective) centred at (903,275) px:
+// back edge y=205, x 395..1405; front edge y=345, x 320..1490. 150 px = 1 world unit.
+const IMG = { w: 1792, h: 768, cx: 903, cy: 275, a: 600 };
 const HW = 4.0;
 const PPU = IMG.a / HW;
 const ELEV = Math.PI / 6;    // 30 degrees
 const VIEW = IMG.w / PPU;
 const CX = (IMG.cx - IMG.w / 2) / PPU, CZ = 0, CZ_ = 0;
-// the floor is an ellipse: half-width FA, half-depth FB (80 px on screen at 30 deg). Deeper than a tumbling die's diagonal (1.6).
-const FA = 4.0, FB = 80 / (Math.sin(ELEV) * PPU), HD = FB, WB = FA * 0.94, WF = FA;
-const xLim = (z) => FA * Math.sqrt(Math.max(0.02, 1 - Math.pow((z - CZ_) / FB, 2)));
+const HD = 70 / (Math.sin(ELEV) * PPU), WB = 505 / PPU, WF = 585 / PPU, FA = WF, FB = HD;
+const xLim = (z) => WB + (Math.max(-HD, Math.min(HD, z - CZ_)) + HD) / (2 * HD) * (WF - WB);
 const DIE = 0.92, HALF = DIE / 2;
-const KEEP_S = 0.72;
-// kept dice stand on the far rim of the bowl, along its curve (image points of the rim band), filled from the middle outwards
-const RIM = [[886, 108], [710, 111], [1062, 111], [534, 121], [1238, 121]];
-const NOTCH = RIM.map(([x, y]) => { const yb = 0.45, yc = yb + HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((y - IMG.cy) / PPU + yb * Math.cos(ELEV)) / Math.sin(ELEV)); });
+const KEEP_S = 0.62;
+// kept dice stand in the five sockets on the front rim of the altar (socket centres in the image)
+const RIM = [[620, 380], [758, 380], [896, 380], [1033, 379], [1171, 380]];
+const NOTCH = RIM.map(([x, y]) => { const yb = 0.3, yc = yb + HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((y - IMG.cy) / PPU + yb * Math.cos(ELEV)) / Math.sin(ELEV)); });
 const EX = 1.75;            // canvas extends this fraction of the bowl height above it, so flying dice are never cut
 const UP = new THREE.Vector3(0, 1, 0);
 const HOLD_Y = 3.0;        // height the dice hover at while held in the hand
@@ -68,13 +68,9 @@ export class Bowl {
     w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mFloor, { friction: 0.5, restitution: 0.3 }));
     const g = this.ground = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: this.mFloor }); g.quaternion.setFromEuler(-Math.PI / 2, 0, 0); w.addBody(g);
     const box = (x, y, z, hx, hy, hz, ry = 0) => { const b = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(hx, hy, hz)), material: this.mWall }); b.position.set(x, y, z); if (ry) b.quaternion.setFromEuler(0, ry, 0); w.addBody(b); };
-    const T = 1.5, N = 40;
-    for (let k = 0; k < N; k++) {
-      const t = (k + 0.5) / N * Math.PI * 2, px = FA * Math.cos(t), pz = FB * Math.sin(t);
-      let nx = Math.cos(t) / FA, nz = Math.sin(t) / FB; const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl;
-      const t2 = (k + 1) / N * Math.PI * 2, t1 = k / N * Math.PI * 2, L = Math.hypot(FA * (Math.cos(t2) - Math.cos(t1)), FB * (Math.sin(t2) - Math.sin(t1))) / 2 + 0.12;
-      box(CX + px + nx * T, 6, CZ + pz + nz * T, T, 6, L, Math.atan2(-nz, nx));
-    }
+    const T = 1.5, ang = Math.atan2(WF - WB, 2 * HD), mid = (WB + WF) / 2, len = Math.hypot(2 * HD, WF - WB) / 2 + 1.2;
+    box(CX - mid - T * Math.cos(ang), 6, CZ, T, 6, len, -ang); box(CX + mid + T * Math.cos(ang), 6, CZ, T, 6, len, ang);
+    box(CX, 6, CZ - HD - T, WF + 1, 6, T); box(CX, 6, CZ + HD + T, WF + 1, 6, T);
     const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(FA + 3, 0.5, FB + 3)) }); lid.position.set(CX, 12.5, CZ); w.addBody(lid);
     // hand: spring-damper forces every physics sub-step, so contacts between dice are always resolved (no dice merging)
     w.addEventListener('preStep', () => this._holdForces());

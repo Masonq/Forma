@@ -1,5 +1,5 @@
-import { Bowl } from './table3d.js?v=50';
-import { Ambient } from './ambient.js?v=50';
+import { Bowl } from './table3d.js?v=51';
+import { Ambient } from './ambient.js?v=51';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -167,7 +167,7 @@ function cardHTML(id, o = {}) {
 
 /* ================= loading ================= */
 const ASSETS = ['bg_lair', 'bg_battle', 'baal', 'agares', 'amon', 'belphegor', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
-  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'bowl3', 'ui_round', 'ui_pill', ...CH_ORDER.map((t) => CHESTS[t].img), ...CARD_ORDER.map((k) => CARDS[k].art)].map((n) => `assets/${n}.webp`);
+  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'altar', 'ui_round', ...CH_ORDER.map((t) => CHESTS[t].img), ...CARD_ORDER.map((k) => CARDS[k].art)].map((n) => `assets/${n}.webp`);
 const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Тасуем карты…', 'Демоны занимают места…'];
 async function boot() {
   let done = 0; const fill = $('#lfill'), hint = $('#lhint'), t0 = performance.now();
@@ -399,7 +399,7 @@ function cardFace(id, have) {
   return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${lvDots(id)}${val}</div><img class="art" src="assets/${c.art}.webp" alt=""><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${sub}</div>`;
 }
 let handFocus = -1, handTimer = 0;
-function fitTable() { const t = $('#bowl'), fan = $('#fan'); if (!t || !fan) return; fan.style.marginTop = (-(t.clientHeight * (768 - 655) / 768)) + 'px'; }  // cards overlap only the foot of the bowl
+function fitTable() { const t = $('#bowl'), fan = $('#fan'); if (!t || !fan) return; fan.style.marginTop = (-(t.clientHeight * (768 - 700) / 768)) + 'px'; }  // cards overlap only the foot of the bowl
 function layoutHand() {
   fitTable();
   const fan = $('#fan'), els = [...fan.children], n = els.length; if (!n) return;

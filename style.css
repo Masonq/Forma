@@ -657,7 +657,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 /* v48: oval ritual bowl with the buttons set into it; cards at the bottom */
 .bowlwrap{position:relative;flex:none;z-index:3;margin:0 -10px}
-.bowlwrap .table3d{width:100%;margin:0;aspect-ratio:1792/768;background:center/100% 100% no-repeat url(assets/bowl3.webp)}
+.bowlwrap .table3d{width:100%;margin:0;aspect-ratio:1792/768;background:center/100% 100% no-repeat url(assets/altar.webp)}
 .b-actions.v2.ontray{position:absolute;inset:0;height:auto;margin:0;padding:0;display:block;pointer-events:none;z-index:7}
 .ontray>button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%)}
 .ontray>button:active{transform:translate(-50%,-50%) scale(.94)}
@@ -668,3 +668,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .ontray #b-undo{left:23%}
 .ontray #b-end{left:76.5%}
 @media (max-width:370px){.ontray .act-sm svg{display:none}}
+
+/* v51: altar — buttons sit in the altar's own round socket and plaques */
+.ontray .rollbtn{left:50.2%;top:74.5%;width:18.4%}
+.ontray .act-sm{top:70.2%;width:21.6%;aspect-ratio:auto;height:13.4%;background:none;filter:none;padding:0;font-size:clamp(10.5px,3vw,13px);color:#d8bf8a}
+.ontray .act-sm::before{content:'';position:absolute;inset:8% 9%;border-radius:6px;background:radial-gradient(ellipse at 50% 50%,rgba(255,160,60,.0),rgba(255,160,60,0) 70%);transition:background .3s}
+.ontray .act-sm.end:not([disabled]){background:none;color:#fff0c8;filter:drop-shadow(0 0 6px rgba(255,170,60,.7))}
+.ontray .act-sm.end:not([disabled])::before{background:radial-gradient(ellipse at 50% 50%,rgba(255,160,60,.38),rgba(255,140,40,0) 72%)}
+.ontray .act-sm[disabled]{filter:none;opacity:.45}
+.ontray #b-undo{left:24.9%}
+.ontray #b-end{left:74.2%}
+.bowlwrap .table3d .bowl-hint{top:-6px;bottom:auto;z-index:8}
