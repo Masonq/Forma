@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=25';
+import { Bowl } from './table3d.js?v=26';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -81,6 +81,8 @@ M = Object.assign(fresh(), M);
 if (!Array.isArray(M.deck)) M.deck = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} };
 const owned = (id) => !!M.cards[id];
+// card level shown as dots on the top of the value ribbon
+const lvDots = (id) => { const L = M.cards[id] ? M.cards[id].lv : 1; let s = ''; for (let i = 1; i <= MAX_LV; i++) s += `<b${i <= L ? ' class="on"' : ''}></b>`; return `<span class="lvd">${s}</span>`; };
 // battle deck: at most DECK_MAX cards go into a fight
 const DECK_MAX = 6;
 function fixDeck() { M.deck = (Array.isArray(M.deck) ? M.deck : CARD_ORDER.filter(owned)).filter((id, i, a) => owned(id) && a.indexOf(id) === i).slice(0, DECK_MAX); if (!M.deck.length) M.deck = START.filter(owned).slice(0, DECK_MAX); }
@@ -155,7 +157,7 @@ function cardSub(id) {
 function cardHTML(id, o = {}) {
   const c = CARDS[id], m = cardMain(id), have = o.have || {};
   const req = []; Object.entries(c.req).forEach(([s, n]) => { for (let i = 0; i < n; i++) req.push(glyph(s, (have[s] || 0) > i)); });
-  return `<div class="val ${m.cls} num">${o.val ?? m.v}</div><img class="art" src="assets/${c.art}.webp" alt=""><span class="stars">${'★'.repeat(lv(id))}</span><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${o.sub ?? cardSub(id)}</div>`;
+  return `<div class="val ${m.cls} num">${lvDots(id)}${o.val ?? m.v}</div><img class="art" src="assets/${c.art}.webp" alt=""><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${o.sub ?? cardSub(id)}</div>`;
 }
 
 /* ================= loading ================= */
@@ -388,7 +390,7 @@ function cardFace(id, have) {
   const val = c.dmg ? strikeDmg(id) : m.v;
   const ch = played ? 0 : chance(id);
   const sub = played ? 'сыграна' : can ? (cardSub(id) || (c.dmg ? `урон ${val}` : '')) : F.rolled || F.rollsLeft ? (ch ? `шанс ${ch}%` : 'не собрать') : (cardSub(id) || '');
-  return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${val}</div><img class="art" src="assets/${c.art}.webp" alt=""><span class="stars">${'★'.repeat(lv(id))}</span><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${sub}</div>`;
+  return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${lvDots(id)}${val}</div><img class="art" src="assets/${c.art}.webp" alt=""><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${sub}</div>`;
 }
 let handFocus = -1, handTimer = 0;
 function fitTable() { const t = $('#bowl'), fan = $('#fan'); if (!t || !fan) return; fan.style.marginTop = (-(t.clientHeight * (1 - 404 / 770)) + 26) + 'px'; }
