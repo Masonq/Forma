@@ -869,7 +869,7 @@ input:focus{border-color:var(--gold)}
 .rs-ribbon{width:calc(560 * var(--u));height:auto}
 .rs-card{width:calc(300 * var(--u))}
 .rs-rank{width:calc(840 * var(--u))}
-.rs-btns{width:calc(840 * var(--u));grid-template-columns:1.17fr 1fr;align-items:center;gap:calc(20 * var(--u))}
+.rs-btns{width:calc(840 * var(--u));grid-template-columns:430fr 345fr;align-items:center;gap:calc(20 * var(--u))}
 .ib-r{padding-left:22%}
 
 .result::after,.packov::after{content:'';position:absolute;inset:0;z-index:-1;background:url('/art/ui/bg_menu.webp') center/cover;opacity:.35}
