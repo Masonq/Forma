@@ -588,11 +588,11 @@ async function play(id) {
   if (c.weaken) F.dweak += st(id, 'weaken');
   if (c.cleanse) F.burn = 0;
   if (!c.dmg) pop(c.block ? `🛡 ${st(id, 'block')}` : c.next ? `⚔ +${st(id, 'next')}` : `−${st(id, 'weaken')}`, c.name, 'blue', 'me');
-  F.mill = Math.min(MILL_MAX, F.mill + used.length);
+  F.mill += used.length;   // every spent die lights a candle; souls above 8 stay for the next volley
   hoverCard = null; renderAll();
   if (F.dhp <= 0) return win();
   if (F.mill >= MILL_MAX) {
-    const f = F; F.busy = true; renderButtons(); await sleep(450); if (gone(f)) return; F.mill = 0; const r = hitDemon(MILL_DMG, true); pop(r.real, 'Чаша душ', 'gold'); F.busy = false; F.hist = []; renderAll();
+    const f = F; F.busy = true; renderButtons(); await sleep(450); if (gone(f)) return; F.mill -= MILL_MAX; const r = hitDemon(MILL_DMG, true); pop(r.real, 'Чаша душ', 'gold'); F.busy = false; F.hist = []; renderAll();
     if (F.dhp <= 0) return win();
   }
 }
