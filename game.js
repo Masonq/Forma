@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=111';
-import { Ambient } from './ambient.js?v=111';
-import { Fx, COL } from './fx.js?v=111';
+import { Bowl } from './table3d.js?v=112';
+import { Ambient } from './ambient.js?v=112';
+import { Fx, COL } from './fx.js?v=112';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -444,7 +444,7 @@ function claimPath() {
 }
 // «Дар ночи» / «Кровавая луна» / новый демон
 function nightGift() {
-  if (!nightReady()) return modal(`<div class="evimg"><img src="assets/ev_night.webp" alt=""></div><h2>Дар ночи</h2><p>Каждые 18 часов ночь дарит охотнику бесплатный сундук.</p><p>Следующий дар через <b>${fmtShort(M.night - Date.now())}</b></p><div class="mrow">${mClose}</div>`);
+  if (!nightReady()) return modal(`<div class="evimg"><img src="assets/ev_night.webp" alt=""></div><h2>Дар ночи</h2><p>Каждые 18 часов — бесплатный сундук.</p><p>Следующий дар через <b>${fmtShort(M.night - Date.now())}</b></p><div class="mrow">${mClose}</div>`);
   const t = hunterLv().L >= 5 ? 'iron' : 'bone';
   M.night = Date.now() + NIGHT_MS; M.chests[4] = { t, u: null }; const loot = openChest(4, 'paid'); M.chests.length = 4; save(); resBar(); renderTimers(); buzz([20, 40]); chestFx(loot);
 }
