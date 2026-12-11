@@ -227,10 +227,10 @@ function chestModal(i) {
     if (j >= 0) btns += `<button class="gbtn secondary" id="chMerge"><span class="lbl sm">Слить два → ${CHESTS[C.next].name}</span></button>`;
   }
   modal(`<div class="chestbox" style="height:150px"><img src="assets/${C.img}.webp" alt="" style="max-height:140px"></div><h2>${C.name} сундук</h2>
-    <div class="chest-meta"><span><b>${C.cards}</b> карт</span><span><b>${C.souls[0]}–${C.souls[1]}</b> душ</span></div>
+    <div class="chest-meta"><span><b>${C.cards}</b> ${plural(C.cards, 'карта', 'карты', 'карт')}</span><span><b>${C.souls[0]}–${C.souls[1]}</b> душ</span></div>
     <p style="font-size:12px">${od}${C.sure ? ` · точно ${RAR[C.sure].toLowerCase()}` : ''}</p>
     ${going ? `<p>Откроется через <b>${fmtLeft(c.u - Date.now())}</b></p>` : (!ready && busy ? '<p>Сейчас открывается другой сундук — дождись его или открой этот ключом.</p>' : '')}
-    ${!ready && !j >= 0 && C.next && j < 0 ? `<p style="font-size:12px">Получи второй такой же — сможешь слить их в ${CHESTS[C.next].name.toLowerCase()}.</p>` : ''}
+    ${!ready && !going && C.next && j < 0 ? `<p style="font-size:12px">Получи второй такой же — сможешь слить их в ${CHESTS[C.next].name.toLowerCase()}.</p>` : ''}
     <div class="mrow">${btns}<button class="gbtn secondary" id="chClose"><span class="lbl sm">Закрыть</span></button></div>`);
   const bind = (id, f) => { const b = document.getElementById(id); if (b) b.addEventListener('click', f); };
   bind('chClose', () => { closeModal(); renderChests(true); });
@@ -290,7 +290,7 @@ function renderCards() {
 function openShop() { renderShop(); show('s-shop'); }
 function renderShop() {
   resBar();
-  $('#sgrid').innerHTML = SHOP.map((o) => { const C = CHESTS[o.t]; return `<button class="sitem plaque" data-t="${o.t}"><img class="big" src="assets/${C.img}.webp" alt=""><b>${C.name}</b><small>${C.cards} карт · ${C.souls[0]}–${C.souls[1]} душ</small><span class="upbtn"${M.brim < o.brim ? ' style="opacity:.45"' : ''}><img src="assets/ic_brim.webp" alt="">${o.brim}</span></button>`; }).join('');
+  $('#sgrid').innerHTML = SHOP.map((o) => { const C = CHESTS[o.t]; return `<button class="sitem plaque" data-t="${o.t}"><img class="big" src="assets/${C.img}.webp" alt=""><b>${C.name}</b><small>${C.cards} ${plural(C.cards, 'карта', 'карты', 'карт')} · ${C.souls[0]}–${C.souls[1]} душ</small><span class="upbtn"${M.brim < o.brim ? ' style="opacity:.45"' : ''}><img src="assets/ic_brim.webp" alt="">${o.brim}</span></button>`; }).join('');
   $('#sgrid').querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
     const o = SHOP.find((x) => x.t === b.dataset.t); if (M.brim < o.brim) return toast('Не хватает серы — она даётся за победы');
     M.brim -= o.brim; M.chests[4] = { t: o.t, u: null }; const loot = openChest(4, 'paid'); M.chests.length = 4; save(); resBar(); renderShop(); chestFx(loot);
@@ -592,7 +592,7 @@ async function play(id) {
   hoverCard = null; renderAll();
   if (F.dhp <= 0) return win();
   if (F.mill >= MILL_MAX) {
-    const f = F; F.busy = true; renderButtons(); await sleep(450); if (gone(f)) return; F.mill -= MILL_MAX; const r = hitDemon(MILL_DMG, true); pop(r.real, 'Чаша душ', 'gold'); F.busy = false; F.hist = []; renderAll();
+    const f = F; F.busy = true; renderButtons(); await sleep(450); if (gone(f)) return; F.mill -= MILL_MAX; const r = hitDemon(MILL_DMG, true); pop(r.real, 'Свечи душ', 'gold'); F.busy = false; F.hist = []; renderAll();
     if (F.dhp <= 0) return win();
   }
 }
@@ -656,8 +656,8 @@ $('#mbox').addEventListener('click', (e) => {
 $('#b-roll').addEventListener('click', roll);
 $('#b-end').addEventListener('click', endTurn);
 $('#b-undo').addEventListener('click', undo);
-const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p><b>Как играть:</b> ${D.tip}</p><ul class="mrules"><li>Зажми пальцем стол — кубики поднимутся в руку. Потряси и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его в ячейку, он не перебрасывается.</li><li>До ${maxRolls()} бросков за ход. После первой сыгранной карты бросать уже нельзя.</li><li>Грани кубика: клинок ×2, пламя ×2, печать, око.</li><li>Каждый потраченный кубик наполняет Чашу душ. 8 кубиков — бесплатный удар ${MILL_DMG} сквозь щит.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
-const globeInfo = (hp) => modal(hp ? `<h2>Здоровье</h2><p>Сколько ударов ты ещё выдержишь. Число справа красным — сколько останется после удара демона в конце хода.</p><ul class="mrules"><li>Синий щит над шаром — блок: он поглощает урон этого хода.</li><li>Здоровье на 0 — бой проигран.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>` : `<h2>Чаша душ</h2><p>Каждый кубик, потраченный на сыгранную карту, отдаёт чаше одну душу.</p><ul class="mrules"><li>Набралось ${MILL_MAX} душ — чаша сама бьёт демона на ${MILL_DMG} урона, сквозь любой щит, и снова пустеет.</li><li>Души копятся между ходами, ничего тратить не нужно.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
+const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p><b>Как играть:</b> ${D.tip}</p><ul class="mrules"><li>Зажми пальцем стол — кубики поднимутся в руку. Потряси и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его в ячейку, он не перебрасывается.</li><li>До ${maxRolls()} бросков за ход. После первой сыгранной карты бросать уже нельзя.</li><li>Грани кубика: клинок ×2, пламя ×2, печать, око.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — бесплатный удар ${MILL_DMG} сквозь щит.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
+const globeInfo = (hp) => modal(hp ? `<h2>Здоровье</h2><p>Сколько ударов ты ещё выдержишь. Мигающая часть полосы — сколько здоровья отнимет удар демона в конце хода.</p><ul class="mrules"><li>Синий щит над полосой здоровья — блок: он поглощает урон этого хода.</li><li>Здоровье на 0 — бой проигран.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>` : `<h2>Свечи душ</h2><p>Каждый кубик, потраченный на сыгранную карту, зажигает одну свечу.</p><ul class="mrules"><li>Горят все ${MILL_MAX} свечей — души сами бьют демона на ${MILL_DMG} урона, сквозь любой щит, и свечи гаснут. Лишние души зажигают свечи заново.</li><li>Свечи горят и между ходами, ничего тратить не нужно.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
 $('#gHp').addEventListener('click', () => globeInfo(true)); $('#chalice').addEventListener('click', () => globeInfo(false));
 $('#b-info').addEventListener('click', ruleInfo); $('#rule').addEventListener('click', ruleInfo);
 $('#b-pause').addEventListener('click', () => { if (F.over) return; modal('<h2>Пауза</h2><p>Бой подождёт.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Продолжить</span></button><button class="gbtn danger" data-a="lair"><span class="lbl">Сдаться</span></button></div>'); });
