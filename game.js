@@ -1,4 +1,4 @@
-import { Bowl } from './bowl.js?v=11';
+import { Bowl } from './table3d.js?v=14';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -150,7 +150,7 @@ function cardHTML(id, o = {}) {
 
 /* ================= loading ================= */
 const ASSETS = ['bg_lair', 'bg_battle', 'baal', 'agares', 'amon', 'belphegor', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
-  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'bowl', ...CH_ORDER.map((t) => CHESTS[t].img), ...CARD_ORDER.map((k) => CARDS[k].art)].map((n) => `assets/${n}.webp`);
+  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'table', ...CH_ORDER.map((t) => CHESTS[t].img), ...CARD_ORDER.map((k) => CARDS[k].art)].map((n) => `assets/${n}.webp`);
 const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Тасуем карты…', 'Демоны занимают места…'];
 async function boot() {
   let done = 0; const fill = $('#lfill'), hint = $('#lhint'), t0 = performance.now();
@@ -359,14 +359,10 @@ function renderMe() {
   $('#vign').classList.toggle('low', F.php > 0 && F.php < HUNTER.hp * 0.25);
 }
 function renderDice() {
-  const kept = F.dice.filter((d) => d.kept);
-  const box = $('#kept');
-  box.innerHTML = Array.from({ length: 5 }, (_, i) => { const d = kept[i]; return d ? `<div class="ks on${d.used ? ' used' : ''}" data-id="${d.id}" style="background-image:url(assets/face_${d.v}.webp)"></div>` : '<div class="ks"></div>'; }).join('') + '';
-  box.querySelectorAll('.ks.on').forEach((el) => el.addEventListener('click', () => unkeep(+el.dataset.id)));
   const need = hoverCard && canPlay(hoverCard) ? pickDice(hoverCard).map((d) => d.id) : [];
   bowl && bowl.setGlow(need);
   const first = (M.wins || 0) === 0 && F.turn <= 2;
-  $('#thint').textContent = !first || F.busy ? '' : !F.rolled ? 'Проведи пальцем по чаше — встряхни и брось' : F.played.length ? '' : F.rollsLeft > 0 ? 'Тап по кубику — отложить' : '';
+  $('#thint').textContent = !first || F.busy ? '' : !F.rolled ? 'Проведи пальцем по столу — встряхни и брось' : F.played.length ? '' : F.rollsLeft > 0 ? 'Тап по кубику — отложить' : '';
 }
 function cardFace(id, have) {
   const c = CARDS[id], m = cardMain(id), played = F.played.includes(id), can = canPlay(id);
@@ -396,10 +392,11 @@ function renderButtons() {
   const free = F.dice.some((d) => !d.kept && !d.used);
   const canR = !F.over && !F.busy && F.rollsLeft > 0 && !F.played.length && free;
   $('#b-roll').disabled = !canR;
-  $('#rolllbl').textContent = !F.rolled ? 'Бросить' : `Ещё ${F.rollsLeft}`;
+  $('#rolllbl').textContent = !F.rolled ? 'Бросить' : F.rollsLeft ? 'Ещё раз' : 'Всё';
   [...$('#rolls').children].forEach((d, i) => { d.style.display = i < F.maxRolls ? '' : 'none'; d.classList.toggle('off', i >= F.rollsLeft); });
   $('#b-end').disabled = F.over || F.busy || !F.rolled;
   $('#endlbl').textContent = F.played.length ? 'Конец хода' : 'Пропустить';
+  $('#b-roll').classList.toggle('glow', canR && !F.rolled);
   $('#b-undo').disabled = F.over || F.busy || !F.hist.length;
 }
 function renderAll() { renderTop(); renderMe(); renderDice(); renderHand(); renderButtons(); }
@@ -411,7 +408,7 @@ function ensureBowl() {
   bowl.canShake = canShake;
   bowl.onShakeStart = () => { F.busy = true; F.rollsLeft--; F.rolled = true; F.dice.forEach((d) => { if (!d.kept && !d.used) d.v = null; }); renderAll(); };
   bowl.onSettle = (res) => { for (const [id, v] of Object.entries(res)) F.dice[+id].v = v; F.busy = false; buzz(6); renderAll(); };
-  bowl.onTapDie = (id) => keep(id);
+  bowl.onTapDie = (id, state) => (state === 'kept' ? unkeep(id) : keep(id));
 }
 function startBattle() {
   F = { dhp: D.hp, dsh: 0, dweak: 0, php: HUNTER.hp, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3 };
@@ -420,7 +417,7 @@ function startBattle() {
   show('s-battle'); ensureBowl(); bowl.resize(); newTurn();
 }
 async function newTurn() {
-  F.turn++; F.played = []; F.rolled = false; F.next = 0; F.block = 0; F.hist = []; F.strikes = 0;
+  F.turn++; F.order = []; F.played = []; F.rolled = false; F.next = 0; F.block = 0; F.hist = []; F.strikes = 0;
   F.maxRolls = maxRolls(); F.rollsLeft = F.maxRolls;
   F.dice = Array.from({ length: 5 }, (_, i) => ({ id: i, v: null, kept: false, used: false }));
   bowl.hideAll(); bowl.fill([0, 1, 2, 3, 4]);
@@ -434,14 +431,14 @@ async function newTurn() {
 }
 function keep(id) {
   const d = F.dice[id]; if (!d || F.busy || F.over || !F.rolled || F.played.length || F.rollsLeft === 0 || !d.v || d.used || d.kept) return;
-    d.kept = true; bowl.take(id); buzz(8); renderAll();
+    F.order = (F.order || []).filter((x) => F.dice[x].kept); d.kept = true; F.order.push(id); bowl.take(id, F.order.length - 1); buzz(8); renderAll();
 }
 function unkeep(id) {
   const d = F.dice[id]; if (!d || F.busy || F.over || !d.kept || d.used || F.played.length || F.rollsLeft === 0) return;
-  d.kept = false; bowl.give(id); buzz(8); renderAll();
+  d.kept = false; F.order = (F.order || []).filter((x) => x !== id); bowl.give(id); bowl.reslot(F.order); buzz(8); renderAll();
 }
 function roll() { if (!canShake()) return; bowl.autoRoll(); }
-const snap = () => JSON.stringify({ dhp: F.dhp, dsh: F.dsh, dweak: F.dweak, php: F.php, block: F.block, next: F.next, mill: F.mill, dice: F.dice, played: F.played, dmgDone: F.dmgDone, strikes: F.strikes, burn: F.burn });
+const snap = () => JSON.stringify({ order: F.order, dhp: F.dhp, dsh: F.dsh, dweak: F.dweak, php: F.php, block: F.block, next: F.next, mill: F.mill, dice: F.dice, played: F.played, dmgDone: F.dmgDone, strikes: F.strikes, burn: F.burn });
 function pop(text, sub, cls, where) {
   const el = document.createElement('div'); el.className = 'dmgpop' + (cls ? ' ' + cls : ''); el.innerHTML = text + (sub ? `<small>${sub}</small>` : '');
   el.style.top = where === 'me' ? '48%' : '18%'; $('#s-battle').appendChild(el); setTimeout(() => el.remove(), 1000);
@@ -455,9 +452,9 @@ function hitDemon(dmg, pierce) {
 function shake() { const g = $('#bgrid'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); }
 async function play(id) {
   if (!F || F.busy) return;
-  if (!canPlay(id)) { if (F.played.includes(id)) return; toast(!F.rolled ? 'Сначала брось кости — проведи пальцем по чаше' : 'Не хватает символов для этой карты'); return; }
+  if (!canPlay(id)) { if (F.played.includes(id)) return; toast(!F.rolled ? 'Сначала брось кости — проведи пальцем по столу' : 'Не хватает символов для этой карты'); return; }
   F.hist.push(snap());
-  const c = CARDS[id], used = pickDice(id); used.forEach((d) => { d.used = true; if (!d.kept) bowl.spend(d.id); });
+  const c = CARDS[id], used = pickDice(id); used.forEach((d) => { d.used = true; bowl.spend(d.id); });
   F.played.push(id); buzz([15, 20, 30]);
   if (c.dmg) { const dmg = strikeDmg(id); F.next = 0; F.strikes++; const r = hitDemon(dmg, c.pierce); pop(r.real, c.name + (r.abs ? ` · щит −${r.abs}` : '') + (invisible() ? ' · ×0,5' : '')); if (dmg >= 25) shake(); }
   if (c.block) F.block += st(id, 'block');
@@ -478,7 +475,7 @@ function undo() {
   if (!F.hist.length || F.busy || F.over) return;
   const before = F.dice.map((d) => d.used);
   Object.assign(F, JSON.parse(F.hist.pop()));
-  F.dice.forEach((d, i) => { if (before[i] && !d.used && !d.kept) bowl.give(d.id); });
+  F.dice.forEach((d, i) => { if (before[i] && !d.used) { if (d.kept) bowl.take(d.id, Math.max(0, (F.order || []).indexOf(d.id))); else bowl.give(d.id); } });
   buzz(8); renderAll();
 }
 async function endTurn() {
@@ -532,7 +529,7 @@ $('#mbox').addEventListener('click', (e) => {
 $('#b-roll').addEventListener('click', roll);
 $('#b-end').addEventListener('click', endTurn);
 $('#b-undo').addEventListener('click', undo);
-const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p>Совет: ${D.tip}</p><p style="font-size:12.5px">Проведи пальцем по чаше — кубики перемешаются, отпусти — они покатятся. Тап по кубику откладывает его. Бросков до ${maxRolls()}, после первой сыгранной карты бросать нельзя. На кубиках: клинок ×2, пламя ×2, печать, око. Каждый сыгранный кубик наполняет Чашу душ: 8 кубиков — удар ${MILL_DMG} сквозь щит.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
+const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p>Совет: ${D.tip}</p><p style="font-size:12.5px">Проведи пальцем по столу — кубики перемешаются, отпусти — они покатятся. Тап по кубику откладывает его. Бросков до ${maxRolls()}, после первой сыгранной карты бросать нельзя. На кубиках: клинок ×2, пламя ×2, печать, око. Каждый сыгранный кубик наполняет Чашу душ: 8 кубиков — удар ${MILL_DMG} сквозь щит.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
 $('#b-info').addEventListener('click', ruleInfo); $('#rule').addEventListener('click', ruleInfo);
 $('#b-pause').addEventListener('click', () => { if (F.over) return; modal('<h2>Пауза</h2><p>Бой подождёт.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Продолжить</span></button><button class="gbtn danger" data-a="lair"><span class="lbl">Сдаться</span></button></div>'); });
 addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) renderHand(); });

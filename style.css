@@ -515,3 +515,36 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #s-battle{overflow:hidden}
 @media (max-height:700px){.bowl{width:64%}}
 .fan .card{transform-origin:50% 110%}
+
+/* ===== battle v13: altar table + new controls ===== */
+.bowl{display:none}
+.hudrow{display:flex;align-items:center;gap:6px;margin:0 0 2px;position:relative;z-index:4}
+.hudrow .me-tags{flex:1;display:flex;flex-direction:row;gap:4px;justify-content:flex-start;margin:0}
+.hudrow .chalice{position:static;flex-direction:row;align-items:center;gap:4px;margin-left:auto}
+.hudrow .cring{width:30px;height:30px}.hudrow .cring img{width:24px;height:24px;padding:2px}
+.hudrow .chalice .cl{font-size:11px;font-weight:800;color:var(--gold2)}
+.table3d{position:relative;width:calc(100% + 20px);margin:0 -10px;aspect-ratio:1536/540;background:center/100% 100% no-repeat url(assets/table.webp);flex:none;z-index:3;touch-action:none}
+.table3d canvas{position:absolute;left:0;pointer-events:none}
+.table3d .bowl-hint{top:auto;bottom:-14px;font-size:12px}
+#metags{display:flex}
+.fan{margin-top:-18px;z-index:5}
+.b-actions.v2{display:flex;align-items:center;justify-content:space-between;height:66px;margin-top:4px;padding:0 4px;position:relative;z-index:6}
+.act-sm{display:flex;align-items:center;gap:6px;height:44px;padding:0 14px;border-radius:22px;background:linear-gradient(180deg,rgba(40,28,18,.95),rgba(14,10,7,.95));border:1px solid rgba(226,174,76,.55);color:var(--gold2);font-family:var(--serif);font-weight:700;font-size:15px;box-shadow:inset 0 1px 0 rgba(255,230,170,.15),0 4px 10px rgba(0,0,0,.6)}
+.act-sm svg{width:18px;height:18px}
+.act-sm[disabled]{opacity:.35;pointer-events:none}
+.act-sm.end:not([disabled]){border-color:var(--gold2);background:linear-gradient(180deg,#6a4816,#2c1c08);color:#fff1cc}
+.act-sm:active{transform:scale(.95)}
+.rollbtn{position:relative;width:86px;height:86px;margin-top:-26px;border-radius:50%;background:center/100% 100% url(assets/btn_round.webp);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;filter:drop-shadow(0 6px 10px rgba(0,0,0,.7));transition:transform .1s,filter .2s}
+.rollbtn .rl{font-family:var(--serif);font-weight:700;font-size:14px;color:#1a0c02;text-shadow:0 1px 0 rgba(255,240,200,.5);line-height:1}
+.rollbtn .rolls i{width:6px;height:6px;background:#3a1f05;box-shadow:none}
+.rollbtn .rolls i.off{background:rgba(58,31,5,.25)}
+.rollbtn:active{transform:scale(.94)}
+.rollbtn[disabled]{filter:grayscale(.8) brightness(.55) drop-shadow(0 6px 10px rgba(0,0,0,.7));pointer-events:none}
+.rollbtn.glow{animation:rglow 1.4s ease-in-out infinite}
+@keyframes rglow{50%{filter:drop-shadow(0 0 14px rgba(246,213,138,.85)) drop-shadow(0 6px 10px rgba(0,0,0,.7))}}
+@media (max-height:700px){.rollbtn{width:72px;height:72px;margin-top:-18px}.b-actions.v2{height:54px}.act-sm{height:38px;font-size:13px;padding:0 10px}.table3d{width:calc(94% + 20px);margin:0 auto}}
+
+.fan{height:clamp(140px,20vh,180px)}
+.b-actions.v2{margin-top:12px}
+
+.fan{margin-top:8px}
