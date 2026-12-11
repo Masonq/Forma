@@ -1,0 +1,27 @@
+24 careers × 60 fights, brimstone: save; sessions of 4 fights, gaps 240/240/720 min
+baal       reached by 100% at fight 1 (day 0.0), deck lv 1.00; win rate while stuck there 65% (1.5 fights each, 6.6 turns)
+agares     reached by 100% at fight 2 (day 0.0), deck lv 1.00; win rate while stuck there 59% (1.7 fights each, 5.3 turns)
+amon       reached by 100% at fight 4 (day 0.0), deck lv 1.39; win rate while stuck there 83% (1.2 fights each, 5.0 turns)
+belphegor  reached by 100% at fight 6 (day 0.2), deck lv 1.68; win rate while stuck there 67% (1.5 fights each, 7.8 turns)
+plutus     reached by 100% at fight 7 (day 0.2), deck lv 2.08; win rate while stuck there 71% (1.4 fights each, 6.6 turns)
+gaap       reached by 100% at fight 8 (day 0.2), deck lv 2.17; win rate while stuck there 63% (1.6 fights each, 6.6 turns)
+aim        reached by 100% at fight 10 (day 0.4), deck lv 2.24; win rate while stuck there 75% (1.3 fights each, 5.6 turns)
+mammon     reached by 100% at fight 11 (day 0.4), deck lv 2.31; win rate while stuck there 51% (2.0 fights each, 7.5 turns)
+circle I cleared by 100%, median fight 6, day 0.2, hunter HP 54
+all circles cleared by 100%, median fight 12, day 0.4; upgrades 47.8; chests lost (slots full) 34.5; brim spent 0
+chests won: iron 2.9, gold 2.8, bone 1.0, hell 45.0, prince 1.1 | opened: gold 2.1, iron 2.1, bone 1.0, prince 0.4, hell 5.5
+fight |  day | deck lv | cards | souls | brim | win% | beaten | hp
+    1 |  0.0 |    1.00 |   5.0 |    28 |   33 |   63 |   0.63 | 50
+    3 |  0.0 |    1.10 |   5.2 |    87 |   39 |   63 |   1.75 | 52
+    5 |  0.2 |    1.75 |   7.4 |   167 |   49 |   88 |   3.38 | 54
+    8 |  0.2 |    2.11 |   8.3 |   290 |   68 |   71 |   5.46 | 55
+   12 |  0.4 |    2.28 |   8.5 |   517 |   99 |   58 |   7.46 | 57
+   16 |  0.9 |    2.56 |   9.4 |   832 |  143 |   79 |   7.88 | 59
+   20 |  1.0 |    2.75 |   9.9 |  1387 |  194 |   88 |   7.96 | 61
+   30 |  1.9 |    3.44 |  11.9 |  1993 |  336 |   96 |   8.00 | 66
+   40 |  2.6 |    4.12 |  13.3 |  2649 |  492 |  100 |   8.00 | 69
+   50 |  3.4 |    4.38 |  13.5 |  4295 |  651 |  100 |   8.00 | 73
+   60 |  3.8 |    4.52 |  13.6 |  6761 |  811 |  100 |   8.00 | 76
+player 0: circle cleared at fight 8; deck after 60: slash4 whirl4 fireball4 judgment5 inferno5 relic5; souls 6614, brim 799
+player 1: circle cleared at fight 20; deck after 60: judgment5 brand5 relic5 inferno5 wall5 chains5; souls 3660, brim 671
+player 2: circle cleared at fight 11; deck after 60: inferno5 relic5 slash2 censer5 judgment5 wall5; souls 7747, brim 863

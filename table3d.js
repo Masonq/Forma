@@ -327,6 +327,34 @@ export class Bowl {
   }
   spend(id) { const d = this.dice[id]; { this._out(d); this._clip(d, false); const p = d.mesh.position.clone(); p.y += 2; this.tween(d.mesh, p, d.mesh.quaternion.clone(), 0.3, () => { d.mesh.visible = false; }, 0, 0.05); } d.state = 'used'; }
   setGlow(ids) { this.glow = new Set(ids); }
+  // «Оковы»: an iron chain wrapped twice around one die (it cannot be kept or spent this turn), the bone darkened; null takes it off.
+  // The chain is a child of the die mesh, so it tumbles with the die in a throw.
+  setChained(id) {
+    if (!this.chainGeo) {
+      this.chainGeo = new THREE.TorusGeometry(0.07, 0.025, 6, 14);
+      this.chainMat = new THREE.MeshStandardMaterial({ color: 0x9a948e, metalness: 0.85, roughness: 0.32, emissive: 0x1a0805 });
+    }
+    const N = 22, R = HALF + 0.05, sq = (a) => [Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.25 * R, Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.25 * R];
+    for (const d of this.dice) {
+      const on = d.id === id;
+      if (on && !d.chain) {
+        const g = new THREE.Group();
+        for (const ax of [0, 1]) for (let k = 0; k < N; k++) {
+          const a = (k + 0.5) / N * Math.PI * 2, [u, v] = sq(a), [u2, v2] = sq(a + 0.01);
+          const P = ax ? new THREE.Vector3(u, v, 0) : new THREE.Vector3(0, u, v);
+          const P2 = ax ? new THREE.Vector3(u2, v2, 0) : new THREE.Vector3(0, u2, v2);
+          const t = P2.sub(P).normalize(), axis = ax ? new THREE.Vector3(0, 0, 1) : new THREE.Vector3(1, 0, 0);
+          const side = k % 2 ? axis : new THREE.Vector3().crossVectors(axis, t).normalize();   // links alternate: flat on the die, then upright
+          const m = new THREE.Mesh(this.chainGeo, this.chainMat); m.castShadow = true;
+          m.matrix.makeBasis(t, side, new THREE.Vector3().crossVectors(t, side)); m.matrix.setPosition(P.multiplyScalar(ax ? 1.03 : 1)); m.matrix.decompose(m.position, m.quaternion, m.scale);
+          m.scale.set(1.6, 1, 1); g.add(m);
+        }
+        d.mesh.add(g); d.chain = g;
+      }
+      if (!on && d.chain) { d.mesh.remove(d.chain); d.chain = null; }
+      d.mats.forEach((m) => m.color.setHex(on ? 0x6a625e : 0xffffff));
+    }
+  }
   // where a die is on the page (viewport px), for effects that start from it
   screenPos(id) { const d = this.dice[id]; if (!d) return null; const r = this.renderer.domElement.getBoundingClientRect(), v = d.mesh.position.clone().project(this.camera); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }
   tween(obj, pos, quat, dur, done, arc = 0, s1 = null) { this.tweens = this.tweens.filter((t) => t.obj !== obj); const mv = pos.clone().sub(obj.position); mv.y = 0; const roll = mv.length() > 0.45 && arc === 0 ? new THREE.Vector3(mv.z, 0, -mv.x).normalize() : null;
