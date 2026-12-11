@@ -714,9 +714,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 .altar-ui{position:absolute;left:0;right:0;z-index:6;container-type:inline-size;pointer-events:none}
 .altar-ui>*{position:absolute;top:50%;transform:translate(-50%,-50%);pointer-events:auto}
-.altar-ui #b-undo{left:31.5%}
+.altar-ui #b-undo{left:28%}
 .altar-ui .rollbtn{left:50%}
-.altar-ui #b-end{left:68.5%}
+.altar-ui #b-end{left:72%}
 /* player: portrait inside a health ring */
 .me-orb{width:17cqw;display:flex;flex-direction:column;align-items:center}
 .hring{--p:100%;position:relative;width:17cqw;height:17cqw;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#7fc35a var(--p),rgba(30,20,14,.95) 0);box-shadow:0 0 0 1.5px #c9953f,0 0 0 3.5px rgba(0,0,0,.85),0 5px 12px rgba(0,0,0,.8);transition:background .3s}
@@ -796,3 +796,34 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #s-battle .dstat{right:84px}
 #s-battle .threat{display:none!important}
 #s-battle .dstat{right:0}
+
+/* v67: health bar and soul candles on the stone rim under the tray */
+#s-battle .rimbar{position:absolute;left:4.5%;right:4.5%;z-index:7;display:flex;align-items:flex-end;gap:12px;pointer-events:none}
+.rimbar>*{pointer-events:auto;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.hpbox{flex:1;min-width:0;position:relative;display:flex;align-items:center;gap:7px;height:22px;margin-bottom:1px}
+.hpbox .hpn{display:flex;align-items:baseline;gap:1px;font-family:var(--serif);font-weight:700;line-height:1;text-shadow:0 1px 2px #000,0 0 5px #000;white-space:nowrap}
+.hpbox .hpn b{font-size:17px;color:#f4e6c6}
+.hpbox .hpn i{font-style:normal;font-size:12px;color:#b9a27a}
+.hpbox .hpn em{font-style:normal;font-family:var(--sans);font-size:12px;font-weight:800;color:#ff7a66;margin-left:5px}
+.hpbox .hpn em:empty{display:none}
+.hbar{--p:100%;flex:1;min-width:40px;height:10px;border-radius:6px;position:relative;overflow:hidden;background:linear-gradient(180deg,#0b0504,#1d0e0a);box-shadow:inset 0 1px 3px rgba(0,0,0,.9),0 0 0 1px #a97c3a,0 0 0 2.5px rgba(0,0,0,.8),0 1px 0 3px rgba(255,210,140,.08)}
+.hbar i{position:absolute;left:0;top:0;bottom:0;width:var(--p);border-radius:6px;background:linear-gradient(180deg,#ff6a55,#c8241b 45%,#6e0907);box-shadow:0 0 8px rgba(255,60,40,.55);transition:width .5s cubic-bezier(.3,1.2,.5,1)}
+.hbar i::after{content:'';position:absolute;left:3px;right:3px;top:1px;height:3px;border-radius:2px;background:rgba(255,220,200,.35)}
+.hpbox.low .hbar i{animation:lowpulse 1s ease-in-out infinite alternate}
+#altarUi .me-tags,.hpbox .me-tags{position:static;margin:0;display:flex;gap:4px;flex-wrap:nowrap;width:auto}
+.hpbox .tag{display:flex;align-items:center;gap:3px;padding:1px 6px 1px 4px;border-radius:9px;font-size:12px;font-weight:800;background:rgba(8,6,4,.9);box-shadow:0 1px 4px rgba(0,0,0,.7)}
+.hpbox .tag svg{width:11px;height:11px}
+.hpbox .tag:empty{display:none}
+.hpbox .me-tags:not(:has(.tag:not(:empty))){display:none}
+.candles{flex:none;display:flex;align-items:flex-end;gap:5px;height:100%;padding-bottom:1px}
+.candles span{position:relative;width:8px;height:19px;border-radius:2px 2px 1px 1px;background:linear-gradient(90deg,#3a2e22,#a8946f 38%,#86704f 62%,#2e2419);box-shadow:0 2px 3px rgba(0,0,0,.9)}
+.candles span:nth-child(odd){height:16px}
+.candles span::before{content:'';position:absolute;left:50%;top:-4px;width:1.5px;height:4px;margin-left:-.75px;background:#1a120c}
+.candles span::after{content:'';position:absolute;left:50%;bottom:calc(100% + 1px);width:8px;height:13px;margin-left:-4px;border-radius:50% 50% 50% 50%/62% 62% 38% 38%;background:radial-gradient(ellipse at 50% 72%,#fff 0,#b8fff0 25%,#3fe0c4 55%,rgba(20,160,150,0) 75%);filter:drop-shadow(0 0 5px rgba(90,255,220,.9));opacity:0;transform:scale(.3);transform-origin:50% 100%;transition:opacity .3s,transform .3s}
+.candles span.on::after{opacity:1;transform:scale(1);animation:flick 1.6s ease-in-out infinite}
+.candles span.on:nth-child(2n)::after{animation-delay:-.7s}
+.candles span.on{background:linear-gradient(90deg,#6a5a44,#fff0cc 38%,#d9c296 62%,#55432f)}
+.candles span.lit::after{animation:ignite .5s ease-out,flick 1.6s ease-in-out .5s infinite}
+@keyframes flick{0%,100%{transform:scale(1) rotate(-2deg)}30%{transform:scale(.92,1.08) rotate(2deg)}60%{transform:scale(1.05,.95) rotate(-1deg)}}
+@keyframes ignite{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.5);opacity:1}100%{transform:scale(1)}}
+.candles.full span::after{filter:drop-shadow(0 0 9px rgba(90,255,220,1))}

@@ -1,5 +1,5 @@
-import { Bowl } from './table3d.js?v=66';
-import { Ambient } from './ambient.js?v=66';
+import { Bowl } from './table3d.js?v=67';
+import { Ambient } from './ambient.js?v=67';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -379,8 +379,8 @@ function renderMe() {
   $('#pblock').innerHTML = F.block ? `${ICON.shield}${F.block}` : '';
   $('#pns').innerHTML = F.next ? `${ICON.atk}+${F.next}` : '';
   $('#pburn').innerHTML = F.burn ? `${ICON.fire}${F.burn}` : '';
-  $('#millv').textContent = `${F.mill}/${MILL_MAX}`;
-  $('#cring').style.setProperty('--p', (F.mill / MILL_MAX * 100) + '%');
+  [...$('#chalice').children].forEach((c, i) => { const on = i < F.mill; if (on && !c.classList.contains('on')) { c.classList.remove('lit'); void c.offsetWidth; c.classList.add('lit'); } c.classList.toggle('on', on); });
+  $('#phpmax').textContent = '/' + HUNTER.hp;
   $('#chalice').classList.toggle('full', F.mill >= MILL_MAX);
   $('#vign').classList.toggle('low', F.php > 0 && F.php < HUNTER.hp * 0.25);
 }
@@ -402,7 +402,7 @@ function cardFace(id, have) {
 let handFocus = -1, handTimer = 0;
 // Hall layout: the hall picture is scaled to the screen width; the shared altar is placed so that its foot ends just above the cards.
 // Everything on the altar (dice canvas, buttons, kept-dice sockets) is positioned in hall-picture coordinates.
-const HALL = { w: 864, h: 1536, altarTop: 806, altarFoot: 1385, uiTop: 1098, band: [760, 1050] };
+const HALL = { w: 864, h: 1536, altarTop: 806, altarFoot: 1385, uiTop: 1098, rim: [1026, 1084], band: [760, 1050] };
 function layoutHall() {
   const scr = $('#s-battle'), W = scr.clientWidth, H = scr.clientHeight; if (!W || !H) return;
   const cardsH = Math.max(128, Math.min(176, H * 0.2)), s = W / HALL.w, t = H - cardsH - HALL.altarFoot * s;
@@ -412,6 +412,7 @@ function layoutHall() {
   const af = $('#altarFront'); af.style.top = (t + HALL.altarTop * s) + 'px'; af.style.width = W + 'px';
   const bw = scr.querySelector('.bowlwrap'); Object.assign(bw.style, { top: (t + HALL.band[0] * s) + 'px', height: ((HALL.band[1] - HALL.band[0]) * s) + 'px' });
   const rimY = t + HALL.altarTop * s;
+  const rb = $('#rimbar'); Object.assign(rb.style, { top: (t + HALL.rim[0] * s) + 'px', height: ((HALL.rim[1] - HALL.rim[0]) * s) + 'px' });
   const ui = $('#altarUi'), u0 = t + HALL.uiTop * s; Object.assign(ui.style, { top: u0 + 'px', height: ((HALL.altarFoot - HALL.uiTop) * s) + 'px' });
   $('#fan').style.height = cardsH + 'px';
   // the demon stands behind the altar: his lower part is hidden by it

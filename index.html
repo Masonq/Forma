@@ -8,7 +8,7 @@
 <meta name="claude:search" content="Мобильная игра на костях против демонов в вертикальном формате. Игрок бросает пять кубиков до трёх раз, удерживает нужные и бьёт демона комбинацией. Тёмная готика, золото и свечи. Похоже на покер на костях с боссами.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=66">
+<link rel="stylesheet" href="style.css?v=67">
 </head>
 <body>
 <div id="app">
@@ -100,12 +100,14 @@
       <div class="bowlwrap">
         <div class="table3d" id="bowl"><div class="bowl-hint" id="thint"></div></div>
       </div>
+      <div class="rimbar" id="rimbar">
+        <div class="hpbox" id="gHp"><span class="hpn num"><b id="php">50</b><i id="phpmax">/50</i><em id="pphp"></em></span><div class="hbar" id="hpLiq"><i></i></div><div class="me-tags" id="metags"><span class="tag blk num" id="pblock"></span><span class="tag ns num" id="pns"></span><span class="tag burn num" id="pburn"></span></div></div>
+        <div class="candles" id="chalice" aria-label="Чаша душ"><span></span><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
+      </div>
       <div class="altar-ui" id="altarUi">
-        <div class="globe hp" id="gHp"><div class="liq" id="hpLiq"><i></i></div><img class="frame" src="assets/ui_socket.png?v=1" alt=""><div class="gval num"><b id="php">50</b><em id="pphp"></em></div><div class="me-tags" id="metags"><span class="tag blk num" id="pblock"></span><span class="tag ns num" id="pns"></span><span class="tag burn num" id="pburn"></span></div></div>
         <button class="orb-btn" id="b-undo" aria-label="Отменить"><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 010 12h-3"/></svg></i><span>Отмена</span></button>
         <button class="rollbtn" id="b-roll"><span class="rl" id="rolllbl">Бросить</span><span class="rolls" id="rolls"><i></i><i></i><i></i></span></button>
         <button class="orb-btn end" id="b-end" disabled><i><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h13M13 6l6 6-6 6"/></svg></i><span id="endlbl">Конец хода</span></button>
-        <div class="globe soul" id="chalice"><div class="liq" id="cring"><i></i></div><img class="frame" src="assets/ui_socket.png?v=1" alt=""><div class="gval num" id="millv">0/8</div></div>
       </div>
       <div class="fan" id="fan"></div>
     </div>
@@ -116,6 +118,6 @@
   <div class="toast plaque" id="toast"></div>
   <div class="opener" id="opener"></div>
 </div>
-<script type="module" src="game.js?v=66"></script>
+<script type="module" src="game.js?v=67"></script>
 </body>
 </html>
