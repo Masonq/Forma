@@ -118,6 +118,8 @@ export function untilMidnight() {
   return `${p(Math.floor(x / 3600))}:${p(Math.floor(x / 60) % 60)}:${p(x % 60)}`
 }
 const sp = n => String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+// number that always fits its pill: shrink the font when the text is long
+export const fitN = (txt, w, max) => `<span style="font-size:calc(${Math.min(max, Math.floor(w / (String(txt).length * .6)))} * var(--u))">${txt}</span>`
 function home() {
   const s = S.st, b = s.boss
   const pct = Math.max(0, Math.min(1, (s.xp - s.xp0) / Math.max(1, s.xp1 - s.xp0)))
@@ -137,9 +139,9 @@ function home() {
       ${T(211, 118, Math.max(6, 345 * pct), 16, 'r1-xpf', '', 'i')}
       ${T(206, 146, 180, 38, 'r1-lv', `Ур. ${s.lvl}`, 'b')}
       ${T(300, 146, 258, 38, 'r1-xpt', `${sp(s.xp - s.xp0)} / ${sp(s.xp1 - s.xp0)} XP`, 'b')}
-      ${T(700, 46, 104, 68, 'r1-num', fmt(s.gold), 'b')}
-      ${T(960, 46, 104, 68, 'r1-num', fmt(s.gems), 'b')}
-      ${T(700, 137, 104, 55, 'r1-num', `${s.energy}/${s.emax}`, 'b')}
+      ${T(684, 46, 120, 68, 'r1-num', fitN(sp(s.gold), 120, 34), 'b')}
+      ${T(954, 46, 108, 68, 'r1-num', fitN(sp(s.gems), 108, 34), 'b')}
+      ${T(674, 137, 130, 55, 'r1-num', fitN(`${s.energy}/${s.emax}`, 130, 34), 'b')}
       ${T(0, 0, 192, 200, 'r1-hit', '', 'button id="hMe"')}
       ${T(618, 40, 250, 80, 'r1-hit', '', 'button data-sh="gold"')}
       ${T(880, 40, 252, 80, 'r1-hit', '', 'button data-sh="gems"')}

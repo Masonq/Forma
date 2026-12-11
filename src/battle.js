@@ -3,7 +3,7 @@ import gsap from 'gsap'
 import { t, getLang } from './i18n.js'
 import { CT, cardHTML, cardAHTML, cname, ename, enemyArt, avaArt, art, effects, effText, AV as AV_ } from './cards.js'
 import { sfx } from './sfx.js'
-import { api, toast, errToast, haptic, S, setState, rwHTML, esc, showCards, UI } from './main.js'
+import { api, toast, errToast, haptic, S, setState, rwHTML, esc, showCards, UI, fitN } from './main.js'
 import { setSound, soundOn } from './sfx.js'
 import { createDice, faceURL } from './dice3d.js'
 
@@ -481,8 +481,8 @@ class Battle {
       <span class="rs4-ava" style="${P(40, 28, 116, 116)}"><img src="${avaArt(st.ava)}" onerror="this.remove()"></span>
       <b class="rs4-name" style="${P(226, 34, 300, 34)}">${esc(st.name)}</b>
       <b class="rs4-lv" style="${P(66, 154, 82, 34)}">LVL ${st.lvl}</b>
-      <b class="rs4-num" style="${P(740, 30, 82, 36)}">${sp(st.gems)}</b>
-      <b class="rs4-num" style="${P(936, 30, 126, 36)}">${sp(st.gold)}</b>
+      <b class="rs4-num" style="${P(752, 28, 70, 40)}">${fitN(sp(st.gems), 70, 30)}</b>
+      <b class="rs4-num" style="${P(926, 28, 112, 40)}">${fitN(sp(st.gold), 112, 30)}</b>
       ${win ? '' : `<i class="rs4-plate" style="${P(150, 170, 852, 250)}"></i><h1 class="rs4-h" style="${P(150, 210, 852, 170)}">Поражение</h1>`}
       <p class="rs4-sub" style="${P(300, 414, 552, 42)}">${sub}</p>
       <p class="rs4-ph" style="${P(400, 512, 352, 40)}">${win ? 'НАГРАДЫ ЗА ПОБЕДУ' : 'НАГРАДЫ'}</p>
