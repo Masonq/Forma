@@ -1781,3 +1781,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #coach .crow button{border:0;background:none;font-family:var(--serif);font-weight:700;font-size:15px;color:#bfae8c;padding:8px 6px;cursor:pointer}
 #coach .crow .cnext{color:#2a1606;padding:8px 18px;border-radius:12px;background:linear-gradient(180deg,#f6dc9c,#c99a45);box-shadow:0 2px 6px rgba(0,0,0,.6)}
 #coach .cstep{font-size:12px;color:#9c8c6e}
+
+/* v96: auto end of turn — the end disc fills up during the 3.5 s pause */
+#altarOv .disc.end.auto{animation:none;box-shadow:0 0 0 2px rgba(255,210,130,.85),0 0 18px 4px rgba(255,170,60,.6)}
+#altarOv .disc.end.auto::before{content:'';position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(rgba(255,214,140,.95) var(--p,0%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%);animation:autofill 3.5s linear forwards}
+@property --p{syntax:'<percentage>';inherits:false;initial-value:0%}
+@keyframes autofill{to{--p:100%}}

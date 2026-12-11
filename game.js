@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=95';
-import { Ambient } from './ambient.js?v=95';
-import { Fx, COL } from './fx.js?v=95';
+import { Bowl } from './table3d.js?v=96';
+import { Ambient } from './ambient.js?v=96';
+import { Fx, COL } from './fx.js?v=96';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -827,6 +827,16 @@ function renderButtons() {
   $('#endlbl').textContent = F.played.length ? 'Конец хода' : 'Пропустить';
   $('#b-roll').classList.toggle('glow', canR && !F.rolled);
   $('#b-undo').disabled = F.over || F.busy || !F.hist.length;
+  autoEnd(canR);
+}
+// nothing left to do this turn (no rolls and no card that can be played): the turn ends by itself after a short pause
+let autoT = 0, autoF = null;
+function autoEnd(canR) {
+  const stuck = F && !F.over && !F.busy && F.rolled && !canR && !deckIds().some((id) => !F.played.includes(id) && canPlay(id));
+  if (!stuck) { if (autoT) { clearTimeout(autoT); autoT = 0; $('#b-end').classList.remove('auto'); } return; }
+  if (autoT) return;
+  autoF = F; $('#b-end').classList.add('auto');
+  autoT = setTimeout(() => { autoT = 0; $('#b-end').classList.remove('auto'); if (F === autoF && !F.over && !F.busy && !$('#modal').classList.contains('on') && !$('#coach')?.classList.contains('on')) endTurn(); else renderButtons(); }, 3500);
 }
 function renderAll() { renderTop(); renderMe(); renderDice(); renderHand(); renderButtons(); }
 function canShake() { return F && !F.over && !F.busy && F.rollsLeft > 0 && !F.played.length && F.dice.some((d) => !d.kept && !d.used); }
