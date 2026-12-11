@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=80';
-import { Ambient } from './ambient.js?v=80';
-import { Fx, COL } from './fx.js?v=80';
+import { Bowl } from './table3d.js?v=81';
+import { Ambient } from './ambient.js?v=81';
+import { Fx, COL } from './fx.js?v=81';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -534,26 +534,38 @@ function renderHand() {
   layoutHand();
 }
 function bindHand(fan) {
-  let down = null, moved = false, pinned = -1;
+  let down = null, moved = false, pinned = -1, armed = -1;
   const idxAt = (x) => { const els = [...fan.children]; let best = -1, bd = 1e9; els.forEach((el, i) => { const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, d = Math.abs(cx - x); if (d < bd) { bd = d; best = i; } }); return best; };
-  const setFocus = (i) => { if (i === handFocus) return; handFocus = i; buzz(3); layoutHand(); hoverCard = i >= 0 ? fan.children[i].dataset.id : null; renderDice(); };
-  fan.addEventListener('pointerdown', (e) => { if (!F) return; fan.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, i: idxAt(e.clientX) }; down.sel = pinned >= 0 && pinned === down.i && handFocus === down.i; moved = false; clearTimeout(handTimer); setFocus(down.i); });
+  // a playable card is played only on purpose: first tap picks it up and shows the hint, second tap (or a swipe up) plays it
+  const arm = (i) => {
+    fan.querySelectorAll('.card.armed').forEach((el) => { el.classList.remove('armed'); el.querySelector('.go')?.remove(); });
+    armed = i; if (i < 0 || !fan.children[i]) return;
+    const el = fan.children[i]; el.classList.add('armed'); el.insertAdjacentHTML('beforeend', '<span class="go">Тап — сыграть</span>'); buzz(6);
+  };
+  const setFocus = (i) => { if (i === handFocus) return; handFocus = i; if (armed >= 0 && armed !== i) arm(-1); buzz(3); layoutHand(); hoverCard = i >= 0 ? fan.children[i].dataset.id : null; renderDice(); };
+  fan.addEventListener('pointerdown', (e) => { if (!F) return; fan.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, i: idxAt(e.clientX) }; down.sel = pinned >= 0 && pinned === down.i && handFocus === down.i; down.armed = armed >= 0 && armed === down.i && handFocus === down.i; moved = false; clearTimeout(handTimer); setFocus(down.i); });
   fan.addEventListener('pointermove', (e) => {
-    if (!down) { if (e.pointerType === 'mouse' && !(pinned >= 0 && handFocus === pinned)) { clearTimeout(handTimer); setFocus(idxAt(e.clientX)); } return; }
-    if (Math.abs(e.clientX - down.x) > 16) moved = true;
-    if (down.y - e.clientY > 60 && handFocus >= 0) { const id = fan.children[handFocus].dataset.id; down = null; play(id); setTimeout(() => setFocus(-1), 120); return; }
-    setFocus(idxAt(e.clientX));
+    if (!down) { if (e.pointerType === 'mouse' && !(pinned >= 0 && handFocus === pinned) && armed < 0) { clearTimeout(handTimer); setFocus(idxAt(e.clientX)); } return; }
+    if (Math.abs(e.clientX - down.x) > 12) moved = true;
+    // a deliberate swipe straight up from the card plays it (not while browsing sideways)
+    if (!moved && down.y - e.clientY > 70 && handFocus >= 0) { const id = fan.children[handFocus].dataset.id; if (canPlay(id)) { down = null; arm(-1); play(id); setTimeout(() => setFocus(-1), 120); return; } }
+    if (moved) setFocus(idxAt(e.clientX));
   });
   const up = (e) => {
     if (!down) return; const was = down; down = null;
-    if ((!moved || idxAt(e.clientX) === was.i && Math.abs(e.clientX - was.x) < 30) && was.i >= 0) {
+    if (!moved && Math.abs(e.clientX - was.x) < 12 && was.y - e.clientY < 40 && was.i >= 0) {
       const id = fan.children[was.i].dataset.id;
-      if (canPlay(id)) { pinned = -1; play(id); handTimer = setTimeout(() => setFocus(-1), 250); return; }
+      if (canPlay(id)) {
+        if (was.armed) { arm(-1); pinned = -1; play(id); handTimer = setTimeout(() => setFocus(-1), 250); }
+        else { pinned = -1; arm(was.i); }
+        return;
+      }
+      arm(-1);
       // not complete yet: the card stays selected and its dice stay lit, so you can keep them; tap it again to put it back
       if (was.sel) { pinned = -1; setFocus(-1); } else { pinned = was.i; if (!F.rolled) toast('Сначала брось кубики'); }
       return;
     }
-    // browsing: the card under the finger stays selected
+    // browsing: the card under the finger stays selected, nothing is played
     if (handFocus >= 0 && !F.rolled) handTimer = setTimeout(() => setFocus(-1), 1400);
   };
   fan.addEventListener('pointerup', up); fan.addEventListener('pointercancel', up);

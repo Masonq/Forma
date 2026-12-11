@@ -1257,3 +1257,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .p-more.r{right:6px}.p-more.l{left:6px}
 .p-deckwrap.can-r .p-more.r,.p-deckwrap.can-l .p-more.l{display:grid}
 .p-more:active{transform:scale(.92)}
+
+/* v81: a playable card picked up by the first tap waits for a second tap */
+.fan .card.armed{box-shadow:0 0 0 2px #f0c870,0 0 22px 4px rgba(255,180,70,.6),0 10px 22px rgba(0,0,0,.8)!important}
+.fan .card .go{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;padding:5px 12px;border-radius:12px;font-family:var(--serif);font-weight:700;font-size:13px;color:#2a1606;background:linear-gradient(180deg,#f6dc9c,#c99a45);box-shadow:0 3px 10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.5);pointer-events:none;animation:gohint 1.2s ease-in-out infinite}
+@keyframes gohint{50%{transform:translateX(-50%) translateY(-3px)}}
+.fan .card .kindtag{display:none!important}
