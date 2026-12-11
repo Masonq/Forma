@@ -885,3 +885,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .altar-ov .hbar{left:25.5%}
 .altar-ov .hbar i,.altar-ov .hbar b{border-radius:40% 99px 99px 40%/50% 99px 99px 50%}
 .altar-ov .hbar b{border-radius:0 99px 99px 0}
+/* lair: the hunter's name never runs under the resource plaques */
+#s-lair .who>div{min-width:0}#s-lair .who .ava{flex:none}
+#s-lair .who b,#s-lair .who span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (max-width:380px){#s-lair .res{gap:4px;padding:0 10px}#s-lair .res .cur{min-width:56px;padding-right:8px}}

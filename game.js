@@ -138,7 +138,15 @@ const fmtLeft = (ms) => { const m = Math.ceil(ms / 6e4); return m >= 60 ? `${Mat
 function resBar() {
   $('#souls').textContent = M.souls; $('#brim').textContent = M.brim; $('#keys').textContent = M.keys;
   document.querySelectorAll('.soulsv').forEach((e) => (e.textContent = M.souls)); document.querySelectorAll('.brimv').forEach((e) => (e.textContent = M.brim));
+  fitWho();
 }
+// the resource plaques sit on the same line as the hunter's name: the name gets only the room they leave (long numbers -> name ends with …)
+function fitWho() {
+  const r = $('#s-lair .res'), w = $('#s-lair .topbar .who'); if (!r || !w || !r.offsetWidth) return;
+  const k = r.children, used = k[k.length - 1].getBoundingClientRect().right - k[0].getBoundingClientRect().left;
+  w.style.maxWidth = Math.max(60, r.clientWidth - used - 32) + 'px';
+}
+addEventListener('resize', fitWho);
 
 /* ================= card view ================= */
 function cardMain(id) {
@@ -179,7 +187,7 @@ async function boot() {
 /* ================= LAIR ================= */
 let selIdx = 0;
 const prog = () => Math.min(DEMONS.length, M.prog);
-function openLair() { selIdx = Math.min(prog(), DEMONS.length - 1); renderLair(); show('s-lair'); }
+function openLair() { selIdx = Math.min(prog(), DEMONS.length - 1); renderLair(); show('s-lair'); fitWho(); }
 function renderLair() {
   resBar();
   $('#lvlbl').textContent = `Охотник · побед ${M.wins}`;
