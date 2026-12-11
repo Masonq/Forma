@@ -827,3 +827,55 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 @keyframes flick{0%,100%{transform:scale(1) rotate(-2deg)}30%{transform:scale(.92,1.08) rotate(2deg)}60%{transform:scale(1.05,.95) rotate(-1deg)}}
 @keyframes ignite{0%{transform:scale(.2);opacity:0}60%{transform:scale(1.5);opacity:1}100%{transform:scale(1)}}
 .candles.full span::after{filter:drop-shadow(0 0 9px rgba(90,255,220,1))}
+
+/* v68: altar from the approved picture; the game draws only the number, the red fill, the flames, the roll label and button states */
+#s-battle .altar-ov{position:absolute;left:0;right:0;z-index:7;pointer-events:none}
+.altar-ov>*{position:absolute;pointer-events:auto;-webkit-tap-highlight-color:transparent}
+.altar-ov .hpbox{left:7.68%;top:35.1%;width:47.7%;height:2.92%;margin:0;display:block;cursor:pointer}
+.altar-ov .hpn{position:absolute;margin:0;left:0;width:23.9%;top:50%;transform:translateY(-50%);display:flex;justify-content:center;align-items:baseline;gap:0;background:none;box-shadow:none;padding:0;font-family:var(--serif);font-weight:600;line-height:1;color:#d6c9ab;text-shadow:0 1px 1px #000;white-space:nowrap}
+.altar-ov .hpn b{font-size:clamp(9px,2.7cqw,12px);font-weight:600;color:#e2d5b6}
+.altar-ov .hpn i{font-style:normal;font-size:clamp(9px,2.7cqw,12px);color:#b9aa88;white-space:pre}
+.altar-ov .hpn em{display:none}
+.altar-ov{container-type:inline-size}
+.altar-ov .hbar{--p:100%;--a:100%;position:absolute;left:26.6%;right:0.9%;top:3%;bottom:3%;width:auto;height:auto;min-width:0;border-radius:0 99px 99px 0;overflow:hidden;background:none;box-shadow:none}
+.altar-ov .hbar i{position:absolute;left:0;top:0;bottom:0;width:var(--a);border-radius:0 99px 99px 0;background:center/cover url(assets/hp_fill.png?v=1);box-shadow:none;transition:width .5s cubic-bezier(.3,1.2,.5,1)}
+.altar-ov .hbar i::after{display:none}
+.altar-ov .hbar b{position:absolute;top:0;bottom:0;left:var(--a);width:calc(var(--p) - var(--a));background:center/cover url(assets/hp_fill.png?v=1);opacity:.5;animation:loss 1s ease-in-out infinite alternate;transition:left .5s,width .5s}
+@keyframes loss{from{opacity:.25}to{opacity:.7;filter:brightness(1.6)}}
+.altar-ov .hpbox.low .hbar i{animation:lowpulse 1s ease-in-out infinite alternate}
+.altar-ov .me-tags{left:3%;top:24%;display:flex;gap:4px;flex-wrap:nowrap;width:max-content;margin:0}
+.altar-ov .tag{display:flex;align-items:center;gap:3px;padding:1px 6px 1px 4px;border-radius:9px;font-size:11px;font-weight:800;background:rgba(8,6,4,.9);box-shadow:0 1px 4px rgba(0,0,0,.7)}
+.altar-ov .tag svg{width:11px;height:11px}
+.altar-ov .tag:empty{display:none}
+.altar-ov .me-tags:not(:has(.tag:not(:empty))){display:none}
+.altar-ov .candles{left:58.9%;top:24.3%;width:34.8%;height:16.9%;padding:0;gap:0;display:block;cursor:pointer}
+.altar-ov .candles span{position:absolute;top:0;width:16.84%;height:100%;margin-left:-8.42%;background:center/100% 100% no-repeat url(assets/fx_candle.png?v=2);box-shadow:none;border-radius:0;opacity:0;transform:none;transition:opacity .35s}
+.altar-ov .candles span::before,.altar-ov .candles span::after{display:none}
+.altar-ov .candles span:nth-child(1){left:8.45%}.altar-ov .candles span:nth-child(2){left:20.6%}.altar-ov .candles span:nth-child(3){left:33.3%}.altar-ov .candles span:nth-child(4){left:44.9%}
+.altar-ov .candles span:nth-child(5){left:56.6%}.altar-ov .candles span:nth-child(6){left:68.2%}.altar-ov .candles span:nth-child(7){left:79.8%}.altar-ov .candles span:nth-child(8){left:91.4%}
+.altar-ov .candles span.on{opacity:1;animation:cflick 2.2s ease-in-out infinite}
+.altar-ov .candles span.on:nth-child(2n){animation-delay:-1.1s}
+.altar-ov .candles span.lit{animation:cign .6s ease-out,cflick 2.2s ease-in-out .6s infinite}
+@keyframes cflick{0%,100%{opacity:1}40%{opacity:.82}70%{opacity:.95}}
+@keyframes cign{0%{opacity:0;filter:brightness(2.5)}100%{opacity:1}}
+.altar-ov .candles.full span{filter:brightness(1.35)}
+/* buttons: the discs are in the picture; these are their touch areas and states */
+.altar-ov .disc{width:9.5%;aspect-ratio:1;height:auto;transform:translate(-50%,-50%);border-radius:50%;padding:0;border:0;background:transparent;box-shadow:none;cursor:pointer;transition:background .25s,box-shadow .25s}
+.altar-ov .disc::after{content:'';position:absolute;inset:-25%;border-radius:50%}
+#altarOv #b-undo{left:31.12%;top:64.64%}
+#altarOv #b-end{left:69%;top:64.5%}
+#altarOv .disc[disabled]{background:radial-gradient(circle,rgba(0,0,0,.62) 62%,rgba(0,0,0,.45) 72%,transparent 74%);pointer-events:none;filter:none;opacity:1}
+#altarOv .disc.end:not([disabled]){box-shadow:0 0 0 1px rgba(255,200,110,.55),0 0 14px 3px rgba(255,170,60,.55);animation:endglow 1.6s ease-in-out infinite}
+@keyframes endglow{50%{box-shadow:0 0 0 1px rgba(255,220,140,.8),0 0 22px 6px rgba(255,170,60,.7)}}
+#altarOv .disc:active{background:rgba(0,0,0,.25)}
+#altarOv .rollbtn{left:50.07%;top:64.2%;width:16.5%;height:auto;aspect-ratio:1;margin:0;padding:0 0 9px;background:transparent;filter:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#altarOv .rollbtn::before{display:none}
+#altarOv .rollbtn .rl{font-family:var(--serif);font-weight:600;font-size:clamp(12px,3.7cqw,16px);color:#ead6ae;text-shadow:0 1px 1px rgba(0,0,0,.85),0 0 4px rgba(40,20,5,.8);line-height:1;margin-top:2px}
+#altarOv .rollbtn .rolls{gap:4px;margin:0}
+#altarOv .rollbtn .rolls i{width:4px;height:4px;background:#ead6ae;box-shadow:0 1px 1px rgba(0,0,0,.8)}
+#altarOv .rollbtn .rolls i.off{background:rgba(30,16,4,.45);box-shadow:none}
+#altarOv .rollbtn[disabled]{background:radial-gradient(circle,rgba(0,0,0,.5) 66%,transparent 70%);pointer-events:none}
+#altarOv .rollbtn.glow{animation:rollglow 1.6s ease-in-out infinite}
+@keyframes rollglow{50%{box-shadow:0 0 18px 5px rgba(255,180,80,.55)}}
+#altarOv .rollbtn:active{transform:translate(-50%,-50%) scale(.96)}
+#altarOv .rollbtn{transform:translate(-50%,-50%)}

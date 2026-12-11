@@ -1,5 +1,5 @@
-import { Bowl } from './table3d.js?v=67';
-import { Ambient } from './ambient.js?v=67';
+import { Bowl } from './table3d.js?v=68';
+import { Ambient } from './ambient.js?v=68';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -375,12 +375,12 @@ function renderMe() {
   $('#php').textContent = Math.max(0, F.php);
   $('#hpLiq').style.setProperty('--p', Math.max(0, F.php) / HUNTER.hp * 100 + '%'); $('#gHp').classList.toggle('low', F.php <= HUNTER.hp * 0.3);
   const after = Math.max(0, F.php - Math.max(0, incoming() - F.block));
-  $('#pphp').textContent = after < F.php && !F.over ? `→${after}` : '';
+  $('#pphp').textContent = ''; $('#hpLiq').style.setProperty('--a', (after < F.php && !F.over ? after : Math.max(0, F.php)) / HUNTER.hp * 100 + '%');
   $('#pblock').innerHTML = F.block ? `${ICON.shield}${F.block}` : '';
   $('#pns').innerHTML = F.next ? `${ICON.atk}+${F.next}` : '';
   $('#pburn').innerHTML = F.burn ? `${ICON.fire}${F.burn}` : '';
   [...$('#chalice').children].forEach((c, i) => { const on = i < F.mill; if (on && !c.classList.contains('on')) { c.classList.remove('lit'); void c.offsetWidth; c.classList.add('lit'); } c.classList.toggle('on', on); });
-  $('#phpmax').textContent = '/' + HUNTER.hp;
+  $('#phpmax').textContent = ' / ' + HUNTER.hp;
   $('#chalice').classList.toggle('full', F.mill >= MILL_MAX);
   $('#vign').classList.toggle('low', F.php > 0 && F.php < HUNTER.hp * 0.25);
 }
@@ -412,8 +412,7 @@ function layoutHall() {
   const af = $('#altarFront'); af.style.top = (t + HALL.altarTop * s) + 'px'; af.style.width = W + 'px';
   const bw = scr.querySelector('.bowlwrap'); Object.assign(bw.style, { top: (t + HALL.band[0] * s) + 'px', height: ((HALL.band[1] - HALL.band[0]) * s) + 'px' });
   const rimY = t + HALL.altarTop * s;
-  const rb = $('#rimbar'); Object.assign(rb.style, { top: (t + HALL.rim[0] * s) + 'px', height: ((HALL.rim[1] - HALL.rim[0]) * s) + 'px' });
-  const ui = $('#altarUi'), u0 = t + HALL.uiTop * s; Object.assign(ui.style, { top: u0 + 'px', height: ((HALL.altarFoot - HALL.uiTop) * s) + 'px' });
+  const ov = $('#altarOv'); Object.assign(ov.style, { top: (t + HALL.altarTop * s) + 'px', height: (634 * s) + 'px' });
   $('#fan').style.height = cardsH + 'px';
   // the demon stands behind the altar: his lower part is hidden by it
   const art = $('#demonArt'), top = 92, dh = (rimY - top) / 0.8; Object.assign(art.style, { top: top + 'px', height: dh + 'px' });
