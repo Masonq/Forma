@@ -16,10 +16,11 @@ const CX = (IMG.cx - IMG.w / 2) / PPU, CZ = 0, CZ_ = 0;
 const HD = 63.5 / (Math.sin(ELEV) * PPU), WB = 337.5 / PPU, WF = 407.5 / PPU, FA = WF, FB = HD;
 const xLim = (z) => WB + (Math.max(-HD, Math.min(HD, z - CZ_)) + HD) / (2 * HD) * (WF - WB);
 const DIE = 0.92, HALF = DIE / 2;
-const KEEP_S = 0.68;
-// kept dice stand in the five sockets on the altar's front rim (socket centres, canvas coordinates)
-const RIM = [172, 302, 432, 562, 692].map((x) => [x, 1026 - 760]);
-const NOTCH = RIM.map(([x, y]) => { const yb = 0.2, yc = yb + HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((y - IMG.cy) / PPU + yb * Math.cos(ELEV)) / Math.sin(ELEV)); });
+const KEEP_S = 0.72;
+// kept dice sit down inside the five sockets on the altar's front rim: only the top face shows, flush with the rim
+const RIM = [172, 302, 432, 562, 692].map((x) => [x, 1024 - 760]);
+const RIM_Y = 0.22;   // height of the rim surface (world)
+const NOTCH = RIM.map(([x, y]) => { const yt = RIM_Y + 0.015, yc = yt - HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((y - IMG.cy) / PPU + yt * Math.cos(ELEV)) / Math.sin(ELEV)); });
 const EX = 1.9;             // canvas extends this fraction of the bowl height above it, so flying dice are never cut
 const UP = new THREE.Vector3(0, 1, 0);
 const HOLD_Y = 3.0;        // height the dice hover at while held in the hand
@@ -42,6 +43,8 @@ export class Bowl {
     const sc = new THREE.Mesh(new THREE.PlaneGeometry(FA * 2 + 1, FB * 2 + 1), new THREE.ShadowMaterial({ opacity: 0.45 }));
     sc.rotation.x = -Math.PI / 2; sc.position.set(CX, 0.002, CZ); sc.receiveShadow = true; this.scene.add(sc);
     this._physics();
+    { const zf = NOTCH[0].z + HALF * KEEP_S + 0.01, occ = new THREE.Mesh(new THREE.BoxGeometry(VIEW * 2, 6, 4), new THREE.MeshBasicMaterial({ colorWrite: false }));
+      occ.position.set(CX, RIM_Y - 3, zf + 2); occ.renderOrder = -1; this.scene.add(occ); }
     const L = new THREE.TextureLoader();
     this.tex = {}; this.mask = {};
     // glow masks: only the carved symbol lights up, not the whole bone face
