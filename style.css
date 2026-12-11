@@ -1263,3 +1263,14 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .fan .card .go{position:absolute;left:50%;bottom:calc(100% + 8px);transform:translateX(-50%);white-space:nowrap;padding:5px 12px;border-radius:12px;font-family:var(--serif);font-weight:700;font-size:13px;color:#2a1606;background:linear-gradient(180deg,#f6dc9c,#c99a45);box-shadow:0 3px 10px rgba(0,0,0,.7),inset 0 1px 0 rgba(255,255,255,.5);pointer-events:none;animation:gohint 1.2s ease-in-out infinite}
 @keyframes gohint{50%{transform:translateX(-50%) translateY(-3px)}}
 .fan .card .kindtag{display:none!important}
+
+/* v82: what the demon does at the end of the turn — one small line under the top bar */
+#s-battle .tline{position:absolute;left:50%;top:-2px;transform:translateX(-50%);display:flex;align-items:center;gap:6px;max-width:92%;padding:4px 12px;border-radius:12px;background:rgba(8,5,3,.72);box-shadow:inset 0 0 0 1px rgba(201,149,63,.45),0 2px 8px rgba(0,0,0,.6);white-space:nowrap;z-index:5;font-family:var(--serif);line-height:1;font-variant-numeric:lining-nums}
+#s-battle .tline svg{width:14px;height:14px;flex:none}
+#s-battle .tline b{font-size:14px;font-weight:700;color:#f4e2bd}
+#s-battle .tline i{font-style:normal;font-size:12px;color:#bfae8c;overflow:hidden;text-overflow:ellipsis}
+#s-battle .tline:empty{display:none}
+/* tabs that are not ready yet */
+.nav button.soon::after{content:'скоро';position:absolute;top:4px;left:50%;transform:translateX(4px);padding:1px 5px;border-radius:7px;font-size:9px;font-weight:700;letter-spacing:.03em;color:#2a1606;background:linear-gradient(180deg,#e8c983,#a77c38)}
+.fan.n6 .card{width:min(23vw,94px)}
+@media (max-height:700px){.fan.n6 .card{width:min(21vw,82px)}}

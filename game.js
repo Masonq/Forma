@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=81';
-import { Ambient } from './ambient.js?v=81';
-import { Fx, COL } from './fx.js?v=81';
+import { Bowl } from './table3d.js?v=82';
+import { Ambient } from './ambient.js?v=82';
+import { Fx, COL } from './fx.js?v=82';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -82,20 +82,21 @@ const DROP = { 1: [70, 25, 5, 0, 0], 2: [45, 40, 13, 2, 0], 3: [20, 45, 27, 7, 1
 const SPIN_UP = { bone: 0.2, iron: 0.14, gold: 0.08, hell: 0.035, prince: 0 };
 const SHOP = [{ t: 'iron', brim: 40 }, { t: 'gold', brim: 120 }, { t: 'hell', brim: 300 }, { t: 'prince', brim: 800 }];
 const HUNTER = { name: 'Послушник', hp: 50 };
+const FIRST_BLOOD = 5;   // «Первая кровь»: the first strike of every battle hits +5
 const MILL_MAX = 8, MILL_DMG = 12;
 const DEMONS = [
-  { id: 'baal', name: 'Баал', gen: 'Баала', sub: 'Король Востока · 1-й дух', hp: 95, best: 6,
+  { id: 'baal', name: 'Баал', gen: 'Баала', sub: 'Король Востока · 1-й дух', hp: 105, best: 6,
     moves: [[{ t: 'atk', v: 9 }], [{ t: 'atk', v: 5, n: 2 }], [{ t: 'atk', v: 13 }]],
-    rule: 'Невидимка', text: 'В чётные ходы (2-й, 4-й, 6-й…) я невидим: все твои удары по мне наносят вдвое меньше урона.', strip: 'Чётный ход: я невидим — урон ×0,5', tip: 'В чётные ходы ставь щит «Печатью» и готовь «Подрез», а в нечётные бей самыми сильными картами.' },
-  { id: 'agares', name: 'Агарес', gen: 'Агареса', sub: 'Герцог · 2-й дух', hp: 100, best: 7,
+    rule: 'Невидимка', text: 'В чётные ходы (2-й, 4-й, 6-й…) я невидим: все твои удары по мне наносят вдвое меньше урона.', strip: 'Чётный ход: я невидим — урон ×0,5', tip: 'В чётные ходы ставь щит «Печатью» и не трать сильные удары, а в нечётные бей самыми сильными картами и «Подрезом».' },
+  { id: 'agares', name: 'Агарес', gen: 'Агареса', sub: 'Герцог · 2-й дух', hp: 110, best: 7,
     moves: [[{ t: 'atk', v: 10 }], [{ t: 'shield', v: 8 }, { t: 'atk', v: 8 }], [{ t: 'atk', v: 16 }]],
     rule: 'Дрожь земли', text: 'Каждый 3-й ход (3-й, 6-й, 9-й…) земля дрожит: у тебя только 2 броска вместо 3.', strip: 'Ходы 3, 6, 9…: земля дрожит — 2 броска', tip: 'В такой ход сразу после первого броска откладывай все нужные кубики.' },
-  { id: 'amon', name: 'Амон', gen: 'Амона', sub: 'Маркиз · 7-й дух', hp: 105, best: 6,
+  { id: 'amon', name: 'Амон', gen: 'Амона', sub: 'Маркиз · 7-й дух', hp: 115, best: 6,
     moves: [[{ t: 'atk', v: 9 }], [{ t: 'atk', v: 18 }], [{ t: 'atk', v: 6, n: 2 }]],
     rule: 'Огненная пасть', text: 'Если за ход ты не сыграешь ни одной карты «Удар», я тебя подожгу. Огонь жжёт 4 хода подряд: −4, −3, −2 и −1 здоровья (всего −10).', strip: 'Ход без «Удара» — подожжёт', tip: 'Каждый ход играй хотя бы одну карту «Удар». Если уже горишь — огонь тушит легендарная карта «Святыня» из сундуков.' },
-  { id: 'belphegor', name: 'Бельфегор', gen: 'Бельфегора', sub: 'Князь Лени', hp: 120, best: 10, prince: true,
+  { id: 'belphegor', name: 'Бельфегор', gen: 'Бельфегора', sub: 'Князь Лени', hp: 135, best: 10, prince: true,
     moves: [[{ t: 'atk', v: 10 }], [{ t: 'atk', v: 17 }], [{ t: 'sleep', v: 16 }]],
-    rule: 'Лень', text: 'У тебя всегда только 2 броска вместо 3. Каждый 3-й ход я сплю под щитом 16 — он поглощает твой урон.', strip: 'Лень: 2 броска вместо 3', tip: 'Откладывай нужные кубики уже после первого броска. Пока я сплю, бей «Клеймом» — оно проходит сквозь щит.' },
+    rule: 'Лень', text: 'У тебя всегда только 2 броска вместо 3. В конце каждого 3-го хода я засыпаю под щитом 16 — он поглощает твой урон в следующий ход.', strip: 'Лень: 2 броска вместо 3', tip: 'Откладывай нужные кубики уже после первого броска. Пока я сплю, бей «Клеймом» — оно проходит сквозь щит.' },
 ];
 let D = DEMONS[0];
 
@@ -373,7 +374,7 @@ const moveOf = (k) => D.moves[k % D.moves.length];
 const deckIds = () => { fixDeck(); return CARD_ORDER.filter(inDeck); };
 function counts() { const c = { blade: 0, fire: 0, seal: 0, eye: 0 }; F.dice.forEach((d) => { if (!d.used && d.v) c[d.v]++; }); return c; }
 function canPlay(id) { if (!F.rolled || F.over || F.busy || F.played.includes(id)) return false; const c = counts(); return Object.entries(CARDS[id].req).every(([s, n]) => c[s] >= n); }
-function strikeDmg(id) { let d = st(id, 'dmg') + F.next; if (invisible()) d = Math.round(d * 0.5); return d; }
+function strikeDmg(id) { let d = st(id, 'dmg') + F.next + (F.fb ? 0 : FIRST_BLOOD); if (invisible()) d = Math.round(d * 0.5); return d; }
 function pickDice(id) { const req = { ...CARDS[id].req }, out = []; const order = [...F.dice].filter((d) => !d.used && d.v).sort((a, b) => b.kept - a.kept); for (const d of order) if (req[d.v] > 0) { req[d.v]--; out.push(d); } return out; }
 function chance(id) {
   if (F.played.includes(id)) return 0;
@@ -409,6 +410,7 @@ function renderTop() {
   [...seg.children].forEach((el, i) => { const lo = i * 10, hi = Math.min(D.hp, lo + 10), v = Math.max(0, Math.min(hi, dhp) - lo), p = v / (hi - lo) * 100; el.className = v <= 0 ? 'off' : p < 100 ? 'part' : ''; el.style.setProperty('--p', p + '%'); });
   const m = moveOf(F.mi);
   $('#intent').innerHTML = invisible() ? `<div class="it">${ICON.unknown}<small>невидим</small></div>` : m.map((x) => x.t === 'atk' ? `<div class="it atk">${ICON.atk}<b>${atkVal(x)}${x.n ? '×' + x.n : ''}</b><small>удар</small></div>` : `<div class="it def">${ICON.shield}<b>${x.v}</b><small>${x.t === 'sleep' ? 'сон' : 'щит'}</small></div>`).join('');
+  $('#tline').innerHTML = invisible() ? `${ICON.unknown}<b>Невидим</b><i>· удары по нему ×0,5</i>` : `${m.some((x) => x.t === 'atk') ? ICON.atk : ICON.shield}<b>${moveText(m)}</b><i>· далее ${moveText(moveOf(F.mi + 1)).toLowerCase()}</i>`;
   $('#nextint').textContent = 'далее: ' + moveText(moveOf(F.mi + 1)).toLowerCase();
   $('#dstat').innerHTML = (F.dsh ? `<span>${ICON.shield}${F.dsh}</span>` : '') + (F.dweak ? `<span class="w">−${F.dweak} к удару</span>` : '');
   $('#ruletxt').textContent = invisible() ? 'урон ×0,5' : (D.id === 'agares' && F.turn % 3 === 0) ? '2 броска' : (D.id === 'amon' && F.burn) ? `горишь ${F.burn}` : D.id === 'belphegor' ? '2 броска' : '';
@@ -479,6 +481,7 @@ function layoutHand() {
   clearTimeout(layoutHand.t); layoutHand.t = setTimeout(fitNames, 420); requestAnimationFrame(fitNames);
   fitTable();
   const fan = $('#fan'), els = [...fan.children], n = els.length; if (!n) return;
+  fan.classList.toggle('n6', n >= 6);   // a full hand of 6 uses slimmer cards so each one shows more
   const W = (fan.clientWidth || 360) - 16, cw = els[0].offsetWidth || Math.min(W * 0.26, 106);
   const step = Math.min(cw * 0.72, (W - cw) / Math.max(1, n - 1)), gap = handFocus >= 0 ? Math.max(0, cw * 0.95 - step) : 0;
   // While rolls remain the fan keeps its order and playable cards only light up.
@@ -802,7 +805,7 @@ async function play(id) {
   F.hist.push(snap());
   const c = CARDS[id], used = pickDice(id), m0 = F.mill;
   let hit = null, sub = '';
-  if (c.dmg) { const dmg = strikeDmg(id); F.next = 0; F.strikes++; hit = hitDemon(dmg, c.pierce); V.pend.push(hit); sub = c.name + (hit.abs ? ` · щит −${hit.abs}` : '') + (invisible() ? ' · ×0,5' : ''); }
+  if (c.dmg) { const dmg = strikeDmg(id); F.next = 0; F.strikes++; F.fb = true; hit = hitDemon(dmg, c.pierce); V.pend.push(hit); sub = c.name + (hit.abs ? ` · щит −${hit.abs}` : '') + (invisible() ? ' · ×0,5' : ''); }
   F.mill += used.length;   // every spent die lights a candle; souls above 8 stay for the next volley
   playFx(id, used, m0, Math.max(0, Math.min(MILL_MAX, F.mill) - m0), hit, sub);
   used.forEach((d) => { d.used = true; bowl.spend(d.id); });
