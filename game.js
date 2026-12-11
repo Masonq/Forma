@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=101';
-import { Ambient } from './ambient.js?v=101';
-import { Fx, COL } from './fx.js?v=101';
+import { Bowl } from './table3d.js?v=103';
+import { Ambient } from './ambient.js?v=103';
+import { Fx, COL } from './fx.js?v=103';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -561,26 +561,104 @@ function chestModal(i) {
   bind('chOpen', () => go('timer')); bind('chKey', () => go('key')); bind('chBrim', () => go('brim'));
   bind('chMerge', () => { const k = canMerge(i); if (k < 0) return; M.chests[i] = { t: C.next, u: null }; M.chests[k] = null; save(); buzz([20, 40]); closeModal(); renderChests(true); toast(`Слияние! Теперь это ${CHESTS[C.next].name.toLowerCase()} сундук`); });
 }
+// Chest opening: the chest falls in, the player taps it open, the lid flies off in a burst of light,
+// then every reward rises out of the chest one by one (cards flip, rare ones flare in their colour), then the summary.
+const RCOL = { common: '#d9c8a6', rare: '#5fb0ff', epic: '#c46bff', legend: '#ffc548' };
+function opSparks(o) {
+  const cv = document.createElement('canvas'); cv.className = 'op-fx'; o.appendChild(cv);
+  const g = cv.getContext('2d'), P = []; let live = true, last = performance.now();
+  const fit = () => { const d = Math.min(2, devicePixelRatio || 1); cv.width = o.clientWidth * d; cv.height = o.clientHeight * d; g.setTransform(d, 0, 0, d, 0, 0); };
+  fit();
+  const loop = (t) => {
+    if (!live) return; const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    g.clearRect(0, 0, cv.width, cv.height); g.globalCompositeOperation = 'lighter';
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i]; p.life -= dt; if (p.life <= 0) { P.splice(i, 1); continue; }
+      p.vy += p.g * dt; p.vx *= 1 - 1.4 * dt; p.vy *= 1 - 1.4 * dt; p.x += p.vx * dt; p.y += p.vy * dt;
+      const a = Math.min(1, p.life / p.max * 1.6), r = p.r * (0.5 + 0.5 * p.life / p.max);
+      const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 3); gr.addColorStop(0, p.c); gr.addColorStop(1, 'rgba(0,0,0,0)');
+      g.globalAlpha = a; g.fillStyle = gr; g.beginPath(); g.arc(p.x, p.y, r * 3, 0, 6.283); g.fill();
+      g.fillStyle = '#fff8e0'; g.globalAlpha = a * 0.9; g.beginPath(); g.arc(p.x, p.y, r * 0.6, 0, 6.283); g.fill();
+    }
+    g.globalAlpha = 1; requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+  return {
+    burst(x, y, n, c, sp = 420, up = 0, gv = 520) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, s = sp * (0.25 + Math.random()); P.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - up, g: gv, r: 1.5 + Math.random() * 2.6, c, life: 0.6 + Math.random() * 0.9, max: 1.5 }); } },
+    rise(x, y, w, n, c) { for (let i = 0; i < n; i++) P.push({ x: x + (Math.random() - 0.5) * w, y, vx: (Math.random() - 0.5) * 40, vy: -120 - Math.random() * 260, g: -40, r: 1.2 + Math.random() * 2, c, life: 0.8 + Math.random() * 1.2, max: 2 }); },
+    stop() { live = false; cv.remove(); },
+  };
+}
 async function chestFx(loot) {
   const o = $('#opener');
-  o.innerHTML = `<div class="rays"></div><div class="ct" id="opT">${CHESTS[loot.from].name} сундук</div><div class="op-stage"><img class="big" id="opImg" src="assets/${CHESTS[loot.from].img}.webp" alt=""></div><div class="tap" id="opTap">Встряхиваем…</div>`;
-  o.classList.add('on');
-  const img = $('#opImg');
-  for (let q = 1; q <= 3; q++) {
-    await wait(550); img.classList.remove('shk', 'up'); void img.offsetWidth;
-    if (loot.path[q] !== loot.path[q - 1]) { img.src = `assets/${CHESTS[loot.path[q]].img}.webp`; img.classList.add('up'); $('#opT').textContent = `${CHESTS[loot.path[q]].name} сундук!`; buzz([30, 30, 60]); }
-    else { img.classList.add('shk'); buzz(15); }
+  const steps = [{ kind: 'souls', n: loot.souls + loot.conv }];
+  for (const [k, n] of Object.entries(loot.cards).sort((a, b) => RARS.indexOf(CARDS[a[0]].rar) - RARS.indexOf(CARDS[b[0]].rar))) steps.push({ kind: 'card', k, n });
+  o.innerHTML = `<div class="rays"></div><div class="op-flash"></div><button class="op-skip">Пропустить</button>
+    <div class="ct" id="opT">${CHESTS[loot.from].name} сундук</div>
+    <div class="op-stage"><div class="op-glow"></div><div class="op-beam"></div><div class="op-chest drop" id="opCh"><img class="lid" src="assets/${CHESTS[loot.from].img}.webp" alt=""><img class="body" src="assets/${CHESTS[loot.from].img}.webp" alt=""></div><div class="op-item" id="opIt"></div></div>
+    <div class="op-left" id="opLeft"></div><div class="tap" id="opTap">Тап — открыть</div>`;
+  o.className = 'opener on op2'; o.dataset.stage = 'drop';
+  const fx = opSparks(o), ch = $('#opCh'), st = o.querySelector('.op-stage'), flash = o.querySelector('.op-flash');
+  let skip = false, tapR = null;
+  const tap = () => new Promise((r) => { tapR = r; });
+  const onTap = (e) => { if (e.target.closest('.op-skip')) { skip = true; } if (tapR) { const r = tapR; tapR = null; r(); } };
+  o.addEventListener('pointerup', onTap);
+  const centre = () => { const a = st.getBoundingClientRect(), b = o.getBoundingClientRect(); return [a.left - b.left + a.width / 2, a.top - b.top + a.height * 0.55]; };
+  const doFlash = (c, k = 1) => { flash.style.background = c; flash.style.setProperty('--k', k); flash.classList.remove('go'); void flash.offsetWidth; flash.classList.add('go'); };
+  const nap = (ms) => (skip ? Promise.resolve() : wait(ms));
+  // 1 — the chest falls and lands with a thud
+  await nap(520); if (!skip) { const [x, y] = centre(); fx.burst(x, y + 70, 26, 'rgba(200,160,110,.5)', 260, 60, 300); o.classList.add('thud'); buzz(25); }
+  await nap(380); o.classList.remove('thud'); o.dataset.stage = 'wait';
+  if (!skip) await tap();
+  // 2 — taps shake it, a chest that grows in the shaking swaps with a flash
+  o.dataset.stage = 'charge'; $('#opTap').textContent = '';
+  for (let q = 1; q <= 3 && !skip; q++) {
+    ch.classList.remove('drop', 'shk', 'up'); void ch.offsetWidth;
+    if (loot.path[q] !== loot.path[q - 1]) {
+      const t = loot.path[q]; doFlash('#fff3d0', 0.9); ch.querySelectorAll('img').forEach((im) => { im.src = `assets/${CHESTS[t].img}.webp`; });
+      ch.classList.add('up'); $('#opT').textContent = `${CHESTS[t].name} сундук!`; $('#opT').classList.remove('pop'); void $('#opT').offsetWidth; $('#opT').classList.add('pop');
+      const [x, y] = centre(); fx.burst(x, y, 40, '#ffd47a', 480, 80); buzz([30, 30, 60]); await nap(700);
+    } else { ch.classList.add('shk'); buzz(15); await nap(430); }
   }
-  await wait(700);
-  const items = [`<div class="it"><div class="res1"><img src="assets/ic_soul.webp" alt=""><b class="num">+${loot.souls + loot.conv}</b></div><div class="cnt"><b>душ</b></div>${loot.conv ? `<span class="conv">из них ${loot.conv} — за лишние копии</span>` : ''}</div>`];
+  // 3 — the lid flies off, light pours out
+  o.dataset.stage = 'open'; ch.classList.remove('shk', 'up', 'drop'); ch.classList.add('open'); doFlash('#fff6dc', 1);
+  { const [x, y] = centre(); fx.burst(x, y - 20, 90, '#ffcf6a', 620, 200); fx.rise(x, y, 120, 30, '#ffe3a0'); }
+  buzz([30, 20, 80]); await nap(650);
+  // 4 — rewards one by one
+  const it = $('#opIt'), left = $('#opLeft');
+  for (let s = 0; s < steps.length && !skip; s++) {
+    const S = steps[s], rar = S.kind === 'card' ? CARDS[S.k].rar : 'soul', col = S.kind === 'card' ? RCOL[rar] : '#7ff0dc';
+    left.textContent = steps.length - s - 1 ? `Ещё ${steps.length - s - 1}` : 'Последняя награда';
+    o.style.setProperty('--rc', col); o.dataset.rar = rar;
+    const big = rar === 'epic' || rar === 'legend';
+    if (big) { o.dataset.stage = 'tense'; ch.classList.add('tense'); buzz([15, 40, 15, 40, 15]); await nap(rar === 'legend' ? 1100 : 750); ch.classList.remove('tense'); }
+    it.className = 'op-item'; void it.offsetWidth;
+    it.innerHTML = S.kind === 'souls'
+      ? `<div class="op-res"><img src="assets/ic_soul.webp" alt=""></div><div class="op-cap"><b class="op-n">+0</b><span>душ</span></div>`
+      : `<div class="op-flip"><div class="op-back"></div><div class="op-front card r-${rar}">${cardHTML(S.k, { sub: RAR[rar] })}</div></div><div class="op-cap"><b class="op-n">×0</b>${loot.fresh.includes(S.k) ? '<em class="new">Новая</em>' : ''}</div>`;
+    o.dataset.stage = 'item'; it.classList.add('rise');
+    const [x, y] = centre(); fx.rise(x, y, 70, 14, col);
+    await nap(380);
+    if (S.kind === 'card') { it.classList.add('flip'); await nap(260); doFlash(col, big ? 0.85 : 0.35); fx.burst(x, y - 90, big ? 80 : 28, col, big ? 560 : 360, 120); buzz(big ? [40, 30, 90] : 18); }
+    else { fx.burst(x, y - 90, 30, col, 380, 120); buzz(18); }
+    const nEl = it.querySelector('.op-n'), tot = S.n, pre = S.kind === 'souls' ? '+' : '×', t0 = performance.now(), dur = Math.min(900, 250 + tot * 25);
+    await new Promise((r) => { const f = (t) => { const p = Math.min(1, (t - t0) / dur); nEl.textContent = pre + Math.round(tot * (1 - Math.pow(1 - p, 3))); if (p < 1 && !skip) requestAnimationFrame(f); else { nEl.textContent = pre + tot; r(); } }; requestAnimationFrame(f); });
+    it.classList.add('done');
+    if (!skip) { $('#opTap').textContent = 'Тап — дальше'; await tap(); $('#opTap').textContent = ''; it.classList.add('away'); await nap(220); }
+  }
+  // 5 — summary
+  o.removeEventListener('pointerup', onTap); fx.stop();
+  const items = [`<div class="it"><div class="res1"><img src="assets/ic_soul.webp" alt=""><span>душ</span></div><b class="num">+${loot.souls + loot.conv}</b>${loot.conv ? `<span class="conv">из них ${loot.conv} — за лишние копии</span>` : ''}</div>`];
   for (const [k, n] of Object.entries(loot.cards).sort((a, b) => RARS.indexOf(CARDS[b[0]].rar) - RARS.indexOf(CARDS[a[0]].rar))) {
-    items.push(`<div class="it" style="animation-delay:${items.length * 0.12}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k, { sub: RAR[CARDS[k].rar] })}</div><div class="cnt"><b class="num">×${n}</b>${loot.fresh.includes(k) ? '<span class="new">Новая</span>' : ''}</div>${loot.over && loot.over[k] ? `<span class="conv">${loot.over[k] === n ? 'уже максимум' : `${loot.over[k]} лишних`} → в души</span>` : ''}</div>`);
+    items.push(`<div class="it" style="animation-delay:${items.length * 0.07}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k, { sub: RAR[CARDS[k].rar] })}${loot.fresh.includes(k) ? '<span class="new">Новая</span>' : ''}</div><b class="num">×${n}</b>${loot.over && loot.over[k] ? `<span class="conv">${loot.over[k] === n ? 'уже максимум' : `${loot.over[k]} лишних`} → в души</span>` : ''}</div>`);
   }
+  o.className = 'opener on'; delete o.dataset.stage; delete o.dataset.rar;
   o.innerHTML = `<div class="rays"></div><div class="ct">${CHESTS[loot.t].name} сундук</div><div class="loot">${items.join('')}</div><div class="row"><button class="gbtn primary gold" id="opOk"><span class="lbl">Забрать</span></button>${CARD_ORDER.some(canUp) ? '<button class="gbtn secondary" id="opCards"><span class="lbl sm">Улучшить карты</span></button>' : ''}</div>`;
   buzz([20, 40, 60]);
   $('#opOk').addEventListener('click', () => { o.classList.remove('on'); renderLair(); });
   const oc = $('#opCards'); if (oc) oc.addEventListener('click', () => { o.classList.remove('on'); openCards(); });
 }
+if (location.search.includes('qa')) window.__qa = { chestFx, openChest, get M() { return M; } };
 $('#b-play').addEventListener('click', goFight);
 document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', openLair));
 
@@ -951,7 +1029,7 @@ function ensureBowl() {
     renderAll();
   };
   bowl.onSettle = (res) => { for (const [id, v] of Object.entries(res)) F.dice[+id].v = v; F.busy = false; buzz(6); renderAll(); };
-  window.__g = { get F() { return F; }, get D() { return D; }, get M() { return M; }, bowl, play, endTurn, renderAll, keep, unkeep, roll, canPlay, canShake, counts, pickDice, hitDemon, save, CIRCLES, DEMONS, openLair, startBattle, get speed() { return speed; }, set speed(v) { speed = v; },
+  window.__g = { get F() { return F; }, get D() { return D; }, get M() { return M; }, bowl, play, endTurn, renderAll, keep, unkeep, roll, canPlay, canShake, counts, pickDice, hitDemon, save, CIRCLES, DEMONS, openLair, startBattle, chestFx, openChest, get speed() { return speed; }, set speed(v) { speed = v; },
     pick: (i) => { D = typeof i === 'string' ? DEMONS.find((d) => d.id === i) : DEMONS[i]; M.cur = D.c.id; }, get fx() { return fx; }, V };
   bowl.onTapDie = (id, state) => (state === 'kept' ? unkeep(id) : keep(id));
 }

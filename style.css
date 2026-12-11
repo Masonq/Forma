@@ -1811,3 +1811,80 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .pf-r>b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pf-r em{flex:none;white-space:nowrap;min-width:74px}
 .pf-r+.pf-cap{margin-top:8px}
+
+/* v102: chest opening — fall, tap, lid off in a burst of light, rewards rise one by one */
+.opener.op2{justify-content:flex-start;gap:0;padding-top:calc(22px + var(--safe-t))}
+.opener .op-fx{position:absolute;inset:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.opener .op-flash{position:absolute;inset:0;z-index:4;pointer-events:none;opacity:0}
+.opener .op-flash.go{animation:opflash .55s ease-out}
+@keyframes opflash{0%{opacity:calc(var(--k,1)*.95)}100%{opacity:0}}
+.opener .op-skip{position:absolute;top:calc(12px + var(--safe-t));right:14px;z-index:6;border:0;background:rgba(0,0,0,.35);border:1px solid rgba(226,174,76,.3);border-radius:99px;padding:7px 14px;font:600 13px/1 var(--sans);color:var(--ink2)}
+.op2 .ct{margin-top:24px;transition:opacity .3s}
+.op2 .ct.pop{animation:ctpop .5s ease-out}
+@keyframes ctpop{0%{transform:scale(1)}40%{transform:scale(1.18);color:#fff3d0}100%{transform:scale(1)}}
+.op2 .op-stage{flex:1;height:auto;min-height:0;width:100%;display:block;position:relative}
+.op2 .op-stage::before{display:none}
+.op2 .rays{top:56%;opacity:0;transition:opacity .6s}
+.op2[data-stage=open] .rays,.op2[data-stage=item] .rays,.op2[data-stage=tense] .rays{opacity:.85}
+.op2[data-rar] .rays{background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc) 30%,transparent) 0 6deg,transparent 6deg 18deg)}
+.op2 .op-glow{position:absolute;left:50%;top:55%;width:340px;height:340px;margin:-170px 0 0 -170px;border-radius:50%;background:radial-gradient(closest-side,rgba(255,200,110,.45),rgba(255,160,60,.12) 55%,transparent);opacity:.35;transition:opacity .4s,background .4s}
+.op2[data-stage=open] .op-glow,.op2[data-stage=item] .op-glow{opacity:1}
+.op2[data-rar] .op-glow{background:radial-gradient(closest-side,color-mix(in srgb,var(--rc) 55%,transparent),color-mix(in srgb,var(--rc) 14%,transparent) 55%,transparent)}
+.op2 .op-beam{position:absolute;left:50%;bottom:calc(45% + 40px);width:150px;margin-left:-75px;height:0;border-radius:50% 50% 0 0;background:linear-gradient(0deg,rgba(255,236,190,.85),rgba(255,210,120,.35) 40%,transparent);filter:blur(6px);opacity:0;transition:height .45s cubic-bezier(.2,.9,.3,1),opacity .4s}
+.op2[data-stage=open] .op-beam,.op2[data-stage=item] .op-beam,.op2[data-stage=tense] .op-beam{height:62%;opacity:.8}
+.op2[data-rar] .op-beam{background:linear-gradient(0deg,color-mix(in srgb,var(--rc) 85%,#fff),color-mix(in srgb,var(--rc) 35%,transparent) 40%,transparent)}
+/* the chest: two copies of the art, the top one clipped to the lid */
+.op-chest{position:absolute;left:50%;top:55%;width:210px;height:210px;margin:-105px 0 0 -105px}
+.op-chest img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 14px 18px rgba(0,0,0,.85))}
+.op-chest .lid{clip-path:inset(0 0 52% 0);transform-origin:50% 46%;z-index:1}
+.op-chest .body{clip-path:inset(47% 0 0 0)}
+.op-chest.drop{animation:chdrop .62s cubic-bezier(.5,0,.75,0) both,chland .38s .62s ease-out}
+@keyframes chdrop{0%{transform:translateY(-95vh) rotate(-8deg)}100%{transform:translateY(0) rotate(0)}}
+@keyframes chland{0%{transform:scale(1.18,.78)}45%{transform:scale(.94,1.08) translateY(-10px)}100%{transform:none}}
+.opener.thud .op-stage{animation:thud .3s ease-out}
+@keyframes thud{0%,100%{transform:none}30%{transform:translateY(6px)}60%{transform:translateY(-3px)}}
+.op2[data-stage=wait] .op-chest{animation:chidle 1.4s ease-in-out infinite}
+@keyframes chidle{0%,100%{transform:scale(1)}50%{transform:scale(1.04) translateY(-4px)}}
+.op-chest.shk{animation:chshk .42s ease-in-out}
+@keyframes chshk{0%,100%{transform:none}15%{transform:rotate(-7deg) scale(1.05)}35%{transform:rotate(6deg) scale(1.07)}55%{transform:rotate(-4deg) scale(1.05)}75%{transform:rotate(2deg)}}
+.op-chest.up{animation:chup .65s ease-out}
+@keyframes chup{0%{transform:scale(.7);filter:brightness(3)}50%{transform:scale(1.2);filter:brightness(1.6)}100%{transform:none;filter:none}}
+.op-chest.open .lid{animation:lidoff .7s cubic-bezier(.2,.8,.3,1) forwards}
+@keyframes lidoff{0%{transform:none;opacity:1}30%{transform:translateY(-40px) rotate(-14deg);opacity:1;filter:brightness(1.8)}100%{transform:translate(-60px,-170px) rotate(-38deg) scale(.8);opacity:0}}
+.op-chest.open .body{animation:bodyopen .5s ease-out}
+@keyframes bodyopen{0%{transform:scale(1.12,.86)}60%{transform:scale(.97,1.04)}100%{transform:none}}
+.op-chest.open::after{content:'';position:absolute;left:18%;right:18%;top:40%;height:22%;border-radius:50%;background:radial-gradient(closest-side,#fff7de,rgba(255,210,120,.6) 50%,transparent);filter:blur(4px);z-index:2;animation:mouth 1.6s ease-in-out infinite}
+.op2[data-rar] .op-chest.open::after{background:radial-gradient(closest-side,#fff,color-mix(in srgb,var(--rc) 70%,transparent) 50%,transparent)}
+@keyframes mouth{0%,100%{opacity:.85}50%{opacity:1;transform:scaleX(1.08)}}
+.op-chest.tense{animation:chtense .12s linear infinite}
+@keyframes chtense{0%{transform:translate(0,0)}25%{transform:translate(-3px,1px)}50%{transform:translate(2px,-2px)}75%{transform:translate(3px,1px)}}
+/* the reward that rises out of the chest */
+.op2 .op-item{position:absolute;left:50%;top:6%;width:180px;margin-left:-90px;display:flex;flex-direction:column;align-items:center;gap:12px;z-index:5;opacity:0;pointer-events:none}
+.op2 .op-item.rise{animation:itrise .5s cubic-bezier(.2,1.3,.4,1) forwards}
+@keyframes itrise{0%{opacity:0;transform:translateY(46vh) scale(.2)}100%{opacity:1;transform:none}}
+.op2 .op-item.away{animation:itaway .22s ease-in forwards}
+@keyframes itaway{to{opacity:0;transform:translateX(-60vw) rotate(-14deg) scale(.6)}}
+.op-flip{position:relative;width:150px;aspect-ratio:.72;perspective:700px}
+.op-flip>*{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden;transition:transform .32s ease-in}
+.op-back{border-radius:12px;background:radial-gradient(70% 50% at 50% 45%,#4a2a12,#160c06 70%),#160c06;border:2px solid rgba(226,174,76,.7);box-shadow:inset 0 0 0 5px rgba(0,0,0,.5),inset 0 0 0 6px rgba(226,174,76,.35),0 0 24px color-mix(in srgb,var(--rc) 60%,transparent)}
+.op-back::after{content:'';position:absolute;inset:28%;background:url(assets/bot_avatar.jpg) center/cover;border-radius:50%;opacity:.8;-webkit-mask:radial-gradient(closest-side,#000 70%,transparent);mask:radial-gradient(closest-side,#000 70%,transparent)}
+.op-front{transform:rotateY(180deg);width:100%;max-width:none;margin:0}
+.op-item.flip .op-back{transform:rotateY(-180deg)}
+.op-item.flip .op-front{transform:rotateY(0)}
+.op-item.flip .op-flip{filter:drop-shadow(0 0 22px color-mix(in srgb,var(--rc) 80%,transparent));animation:cardpop .45s .3s ease-out}
+@keyframes cardpop{0%{transform:scale(1)}40%{transform:scale(1.12)}100%{transform:scale(1)}}
+.op-res{width:130px;height:130px;display:grid;place-items:center;border-radius:50%;background:radial-gradient(closest-side,rgba(110,240,220,.35),transparent)}
+.op-res img{width:96px;height:96px;filter:drop-shadow(0 0 18px rgba(110,240,220,.8));animation:chidle 1.6s ease-in-out infinite}
+.op-cap{display:flex;flex-direction:column;align-items:center;gap:4px;text-align:center}
+.op-cap .op-n{font:700 40px/1 var(--serif);color:#fff3d6;text-shadow:0 0 14px color-mix(in srgb,var(--rc) 80%,transparent),0 2px 4px #000;font-feature-settings:"lnum"}
+.op-cap span{font:600 16px/1.2 var(--serif);color:var(--ink2);white-space:nowrap}
+.op-cap .new{position:static;font:800 11px/1.25 var(--sans);letter-spacing:.08em;text-transform:uppercase;font-style:normal;color:#1a0f06;background:linear-gradient(180deg,#ffe3a0,#d39c43);border-radius:9px;padding:2px 9px}
+.op-item.done .op-n{animation:npop .3s ease-out}
+@keyframes npop{50%{transform:scale(1.2)}}
+.op2 .op-left{position:absolute;left:0;right:0;bottom:calc(64px + var(--safe-b));text-align:center;font:600 14px/1 var(--sans);color:var(--ink3);z-index:5}
+.op2 .tap{position:absolute;left:0;right:0;bottom:calc(30px + var(--safe-b));text-align:center;z-index:5;animation:tapb 1.3s ease-in-out infinite}
+@keyframes tapb{0%,100%{opacity:.55}50%{opacity:1}}
+.op-flip{width:170px}
+.loot .it .card .new{top:-9px;bottom:auto}
+.loot .it:has(.new)>b{margin-top:0}
+.loot .res1 span{font:600 15px/1 var(--serif);color:#cdeee6}
