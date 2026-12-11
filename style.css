@@ -1764,3 +1764,20 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #s-lair .l-dbox{bottom:18.2cqw}
 #s-lair .l-dinfo{bottom:2.6cqw}
 #s-lair .l-mist{bottom:-25cqw}
+
+/* v95: «?» at the ends of the health bar and candles instead of tapping them (taps near the tray no longer open windows) */
+.altar-ov .hpbox,.altar-ov .candles{cursor:default;pointer-events:none}
+.altar-ov .qbtn{position:absolute;top:36.55%;width:5.2cqw;height:5.2cqw;min-width:20px;min-height:20px;transform:translate(-50%,-50%);border-radius:50%;padding:0;border:0;display:grid;place-items:center;font-family:var(--serif);font-weight:700;font-size:clamp(11px,3.2cqw,14px);line-height:1;color:#f1d28e;background:radial-gradient(circle at 50% 35%,#3b2a1b,#0c0806 72%);box-shadow:inset 0 0 0 1px #b98a3e,0 0 0 1.5px rgba(0,0,0,.8),0 2px 5px rgba(0,0,0,.7);cursor:pointer;pointer-events:auto}
+.altar-ov .qbtn::after{content:'';position:absolute;inset:-7px;border-radius:50%}
+.altar-ov #q-hp{left:3.1%}
+.altar-ov #q-soul{left:96.6%}
+/* tutorial coach marks */
+#coach{position:fixed;inset:0;z-index:200;display:none}
+#coach.on{display:block}
+#coach .hole{position:fixed;border-radius:14px;box-shadow:0 0 0 9999px rgba(0,0,0,.66),0 0 0 2px #e9c77d,0 0 22px 4px rgba(255,190,90,.5);transition:all .35s cubic-bezier(.3,1,.4,1);pointer-events:none}
+#coach .cbub{position:fixed;left:50%;transform:translateX(-50%);width:min(88vw,380px);padding:14px 16px 12px;border-radius:16px;background:linear-gradient(180deg,rgba(40,30,24,.96),rgba(14,10,8,.97));box-shadow:inset 0 0 0 1px rgba(233,199,125,.55),0 10px 30px rgba(0,0,0,.7)}
+#coach .cbub p{margin:0 0 12px;font-size:15px;line-height:1.4;color:#f1e3c4;text-align:center}
+#coach .crow{display:flex;align-items:center;justify-content:space-between;gap:10px}
+#coach .crow button{border:0;background:none;font-family:var(--serif);font-weight:700;font-size:15px;color:#bfae8c;padding:8px 6px;cursor:pointer}
+#coach .crow .cnext{color:#2a1606;padding:8px 18px;border-radius:12px;background:linear-gradient(180deg,#f6dc9c,#c99a45);box-shadow:0 2px 6px rgba(0,0,0,.6)}
+#coach .cstep{font-size:12px;color:#9c8c6e}

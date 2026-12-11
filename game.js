@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=94';
-import { Ambient } from './ambient.js?v=94';
-import { Fx, COL } from './fx.js?v=94';
+import { Bowl } from './table3d.js?v=95';
+import { Ambient } from './ambient.js?v=95';
+import { Fx, COL } from './fx.js?v=95';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -387,8 +387,32 @@ function menuModal() {
   $('#o-reset').addEventListener('click', () => { modal(`<h2>Сбросить прогресс?</h2><p>Карты, сундуки, звёзды, уровень и ресурсы пропадут. Отменить будет нельзя.</p><div class="mrow"><button class="gbtn danger" id="o-reset2"><span class="lbl sm">Сбросить всё</span></button>${mClose}</div>`); $('#o-reset2').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); }); });
 }
 function howTo() {
-  modal(`<h2>Как играть</h2><ul class="mrules"><li>Зажми пальцем стол — кубики поднимутся в руку. Потряси и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его, он не перебрасывается. До 3 бросков за ход.</li><li>Карта играется, когда выпали её символы: первый тап — выбрать, второй — сыграть.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — удар ${MILL_DMG} сквозь щит.</li><li>За победу — души, сера, сундук, опыт и шаг по пути круга.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl sm">Понятно</span></button></div>`);
+  modal(`<h2>Как играть</h2><ul class="mrules"><li>Зажми пальцем стол — кубики поднимутся в руку. Потряси и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его, он не перебрасывается. До 3 бросков за ход.</li><li>Карта играется, когда выпали её символы: первый тап — выбрать, второй — сыграть.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — удар ${MILL_DMG} сквозь щит.</li><li>За победу — души, сера, сундук, опыт и шаг по пути круга.</li></ul><div class="mrow"><button class="gbtn" id="o-tut"><span class="lbl sm">Обучение заново</span></button><button class="gbtn primary" data-a="resume"><span class="lbl sm">Понятно</span></button></div>`); const ot = $('#o-tut'); if (ot) ot.addEventListener('click', () => { M.tut = 0; save(); $('#modal').classList.remove('on'); toast('Обучение покажется в следующем бою'); });
 }
+
+// first-battle tutorial: short coach marks over the real screen, shown once (replay from «Как играть»)
+const COACH = [
+  ['#bowl', 'Зажми стол пальцем, потряси и отпусти — кубики полетят. Или нажми «Бросить».'],
+  ['#bowl', 'Тапни кубик — он ляжет на печать и не будет перебрасываться. Тапни ещё раз — вернётся в бросок.'],
+  ['#fan', 'Когда символы карты собраны, она светится. Тапни её — поднимется, тапни ещё раз — удар.'],
+  ['#gHp', 'Твоё здоровье. Мигающий край — сколько ударит демон в конце хода. Знак «?» рядом всё объяснит.'],
+  ['#chalice', 'Каждый кубик в сыгранной карте зажигает свечу. 8 свечей — удар чаши сквозь любой щит.'],
+  ['#b-end', 'Сыграл всё, что мог, — заверши ход. Демон ответит, и начнётся новый ход.'],
+];
+function coach(i = 0) {
+  let ov = $('#coach'); if (!ov) { ov = document.createElement('div'); ov.id = 'coach'; ov.innerHTML = '<i class="hole"></i><div class="cbub"><p></p><div class="crow"><button class="cskip">Пропустить</button><span class="cstep num"></span><button class="cnext">Дальше</button></div></div>'; document.body.appendChild(ov);
+    ov.querySelector('.cskip').addEventListener('click', () => coachEnd()); ov.querySelector('.cnext').addEventListener('click', () => coach(+ov.dataset.i + 1)); }
+  if (i >= COACH.length) return coachEnd();
+  const [sel, text] = COACH[i], t = $(sel); if (!t) return coach(i + 1);
+  const r = t.getBoundingClientRect(), pad = 6, hole = ov.querySelector('.hole'), bub = ov.querySelector('.cbub');
+  ov.dataset.i = i; ov.classList.add('on');
+  Object.assign(hole.style, { left: r.left - pad + 'px', top: r.top - pad + 'px', width: r.width + pad * 2 + 'px', height: r.height + pad * 2 + 'px' });
+  bub.querySelector('p').textContent = text; bub.querySelector('.cstep').textContent = `${i + 1} / ${COACH.length}`;
+  bub.querySelector('.cnext').textContent = i === COACH.length - 1 ? 'Понятно' : 'Дальше';
+  const below = r.top + r.height / 2 < innerHeight / 2;
+  bub.style.top = below ? Math.min(innerHeight - 170, r.bottom + 14) + 'px' : ''; bub.style.bottom = below ? '' : Math.min(innerHeight - 170, innerHeight - r.top + 14) + 'px';
+}
+function coachEnd() { const ov = $('#coach'); if (ov) ov.classList.remove('on'); M.tut = 1; save(); }
 function lvUpModal() {
   const L = pendingLv; pendingLv = 0; if (!L) return;
   modal(`<div class="lvup"><span class="lv-rays"></span>${ICO.crown}<b class="num">${L}</b></div><h2>Новый уровень!</h2><p>Охотник достиг ${L}-го уровня.<br>Здоровье в бою: <b class="gold">${HUNTER.hp} HP</b> (+2).</p><div class="mrow"><button class="gbtn gold" data-a="resume"><span class="lbl">Отлично</span></button></div>`);
@@ -829,7 +853,7 @@ function startBattle() {
   try { if (!hasWebGL()) throw new Error('no webgl'); ensureBowl(); } catch (err) {
     F.over = true; modal('<h2>Стол не запустился</h2><p>Браузеру не хватает 3D-графики (WebGL), без неё кубики не бросить.</p><p class="small">Обнови Telegram или открой игру в Chrome/Safari. Если не поможет — включи аппаратное ускорение в настройках браузера.</p><div class="mrow"><button class="gbtn primary" data-a="lair"><span class="lbl">В логово</span></button></div>'); return;
   }
-  if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt')); if (!fx) fx = new Fx($('#s-battle'), art); resetFx(); layoutHall(); newTurn();
+  if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt')); if (!fx) fx = new Fx($('#s-battle'), art); resetFx(); layoutHall(); newTurn(); if (!M.tut) setTimeout(() => { if (F && !F.over && $('#s-battle').classList.contains('on')) coach(0); }, 1200);
 }
 // a battle that was left (surrender) or replaced by a new one must not go on in the background
 const gone = (f) => F !== f || f.over;
@@ -1123,7 +1147,7 @@ $('#b-end').addEventListener('click', endTurn);
 $('#b-undo').addEventListener('click', undo);
 const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p class="tipline"><b>Как играть:</b> ${D.tip}</p><ul class="mrules"><li>Зажми пальцем стол — кубики поднимутся в руку. Потряси и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его в ячейку, он не перебрасывается.</li><li>До ${maxRolls()} бросков за ход. После первой сыгранной карты бросать уже нельзя.</li><li>Грани кубика: клинок ×2, пламя ×2, печать, око.</li><li>Красная лента с числом — карта «Удар». Синяя (щит) и бронзовая — уловки.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — бесплатный удар ${MILL_DMG} сквозь щит.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
 const globeInfo = (hp) => modal(hp ? `<h2>Здоровье</h2><p>Сколько ударов ты ещё выдержишь. Мигающая часть полосы — сколько здоровья отнимет удар демона в конце хода.</p><ul class="mrules"><li>Синий щит над полосой здоровья — блок: он поглощает урон этого хода.</li><li>Здоровье на 0 — бой проигран.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>` : `<h2>Свечи душ</h2><p>Каждый кубик, потраченный на сыгранную карту, зажигает одну свечу.</p><ul class="mrules"><li>Горят все ${MILL_MAX} свечей — души сами бьют демона на ${MILL_DMG} урона, сквозь любой щит, и свечи гаснут. Лишние души зажигают свечи заново.</li><li>Свечи горят и между ходами, ничего тратить не нужно.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
-$('#gHp').addEventListener('click', () => globeInfo(true)); $('#chalice').addEventListener('click', () => globeInfo(false));
+$('#q-hp').addEventListener('click', (e) => { e.stopPropagation(); globeInfo(true); }); $('#q-soul').addEventListener('click', (e) => { e.stopPropagation(); globeInfo(false); });
 $('#b-info').addEventListener('click', ruleInfo); $('#rule').addEventListener('click', ruleInfo);
 $('#b-pause').addEventListener('click', () => { if (F.over) return; modal('<h2>Пауза</h2><p>Бой подождёт.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Продолжить</span></button><button class="gbtn danger" data-a="giveup"><span class="lbl">Сдаться</span></button></div>'); });
 addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) layoutHand(); });
