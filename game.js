@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=19';
+import { Bowl } from './table3d.js?v=20';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -59,16 +59,16 @@ const MILL_MAX = 8, MILL_DMG = 12;
 const DEMONS = [
   { id: 'baal', name: 'Баал', gen: 'Баала', sub: 'Король Востока · 1-й дух', hp: 60, best: 6,
     moves: [[{ t: 'atk', v: 7 }], [{ t: 'atk', v: 4, n: 2 }], [{ t: 'atk', v: 10 }]],
-    rule: 'Невидимка', text: 'В чётные ходы я невидим — твой урон по мне ×0,5.', strip: 'Чётный ход: я невидим — урон ×0,5', tip: 'В чётные ходы ставь щит и копи Подрез, в нечётные бей крупно.' },
+    rule: 'Невидимка', text: 'В чётные ходы (2-й, 4-й, 6-й…) я невидим: все твои удары по мне наносят вдвое меньше урона.', strip: 'Чётный ход: я невидим — урон ×0,5', tip: 'В чётные ходы ставь щит «Печатью» и готовь «Подрез», а в нечётные бей самыми сильными картами.' },
   { id: 'agares', name: 'Агарес', gen: 'Агареса', sub: 'Герцог · 2-й дух', hp: 72, best: 7,
     moves: [[{ t: 'atk', v: 7 }], [{ t: 'shield', v: 8 }, { t: 'atk', v: 5 }], [{ t: 'atk', v: 11 }]],
-    rule: 'Дрожь земли', text: 'Каждый 3-й ход земля дрожит — у тебя только 2 броска.', strip: 'Ходы 3, 6, 9…: земля дрожит — 2 броска', tip: 'В ход дрожи держи всё полезное уже после первого броска.' },
+    rule: 'Дрожь земли', text: 'Каждый 3-й ход (3-й, 6-й, 9-й…) земля дрожит: у тебя только 2 броска вместо 3.', strip: 'Ходы 3, 6, 9…: земля дрожит — 2 броска', tip: 'В такой ход сразу после первого броска откладывай все нужные кубики.' },
   { id: 'amon', name: 'Амон', gen: 'Амона', sub: 'Маркиз · 7-й дух', hp: 68, best: 6,
     moves: [[{ t: 'atk', v: 6 }], [{ t: 'atk', v: 12 }], [{ t: 'atk', v: 4, n: 2 }]],
-    rule: 'Огненная пасть', text: 'Закончишь ход без удара — загоришься: Горение 4 (4+3+2+1 урона).', strip: 'Ход без удара — загоришься', tip: 'Каждый ход играй хотя бы один удар. Святыня гасит огонь.' },
+    rule: 'Огненная пасть', text: 'Если за ход ты не сыграешь ни одной карты «Удар», я тебя подожгу. Огонь жжёт 4 хода подряд: −4, −3, −2 и −1 здоровья (всего −10).', strip: 'Ход без «Удара» — подожжёт', tip: 'Каждый ход играй хотя бы одну карту «Удар». Если уже горишь — огонь тушит легендарная карта «Святыня» из сундуков.' },
   { id: 'belphegor', name: 'Бельфегор', gen: 'Бельфегора', sub: 'Князь Лени', hp: 96, best: 10, prince: true,
     moves: [[{ t: 'atk', v: 8 }], [{ t: 'atk', v: 13 }], [{ t: 'sleep', v: 16 }]],
-    rule: 'Лень', text: 'У тебя только 2 броска вместо 3. Каждый 3-й ход я сплю под щитом 16.', strip: 'Лень: 2 броска вместо 3', tip: 'Держи кости после первого броска. Во сне пробивай щит Клеймом.' },
+    rule: 'Лень', text: 'У тебя всегда только 2 броска вместо 3. Каждый 3-й ход я сплю под щитом 16 — он поглощает твой урон.', strip: 'Лень: 2 броска вместо 3', tip: 'Откладывай нужные кубики уже после первого броска. Пока я сплю, бей «Клеймом» — оно проходит сквозь щит.' },
 ];
 let D = DEMONS[0];
 
@@ -331,8 +331,6 @@ const atkVal = (x) => Math.max(0, x.v - F.dweak);
 const moveText = (m) => m.map((x) => x.t === 'atk' ? `Удар ${atkVal(x)}${x.n ? '×' + x.n : ''}` : x.t === 'shield' ? `Щит ${x.v}` : `Сон, щит ${x.v}`).join(' + ');
 function incoming() { let t = 0; moveOf(F.mi).forEach((x) => { if (x.t === 'atk') t += atkVal(x) * (x.n || 1); }); return t; }
 function renderTop() {
-  $('#stagelbl').textContent = `Круг I · ${DEMONS.indexOf(D) + 1}/${DEMONS.length}`;
-  $('#turnlbl').textContent = `Ход ${F.turn}`;
   $('#d-name').textContent = D.name; $('#d-hpn').textContent = `${Math.max(0, F.dhp)} / ${D.hp}`;
   const seg = $('#dseg'), N = Math.ceil(D.hp / 10);
   if (seg.children.length !== N) seg.innerHTML = '<i></i>'.repeat(N);
@@ -362,7 +360,7 @@ function renderDice() {
   const need = hoverCard && canPlay(hoverCard) ? pickDice(hoverCard).map((d) => d.id) : [];
   bowl && bowl.setGlow(need);
   const first = (M.wins || 0) === 0 && F.turn <= 2;
-  $('#thint').textContent = !first || F.busy ? '' : !F.rolled ? 'Проведи пальцем по столу — встряхни и брось' : F.played.length ? '' : F.rollsLeft > 0 ? 'Тап по кубику — отложить' : '';
+  $('#thint').textContent = !first || F.busy ? '' : !F.rolled ? 'Зажми стол пальцем, потряси и отпусти' : F.played.length ? '' : F.rollsLeft > 0 ? 'Тап по кубику — отложить' : '';
 }
 function cardFace(id, have) {
   const c = CARDS[id], m = cardMain(id), played = F.played.includes(id), can = canPlay(id);
@@ -373,7 +371,7 @@ function cardFace(id, have) {
   return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${val}</div><img class="art" src="assets/${c.art}.webp" alt=""><span class="stars">${'★'.repeat(lv(id))}</span><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${sub}</div>`;
 }
 let handFocus = -1, handTimer = 0;
-function fitTable() { const t = $('#bowl'), fan = $('#fan'); if (!t || !fan) return; fan.style.marginTop = -(t.clientHeight * (1 - 420 / 770)) + 'px'; }
+function fitTable() { const t = $('#bowl'), fan = $('#fan'); if (!t || !fan) return; fan.style.marginTop = (-(t.clientHeight * (1 - 404 / 770)) + 26) + 'px'; }
 function layoutHand() {
   fitTable();
   const fan = $('#fan'), els = [...fan.children], n = els.length; if (!n) return;
@@ -565,7 +563,7 @@ $('#mbox').addEventListener('click', (e) => {
 $('#b-roll').addEventListener('click', roll);
 $('#b-end').addEventListener('click', endTurn);
 $('#b-undo').addEventListener('click', undo);
-const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p>Совет: ${D.tip}</p><p style="font-size:12.5px">Проведи пальцем по столу — кубики перемешаются, отпусти — они покатятся. Тап по кубику откладывает его. Бросков до ${maxRolls()}, после первой сыгранной карты бросать нельзя. На кубиках: клинок ×2, пламя ×2, печать, око. Каждый сыгранный кубик наполняет Чашу душ: 8 кубиков — удар ${MILL_DMG} сквозь щит.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
+const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p><b>Как играть:</b> ${D.tip}</p><ul class="mrules"><li>Зажми пальцем стол — кубики поднимутся в руку. Потряси и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его в ячейку, он не перебрасывается.</li><li>До ${maxRolls()} бросков за ход. После первой сыгранной карты бросать уже нельзя.</li><li>Грани кубика: клинок ×2, пламя ×2, печать, око.</li><li>Каждый потраченный кубик наполняет Чашу душ. 8 кубиков — бесплатный удар ${MILL_DMG} сквозь щит.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
 $('#b-info').addEventListener('click', ruleInfo); $('#rule').addEventListener('click', ruleInfo);
 $('#b-pause').addEventListener('click', () => { if (F.over) return; modal('<h2>Пауза</h2><p>Бой подождёт.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Продолжить</span></button><button class="gbtn danger" data-a="lair"><span class="lbl">Сдаться</span></button></div>'); });
 addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) layoutHand(); });

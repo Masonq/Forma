@@ -568,3 +568,11 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .fan{position:relative;z-index:5}
 #s-battle .cover::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,rgba(20,12,8,0),#140c08 40%,#0c0705)}
 .hudrow .chalice .cl{background:rgba(10,7,5,.7);padding:1px 5px;border-radius:8px}
+
+/* v20: name + HP in the top bar, rules list */
+.b-top .d-row{flex:1;min-width:0;margin:0 10px 0 0}
+.b-top .dhp{flex:1 1 auto;max-width:56%}
+.b-top .d-row b{white-space:nowrap}
+.mrules{margin:4px 0 14px;padding:0 0 0 18px;text-align:left;font-size:13.5px;line-height:1.4;color:var(--ink2)}
+.mrules li{margin:0 0 6px}
+#mbox p b{color:var(--gold2)}
