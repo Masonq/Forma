@@ -631,3 +631,26 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 /* v45: living background */
 #s-battle .amb{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+
+/* v46: themed buttons (gold medallion + gothic pill plates) */
+.act-sm{width:158px;height:46px;padding:0 0 2px;justify-content:center;gap:7px;border:0;border-radius:0;background:center/100% 100% no-repeat url(assets/ui_pill.webp);box-shadow:none;color:#e9cf96;font-size:15.5px;letter-spacing:.02em;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.8);filter:drop-shadow(0 5px 8px rgba(0,0,0,.65));transition:transform .1s,filter .25s,color .25s}
+.act-sm svg{width:16px;height:16px;flex:none}
+.act-sm[disabled]{opacity:1;filter:grayscale(.85) brightness(.5) drop-shadow(0 5px 8px rgba(0,0,0,.65))}
+.act-sm.end:not([disabled]){background:center/100% 100% no-repeat url(assets/ui_pill.webp);border:0;color:#fff0c8;filter:drop-shadow(0 0 8px rgba(255,170,60,.55)) drop-shadow(0 5px 8px rgba(0,0,0,.65))}
+.act-sm.end:not([disabled])::before{content:'';position:absolute;inset:22% 13%;border-radius:12px;background:radial-gradient(ellipse at 50% 60%,rgba(255,150,50,.35),rgba(255,120,30,0) 70%);pointer-events:none}
+.act-sm{position:relative}
+.act-sm:active{transform:scale(.95)}
+.rollbtn{width:98px;height:117px;margin-top:-34px;border-radius:0;background:center/100% 100% no-repeat url(assets/ui_round.webp);padding-top:8px;gap:4px;filter:drop-shadow(0 6px 12px rgba(0,0,0,.75))}
+.rollbtn::before{content:'';position:absolute;left:21%;right:21%;top:25%;height:50%;border-radius:50%;background:radial-gradient(circle at 50% 55%,rgba(255,170,70,.45),rgba(255,120,30,0) 68%);opacity:.55;transition:opacity .3s;pointer-events:none}
+.rollbtn .rl{position:relative;color:#f4dca2;font-size:15px;text-shadow:0 1px 2px #000,0 0 8px rgba(0,0,0,.9)}
+.rollbtn .rolls{position:relative}
+.rollbtn .rolls i{background:#f0c870;box-shadow:0 0 5px rgba(255,190,90,.8)}
+.rollbtn .rolls i.off{background:rgba(240,200,112,.2);box-shadow:none}
+.rollbtn.glow::before{animation:rcore 1.4s ease-in-out infinite}
+@keyframes rcore{0%,100%{opacity:.45}50%{opacity:1}}
+.rollbtn.glow{animation:none}
+@media (max-height:700px){.rollbtn{width:80px;height:96px;margin-top:-26px}.act-sm{width:136px;height:40px;font-size:13.5px}}
+@media (max-width:360px){.act-sm{width:132px;font-size:13.5px}}
+.act-sm{font-size:14px;gap:5px}.act-sm svg{width:14px;height:14px}
+@media (max-width:370px){.act-sm{width:134px;font-size:12.5px}.act-sm svg{display:none}}
+@media (max-height:700px){.act-sm{font-size:12.5px}}
