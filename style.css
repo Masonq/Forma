@@ -1241,3 +1241,19 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .fxshim u{position:absolute;top:-30%;bottom:-30%;left:0;width:28%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.95),transparent)}
 .fxshglow{position:absolute;z-index:0;border-radius:99px;pointer-events:none;box-shadow:0 0 14px 4px rgba(110,190,255,.8),0 0 0 1.5px rgba(195,232,255,.9)}
 .altar-ov .candles span{transform-origin:50% 90%}
+
+/* v78: names in the fan break only between words; demon pictures fade into the hall at their edges */
+.fan .card .nm,.fan .card:not(.open):not(.focus) .nm{-webkit-hyphens:none;hyphens:none}
+.fan .card .nm span{white-space:nowrap}
+.demon-art,#s-lair .lair-demon,#p-art{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%),linear-gradient(180deg,transparent 0,#000 7%);-webkit-mask-composite:source-in;mask-image:linear-gradient(90deg,transparent 0,#000 9%,#000 91%,transparent 100%),linear-gradient(180deg,transparent 0,#000 7%);mask-composite:intersect}
+@media (max-width:380px){#s-lair .res{gap:0;padding:0 9px 0 4px}#s-lair .res .cur{min-width:0;padding-right:0}}
+.p-deckwrap{position:relative}
+.p-deckwrap .p-deck{-webkit-mask:none;mask:none}
+.p-deckwrap.can-r .p-deck{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 56px),transparent);mask:linear-gradient(90deg,#000 calc(100% - 56px),transparent)}
+.p-deckwrap.can-l .p-deck{-webkit-mask:linear-gradient(90deg,transparent,#000 56px);mask:linear-gradient(90deg,transparent,#000 56px)}
+.p-deckwrap.can-l.can-r .p-deck{-webkit-mask:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent);mask:linear-gradient(90deg,transparent,#000 56px,#000 calc(100% - 56px),transparent)}
+.p-more{position:absolute;top:50%;width:34px;height:34px;margin-top:-17px;border-radius:50%;display:none;place-items:center;padding:0;color:#f0d494;border:0;background:radial-gradient(circle at 50% 35%,#3b2a1b,#0c0806 72%);box-shadow:inset 0 0 0 1.5px #b98a3e,0 0 0 2px rgba(0,0,0,.85),0 4px 10px rgba(0,0,0,.8);z-index:3;cursor:pointer}
+.p-more svg{width:18px;height:18px}
+.p-more.r{right:6px}.p-more.l{left:6px}
+.p-deckwrap.can-r .p-more.r,.p-deckwrap.can-l .p-more.l{display:grid}
+.p-more:active{transform:scale(.92)}

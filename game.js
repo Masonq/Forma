@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=77';
-import { Ambient } from './ambient.js?v=77';
-import { Fx, COL } from './fx.js?v=77';
+import { Bowl } from './table3d.js?v=79';
+import { Ambient } from './ambient.js?v=79';
+import { Fx, COL } from './fx.js?v=79';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -172,7 +172,7 @@ function resBar() {
 function fitWho() {
   const r = $('#s-lair .res'), w = $('#s-lair .topbar .who'); if (!r || !w || !r.offsetWidth) return;
   const k = r.children, used = k[k.length - 1].getBoundingClientRect().right - k[0].getBoundingClientRect().left;
-  w.style.maxWidth = Math.max(60, r.clientWidth - used - 32) + 'px';
+  w.style.maxWidth = '';   // the combined resource plaque leaves the name its room (see style)
 }
 addEventListener('resize', fitWho);
 
@@ -334,6 +334,14 @@ function renderShop() {
 }
 
 /* ================= PREP ================= */
+// the deck row scrolls sideways: arrows and stronger edge fades show there is more
+function deckEdges() {
+  const el = $('#p-set'); if (!el) return; const l = el.scrollLeft > 4, r = el.scrollLeft + el.clientWidth < el.scrollWidth - 4;
+  el.parentElement.classList.toggle('can-l', l); el.parentElement.classList.toggle('can-r', r);
+}
+$('#p-set').addEventListener('scroll', deckEdges, { passive: true }); addEventListener('resize', deckEdges);
+$('#p-morer').addEventListener('click', () => { const el = $('#p-set'); el.scrollBy({ left: el.clientWidth * 0.6, behavior: 'smooth' }); });
+$('#p-morel').addEventListener('click', () => { const el = $('#p-set'); el.scrollBy({ left: -el.clientWidth * 0.6, behavior: 'smooth' }); });
 function openPrep(d) {
   D = d;
   $('#p-stage').textContent = `Круг I · ${d.prince ? 'Князь' : 'Демон ' + (DEMONS.indexOf(d) + 1) + '/' + DEMONS.length}`;
@@ -350,7 +358,7 @@ function renderPrepDeck() {
   fixDeck();
   $('#p-dlbl').innerHTML = `Колода <b class="num">${M.deck.length}/${DECK_MAX}</b> <span>тап по карте — взять или убрать</span>`;
   const sl = $('#p-set').scrollLeft, ord = [...CARD_ORDER.filter(inDeck), ...CARD_ORDER.filter((id) => owned(id) && !inDeck(id))];
-  $('#p-set').innerHTML = ord.map((id) => `<div class="card r-${CARDS[id].rar}${inDeck(id) ? ' indeck' : ' out'}" data-d="${id}">${cardHTML(id, { sub: '' })}</div>`).join('');
+  $('#p-set').innerHTML = ord.map((id) => `<div class="card r-${CARDS[id].rar}${inDeck(id) ? ' indeck' : ' out'}" data-d="${id}">${cardHTML(id, { sub: '' })}</div>`).join(''); requestAnimationFrame(deckEdges);
   $('#p-set').querySelectorAll('[data-d]').forEach((el) => el.addEventListener('click', () => { if (toggleDeck(el.dataset.d)) renderPrepDeck(); }));
   $('#p-set').scrollLeft = sl;
 }
@@ -432,7 +440,7 @@ function cardFace(id, have) {
   const val = c.dmg ? strikeDmg(id) : m.v;
   const ch = played ? 0 : chance(id);
   const sub = played ? 'сыграна' : can ? (cardSub(id) || (c.dmg ? `урон ${val}` : '')) : F.rolled || F.rollsLeft ? (ch ? `шанс ${ch}%` : 'не собрать') : (cardSub(id) || '');
-  return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${lvDots(id)}${val}</div><img class="art" src="assets/${c.art}.webp" alt=""><div class="req">${req.join('')}</div><div class="nm">${SHY[c.name] || c.name}</div><div class="sub">${sub}</div>`;
+  return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${lvDots(id)}${val}</div><img class="art" src="assets/${c.art}.webp" alt=""><div class="req">${req.join('')}</div><div class="nm">${c.name.split(' ').map((w) => `<span>${w}</span>`).join(' ')}</div><div class="sub">${sub}</div>`;
 }
 // long one-word names may break inside the narrow uncovered strip of a fanned card (a hyphen shows only when it breaks)
 const SHY = { 'Кровопуск': 'Крово\u00ADпуск', 'Затмение': 'Затме\u00ADние', 'Святыня': 'Свя\u00ADтыня', 'Вихрь клинков': 'Вихрь клин\u00ADков', 'Стена печатей': 'Стена печа\u00ADтей' };
@@ -459,7 +467,16 @@ function layoutHall() {
 }
 addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) { layoutHall(); layoutHand(); } });
 function fitTable() {}
+// a card name never breaks inside a word: if a word does not fit the visible strip of the card, the name gets smaller
+function fitNames() {
+  document.querySelectorAll('#fan .card .nm').forEach((el) => {
+    el.style.fontSize = ''; const w = el.clientWidth; if (!w) return;
+    let f = parseFloat(getComputedStyle(el).fontSize);
+    while (f > 9 && [...el.children].some((s) => s.offsetWidth > w)) { f -= 0.5; el.style.fontSize = f + 'px'; }
+  });
+}
 function layoutHand() {
+  clearTimeout(layoutHand.t); layoutHand.t = setTimeout(fitNames, 420); requestAnimationFrame(fitNames);
   fitTable();
   const fan = $('#fan'), els = [...fan.children], n = els.length; if (!n) return;
   const W = (fan.clientWidth || 360) - 16, cw = els[0].offsetWidth || Math.min(W * 0.26, 106);
