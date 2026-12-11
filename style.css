@@ -508,3 +508,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #metags:not(:has(.tag:not(:empty))){display:none}
 .arena,.side{display:none}
 @media (max-height:700px){.bowl{width:calc(92% + 16px);margin:0 auto}.keptrow{margin-top:-8px}}
+
+.bowl{width:74%;margin:0 auto;z-index:3}
+.bowl canvas{inset:auto;left:0;position:absolute}
+#s-battle .b-wrap{overflow:visible}
+#s-battle{overflow:hidden}
+@media (max-height:700px){.bowl{width:64%}}
+.fan .card{transform-origin:50% 110%}

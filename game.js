@@ -1,4 +1,4 @@
-import { Bowl } from './bowl.js?v=10';
+import { Bowl } from './bowl.js?v=11';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -382,7 +382,7 @@ function renderHand() {
     fan.innerHTML = ''; fan.dataset.sig = ids.join();
     ids.forEach((id) => { const el = document.createElement('div'); el.dataset.id = id; el.addEventListener('click', () => play(id)); el.addEventListener('pointerenter', () => { hoverCard = id; renderDice(); }); el.addEventListener('pointerleave', () => { hoverCard = null; renderDice(); }); fan.appendChild(el); });
   }
-  const W = (fan.clientWidth || 360) - 20, cw = Math.min(W * 0.26, 106), step = Math.min(cw * 0.78, (W - cw * 1.75) / Math.max(1, n - 1)), ang = Math.min(7, 36 / Math.max(1, n - 1));
+  const W = (fan.clientWidth || 360) - 20, cw = Math.min(W * 0.26, 106), step = Math.min(cw * 0.78, (W - cw * 1.75) / Math.max(1, n - 1)), ang = Math.min(5, 24 / Math.max(1, n - 1));
   [...fan.children].forEach((el, i) => {
     const id = el.dataset.id, can = canPlay(id), played = F.played.includes(id), mid = (n - 1) / 2, k = i - mid;
     el.className = `card r-${CARDS[id].rar}` + (can ? ' can' : '') + (played ? ' played' : '') + (!can && !played ? ' no' : '');

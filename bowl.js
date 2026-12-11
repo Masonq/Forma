@@ -13,6 +13,7 @@ const PPU = IMG.a / R;      // image px per world unit
 const ELEV = Math.asin(IMG.k);
 const VIEW = IMG.w / PPU;   // world width across the canvas
 const DIE = 1.02, HALF = DIE / 2;
+const EX = 0.45;            // canvas extends this fraction of the bowl height above it, so flying dice are never cut
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class Bowl {
@@ -21,10 +22,10 @@ export class Bowl {
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setClearColor(0, 0);
-    el.appendChild(r.domElement); r.domElement.style.touchAction = 'none';
+    el.appendChild(r.domElement); el.style.touchAction = 'none'; r.domElement.style.pointerEvents = 'none';
     this.scene = new THREE.Scene();
     const D = 20;
-    this.camera = new THREE.OrthographicCamera(-VIEW / 2, VIEW / 2, IMG.cy / PPU, -(IMG.h - IMG.cy) / PPU, 0.1, 80);
+    this.camera = new THREE.OrthographicCamera(-VIEW / 2, VIEW / 2, (IMG.cy + EX * IMG.h) / PPU, -(IMG.h - IMG.cy) / PPU, 0.1, 80);
     this.camera.position.set(0, D * Math.sin(ELEV), D * Math.cos(ELEV)); this.camera.lookAt(0, 0, 0);
     this.scene.add(new THREE.HemisphereLight(0xd8dde4, 0x2a1208, 1.1));
     const key = new THREE.DirectionalLight(0xfff0d8, 2.0); key.position.set(-4, 14, 8); key.castShadow = true;
@@ -52,7 +53,7 @@ export class Bowl {
       const a = i / N * Math.PI * 2, b = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(0.5, 4, R * Math.PI / N + 0.15)) });
       b.position.set(CX + Math.cos(a) * (R + 0.5), 4, CZ + Math.sin(a) * (R + 0.5)); b.quaternion.setFromEuler(0, -a, 0); w.addBody(b);
     }
-    const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(R + 2, 0.5, R + 2)) }); lid.position.set(CX, 4.2, CZ); w.addBody(lid);
+    const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(R + 2, 0.5, R + 2)) }); lid.position.set(CX, 3.9, CZ); w.addBody(lid);
   }
   setCount(n) {
     this.dice.forEach((d) => { this.scene.remove(d.mesh); this._out(d); });
@@ -81,7 +82,7 @@ export class Bowl {
   hideAll() { this.dice.forEach((d) => { this._out(d); d.mesh.visible = false; d.state = 'hidden'; }); }
   // --- gesture: drag to shake, release to throw ---
   _gesture() {
-    const c = this.renderer.domElement; let last = null, path = 0, moved = false;
+    const c = this.el; let last = null, path = 0, moved = false;
     const pos = (e) => { const r = c.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top, t: performance.now() }; };
     c.addEventListener('pointerdown', (e) => {
       if (!this.canShake || !this.canShake()) { this._tap(e); return; }
@@ -138,11 +139,11 @@ export class Bowl {
   setGlow(ids) { this.glow = new Set(ids); }
   tween(obj, pos, quat, dur, done, arc = 0, s1 = null) { this.tweens = this.tweens.filter((t) => t.obj !== obj); this.tweens.push({ obj, p0: obj.position.clone(), p1: pos.clone(), q0: obj.quaternion.clone(), q1: quat.clone(), s0: obj.scale.x, s1: s1 ?? obj.scale.x, t: 0, dur, done, arc }); }
   pick(x, y) {
-    const w = this.el.clientWidth, h = this.el.clientHeight; this.ray.setFromCamera(new THREE.Vector2(x / w * 2 - 1, -(y / h) * 2 + 1), this.camera);
+    const w = this.renderer.domElement.clientWidth, h = this.renderer.domElement.clientHeight; this.ray.setFromCamera(new THREE.Vector2(x / w * 2 - 1, -(y / h) * 2 + 1), this.camera);
     const live = this.free(); const hit = this.ray.intersectObjects(live.map((d) => d.mesh)); if (hit.length) return hit[0].object.userData.id;
     let best = null, bd = 34; for (const d of live) { const v = d.mesh.position.clone().project(this.camera), sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h, dd = Math.hypot(sx - x, sy - y); if (dd < bd) { bd = dd; best = d.id; } } return best;
   }
-  resize() { const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); this.renderer.setSize(w, h, false); this.renderer.domElement.style.width = w + 'px'; this.renderer.domElement.style.height = h + 'px'; this.camera.updateProjectionMatrix(); }
+  resize() { const w = this.el.clientWidth, h0 = this.el.clientHeight; if (!w || !h0) return; const h = Math.round(h0 * (1 + EX)); this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); this.renderer.setSize(w, h, false); const cs = this.renderer.domElement.style; cs.width = w + 'px'; cs.height = h + 'px'; cs.top = -(h - h0) + 'px'; this.camera.updateProjectionMatrix(); }
   _loop(now) {
     requestAnimationFrame(this._loop);
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.time += dt;
