@@ -7,14 +7,14 @@ export const FACES = ['blade', 'blade', 'fire', 'fire', 'seal', 'eye']; // +x -x
 const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((v) => new THREE.Vector3(...v));
 // Table image table.webp (1536x540): velvet floor centre (770,260) px, half-width 570 px; notches at y=366
 const IMG = { w: 1536, h: 770, cx: 768, cy: 285, a: 570, notchY: 366, notchX: [384, 582, 766, 950, 1144] };
-const HW = 4.0, HD = 0.69;  // HW: scale (velvet half-width in world units); HD: velvet floor half-depth
+const HW = 4.0, HD = 0.835; // deeper than a tumbling die's widest diagonal (1.6), or a die can wedge between the walls and hang in the air  // HW: scale (velvet half-width in world units); HD: velvet floor half-depth
 // the velvet floor is a trapezoid in the painting: narrower at the back wall than at the front rim
 const WB = 3.85, WF = 4.1;
 const xLim = (z) => WB + (Math.max(-HD, Math.min(HD, z - CZ_)) + HD) / (2 * HD) * (WF - WB);
 const PPU = IMG.a / HW;
 const ELEV = Math.PI / 6;    // 30 degrees
 const VIEW = IMG.w / PPU;
-const CX = (IMG.cx - IMG.w / 2) / PPU, CZ = 0, CZ_ = 0;
+const CX = (IMG.cx - IMG.w / 2) / PPU, CZ = -0.115, CZ_ = -0.115;  // back wall at -0.95, front at +0.72
 const DIE = 0.92, HALF = DIE / 2;
 const KEEP_S = 0.6;
 const NOTCH = IMG.notchX.map((x) => { const yc = HALF * KEEP_S - 0.02; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((IMG.notchY - IMG.cy) / PPU + yc * Math.cos(ELEV)) / Math.sin(ELEV)); });
@@ -186,7 +186,7 @@ export class Bowl {
     for (const d of fr) {
       d.value = null; const b = d.body; b.wakeUp(); const spread = (order.indexOf(d) - (fr.length - 1) / 2) * 2.6;
       const toC = (CX - b.position.x) * 1.1 + spread, toZ = (CZ + 0.15 - b.position.z) * 3;
-      b.velocity.set(hx + toC + (Math.random() - .5) * 3, -5 - down - Math.random() * 3, toZ + 2 + (Math.random() - .5) * 2);
+      b.velocity.set(hx + toC + (Math.random() - .5) * 3, -11 - down - Math.random() * 3, toZ + 2 + (Math.random() - .5) * 2);
       const sg = () => (Math.random() < 0.5 ? -1 : 1), S = 16 + pw * 12;
       const w0 = b.angularVelocity; b.angularVelocity.set(w0.x * 0.7 + sg() * (S * 0.5 + Math.random() * 6), w0.y * 0.5 + sg() * (2 + Math.random() * 5), w0.z * 0.7 + sg() * (S * 0.5 + Math.random() * 6));  // keeps the spin it had in the hand
     }
