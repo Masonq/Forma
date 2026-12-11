@@ -1,5 +1,16 @@
-import { Bowl } from './table3d.js?v=74';
-import { Ambient } from './ambient.js?v=74';
+import { Bowl } from './table3d.js?v=75';
+import { Ambient } from './ambient.js?v=75';
+// Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
+(() => {
+  const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
+  try {
+    TG.ready(); TG.expand(); TG.disableVerticalSwipes && TG.disableVerticalSwipes();
+    TG.setHeaderColor && TG.setHeaderColor('#050403'); TG.setBackgroundColor && TG.setBackgroundColor('#050403');
+    const ins = () => { const a = TG.safeAreaInset || {}, b = TG.contentSafeAreaInset || {}, r = document.documentElement.style;
+      r.setProperty('--tg-top', ((a.top || 0) + (b.top || 0)) + 'px'); r.setProperty('--tg-bot', ((a.bottom || 0) + (b.bottom || 0)) + 'px'); };
+    ins(); TG.onEvent('safeAreaChanged', ins); TG.onEvent('contentSafeAreaChanged', ins); TG.onEvent('viewportChanged', () => dispatchEvent(new Event('resize')));
+  } catch (e) {}
+})();
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -543,6 +554,7 @@ function renderButtons() {
 }
 function renderAll() { renderTop(); renderMe(); renderDice(); renderHand(); renderButtons(); }
 function canShake() { return F && !F.over && !F.busy && F.rollsLeft > 0 && !F.played.length && F.dice.some((d) => !d.kept && !d.used); }
+function hasWebGL() { try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (e) { return false; } }
 function ensureBowl() {
   if (bowl) return;
   bowl = new Bowl($('#bowl'), { faceUrl: 'assets/', onClack: (k) => buzz(Math.round(4 + k * 10)) });
@@ -560,7 +572,11 @@ function startBattle() {
   F = { dhp: D.hp, dsh: 0, dweak: 0, php: HUNTER.hp, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3 };
   hoverCard = null; handFocus = -1; $('#fan').innerHTML = ''; $('#fan').dataset.sig = '';
   const art = $('#demonArt'); art.className = 'demon-art'; art.src = `assets/${D.id}2.webp?v=2`;
-  show('s-battle'); ensureBowl(); if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt')); layoutHall(); newTurn();
+  show('s-battle'); layoutHall();
+  try { if (!hasWebGL()) throw new Error('no webgl'); ensureBowl(); } catch (err) {
+    F.over = true; modal('<h2>Стол не запустился</h2><p>Браузеру не хватает 3D-графики (WebGL), без неё кубики не бросить.</p><p class="small">Обнови Telegram или открой игру в Chrome/Safari. Если не поможет — включи аппаратное ускорение в настройках браузера.</p><div class="mrow"><button class="gbtn primary" data-a="lair"><span class="lbl">В логово</span></button></div>'); return;
+  }
+  if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt')); layoutHall(); newTurn();
 }
 // a battle that was left (surrender) or replaced by a new one must not go on in the background
 const gone = (f) => F !== f || f.over;
@@ -685,6 +701,7 @@ function finish(won, text) {
 $('#mbox').addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return; closeModal();
   if (b.dataset.a === 'lair' && F && !F.over) { F.over = true; F.busy = false; }   // surrender: the battle stops here
+  if (b.dataset.a === 'giveup') { modal('<h2>Сдаться?</h2><p>Бой будет проигран, награды не будет.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Продолжить бой</span></button><button class="gbtn danger" data-a="lair"><span class="lbl">Сдаться</span></button></div>'); return; }
   if (b.dataset.a === 'again') startBattle(); else if (b.dataset.a === 'resume') {} else openLair();
 });
 $('#b-roll').addEventListener('click', roll);
@@ -694,7 +711,7 @@ const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p class="tiplin
 const globeInfo = (hp) => modal(hp ? `<h2>Здоровье</h2><p>Сколько ударов ты ещё выдержишь. Мигающая часть полосы — сколько здоровья отнимет удар демона в конце хода.</p><ul class="mrules"><li>Синий щит над полосой здоровья — блок: он поглощает урон этого хода.</li><li>Здоровье на 0 — бой проигран.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>` : `<h2>Свечи душ</h2><p>Каждый кубик, потраченный на сыгранную карту, зажигает одну свечу.</p><ul class="mrules"><li>Горят все ${MILL_MAX} свечей — души сами бьют демона на ${MILL_DMG} урона, сквозь любой щит, и свечи гаснут. Лишние души зажигают свечи заново.</li><li>Свечи горят и между ходами, ничего тратить не нужно.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
 $('#gHp').addEventListener('click', () => globeInfo(true)); $('#chalice').addEventListener('click', () => globeInfo(false));
 $('#b-info').addEventListener('click', ruleInfo); $('#rule').addEventListener('click', ruleInfo);
-$('#b-pause').addEventListener('click', () => { if (F.over) return; modal('<h2>Пауза</h2><p>Бой подождёт.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Продолжить</span></button><button class="gbtn danger" data-a="lair"><span class="lbl">Сдаться</span></button></div>'); });
+$('#b-pause').addEventListener('click', () => { if (F.over) return; modal('<h2>Пауза</h2><p>Бой подождёт.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Продолжить</span></button><button class="gbtn danger" data-a="giveup"><span class="lbl">Сдаться</span></button></div>'); });
 addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) layoutHand(); });
 document.addEventListener('keydown', (e) => {
   if (!$('#s-battle').classList.contains('on') || !F || $('#modal').classList.contains('on')) return;
