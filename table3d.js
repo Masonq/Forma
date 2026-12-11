@@ -113,7 +113,7 @@ export class Bowl {
       d.mesh.position.copy(d.body.position); d.mesh.quaternion.copy(d.body.quaternion);
     });
   }
-  hideAll() { this.dice.forEach((d) => { this._out(d); d.mesh.visible = false; d.state = 'hidden'; d.slot = -1; d.mesh.scale.setScalar(1); }); this.tweens = []; }
+  hideAll() { this._hold = null; this._auto = null; this.rolling = false; this.dice.forEach((d) => { this._out(d); d.mesh.visible = false; d.state = 'hidden'; d.slot = -1; d.mesh.scale.setScalar(1); }); this.tweens = []; }   // a throw still in the air (left battle) is dropped
   // --- gesture: press the table and the dice jump into the hand, they hover and tumble under the finger, release throws them ---
   // Gesture: press the table -> the dice jump into the hand at once. Lift them UP (at least ~a finger's width above the tray),
   // shake, release -> throw. Released without lifting -> nothing happens: the dice go back exactly as they were, no roll is used.

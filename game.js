@@ -528,7 +528,10 @@ function startBattle() {
   const art = $('#demonArt'); art.className = 'demon-art'; art.src = `assets/${D.id}2.webp?v=2`;
   show('s-battle'); ensureBowl(); if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt')); layoutHall(); newTurn();
 }
+// a battle that was left (surrender) or replaced by a new one must not go on in the background
+const gone = (f) => F !== f || f.over;
 async function newTurn() {
+  const f = F;
   F.turn++; F.order = []; F.played = []; F.rolled = false; F.next = 0; F.block = 0; F.hist = []; F.strikes = 0;
   F.maxRolls = maxRolls(); F.rollsLeft = F.maxRolls;
   F.dice = Array.from({ length: 5 }, (_, i) => ({ id: i, v: null, kept: false, used: false }));
@@ -536,7 +539,7 @@ async function newTurn() {
   if (F.turn > 30) return finish(false, 'Рассвет. Демон ушёл с первыми лучами.');
   renderAll();
   if (F.burn > 0) {
-    F.busy = true; renderButtons(); const b = F.burn; F.php -= b; F.lostHp += b; F.burn--; pop(`−${b}`, 'Горение', 'red', 'me'); renderAll(); await sleep(700); F.busy = false;
+    F.busy = true; renderButtons(); const b = F.burn; F.php -= b; F.lostHp += b; F.burn--; pop(`−${b}`, 'Горение', 'red', 'me'); renderAll(); await sleep(700); if (gone(f)) return; F.busy = false;
     if (F.php <= 0) return finish(false, 'Огонь Амона догорел вместе с тобой.');
     renderAll();
   }
@@ -589,7 +592,7 @@ async function play(id) {
   hoverCard = null; renderAll();
   if (F.dhp <= 0) return win();
   if (F.mill >= MILL_MAX) {
-    F.busy = true; renderButtons(); await sleep(450); F.mill = 0; const r = hitDemon(MILL_DMG, true); pop(r.real, 'Чаша душ', 'gold'); F.busy = false; F.hist = []; renderAll();
+    const f = F; F.busy = true; renderButtons(); await sleep(450); if (gone(f)) return; F.mill = 0; const r = hitDemon(MILL_DMG, true); pop(r.real, 'Чаша душ', 'gold'); F.busy = false; F.hist = []; renderAll();
     if (F.dhp <= 0) return win();
   }
 }
@@ -602,22 +605,22 @@ function undo() {
 }
 async function endTurn() {
   if (F.busy || F.over || !F.rolled) return;
-  F.busy = true; F.hist = []; renderButtons();
-  if (D.id === 'amon' && F.strikes === 0) { F.burn += 4; pop('🔥 Горение 4', 'ход без удара', 'red', 'me'); renderMe(); await sleep(650); }
+  const f = F; F.busy = true; F.hist = []; renderButtons();
+  if (D.id === 'amon' && F.strikes === 0) { F.burn += 4; pop('🔥 Горение 4', 'ход без удара', 'red', 'me'); renderMe(); await sleep(650); if (gone(f)) return; }
   F.dsh = 0;
   const m = moveOf(F.mi); F.mi++;
   for (const x of m) {
     if (x.t === 'atk') {
       for (let k = 0; k < (x.n || 1); k++) {
         const v = atkVal(x), abs = Math.min(F.block, v); F.block -= abs; const real = v - abs; F.php -= real; F.lostHp += real;
-        shake(); buzz(30); pop(real ? `−${real}` : '0', 'Удар' + (abs ? ` · щит −${abs}` : ''), 'red', 'me'); renderMe(); await sleep(650);
+        shake(); buzz(30); pop(real ? `−${real}` : '0', 'Удар' + (abs ? ` · щит −${abs}` : ''), 'red', 'me'); renderMe(); await sleep(650); if (gone(f)) return;
         if (F.php <= 0) return finish(false, `${D.name} забирает твою душу. Попробуй ещё раз — кости переменчивы.`);
       }
-    } else { F.dsh += x.v; pop(`🛡 ${x.v}`, x.t === 'sleep' ? 'Бельфегор засыпает' : 'Щит демона', 'blue'); renderTop(); await sleep(650); }
+    } else { F.dsh += x.v; pop(`🛡 ${x.v}`, x.t === 'sleep' ? 'Бельфегор засыпает' : 'Щит демона', 'blue'); renderTop(); await sleep(650); if (gone(f)) return; }
   }
   F.dweak = 0; F.busy = false; newTurn();
 }
-async function win() { F.over = true; F.busy = true; renderButtons(); $('#demonArt').classList.add('dead'); await sleep(950); finish(true); }
+async function win() { const f = F; F.over = true; F.busy = true; renderButtons(); $('#demonArt').classList.add('dead'); await sleep(950); if (F !== f) return; finish(true); }
 function finish(won, text) {
   F.over = true; F.busy = false; renderButtons();
   const idx = DEMONS.indexOf(D);
@@ -646,6 +649,7 @@ function finish(won, text) {
 }
 $('#mbox').addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return; closeModal();
+  if (b.dataset.a === 'lair' && F && !F.over) { F.over = true; F.busy = false; }   // surrender: the battle stops here
   if (b.dataset.a === 'again') startBattle(); else if (b.dataset.a === 'resume') {} else openLair();
 });
 $('#b-roll').addEventListener('click', roll);
@@ -658,7 +662,7 @@ $('#b-info').addEventListener('click', ruleInfo); $('#rule').addEventListener('c
 $('#b-pause').addEventListener('click', () => { if (F.over) return; modal('<h2>Пауза</h2><p>Бой подождёт.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Продолжить</span></button><button class="gbtn danger" data-a="lair"><span class="lbl">Сдаться</span></button></div>'); });
 addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) layoutHand(); });
 document.addEventListener('keydown', (e) => {
-  if (!$('#s-battle').classList.contains('on') || !F) return;
+  if (!$('#s-battle').classList.contains('on') || !F || $('#modal').classList.contains('on')) return;
   if (e.code === 'Space') { e.preventDefault(); roll(); } else if (e.key === 'Enter') endTurn(); else if (e.key === 'z') undo();
 });
 boot();
