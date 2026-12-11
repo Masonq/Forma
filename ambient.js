@@ -2,7 +2,7 @@
 // Two canvases: one between the background picture and the demon, one just in front of the demon (smoke).
 const BG = { w: 864, h: 1536 };
 let FX = {};
-fetch('assets/hall_fx.json?v=1').then((r) => r.json()).then((j) => (FX = j)).catch(() => {});
+fetch('assets/hall_fx.json?v=2').then((r) => r.json()).then((j) => (FX = j)).catch(() => {});
 const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 
 export class Ambient {

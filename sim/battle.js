@@ -12,16 +12,16 @@ const PROFILES = {
   strong: [['whirl', 4], ['fireball', 4], ['ward', 4], ['bleed', 3], ['brand', 3], ['inferno', 2]].map(([id, lv]) => ({ id, lv })),
 };
 
-function run(deck, demon, n, seed = 1, alpha, casual) {
+function run(deck, demon, n, seed = 1, alpha, casual, hp) {
   const R = rng(seed), stats = { turns: 0, plays: {}, cardDmg: {}, millHits: 0, dealt: 0, burnDmg: 0 };
-  let wins = 0, wTurns = 0, lost = 0, stars = [0, 0, 0, 0], why = {};
+  let wins = 0, wTurns = 0, lost = 0, stars = [0, 0, 0, 0], why = {}, tolls = 0, fire = 0, steals = 0;
   for (let i = 0; i < n; i++) {
-    const r = E.fight(deck, demon, { rand: R, stats, alpha, casual });
+    const r = E.fight(deck, demon, { rand: R, stats, alpha, casual, hp });
     const rw = E.reward(r, demon, null, R);
     if (r.won) { wins++; wTurns += r.turns; stars[rw.stars]++; } else why[r.why] = (why[r.why] || 0) + 1;
-    lost += r.lostHp;
+    lost += r.lostHp; tolls += r.tolls; fire += r.fire; steals += r.steals;
   }
-  return { win: wins / n, turns: wins ? wTurns / wins : 0, lost: lost / n, mill: stats.millHits / n, stats, stars: stars.map((s) => s / n), why, n };
+  return { win: wins / n, turns: wins ? wTurns / wins : 0, lost: lost / n, mill: stats.millHits / n, stats, stars: stars.map((s) => s / n), why, n, tolls: tolls / n, fire: fire / n, steals: steals / n };
 }
 module.exports = { run, PROFILES, G, E };
 

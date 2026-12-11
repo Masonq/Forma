@@ -11,19 +11,21 @@ function loadData(src = SRC) {
   const a = src.indexOf('const SYM ='), b = src.indexOf('let D = DEMONS[0];');
   if (a < 0 || b < 0) throw new Error('DATA block not found in game.js');
   const body = src.slice(a, b).replace(/const GLYPH = \{[\s\S]*?\n\};\nconst glyph[^\n]*\n/, '');
-  const fin = src.match(/const souls = won \? \(D\.prince \? (\d+) : (\d+)\) \+ Math\.max\(0, D\.best - F\.turn\) \* (\d+) : Math\.round\(F\.dmgDone \/ (\d+)\);/);
-  const brim = src.match(/const brim = won \? \(D\.prince \? (\d+) : (\d+)\) : 0;/);
+  // rewards per circle live in CIRCLES[].rew (read with the data); the loss reward is a constant in finish()
+  const loss = src.match(/: Math\.round\(F\.dmgDone \/ (\d+)\)\) \* \(x2 \? 2 : 1\);/);
+  const hp = src.match(/get hp\(\) \{ return (\d+) \+ (\d+) \* \(hunterLv\(\)\.L - 1\); \}/);
   const turnCap = src.match(/if \(F\.turn > (\d+)\) return finish/);
-  const burnAdd = src.match(/F\.burn \+= (\d+);/);
+  const burnAdd = src.match(/F\.burn = Math\.max\(F\.burn, (\d+)\);/);
   const invis = src.match(/if \(invisible\(\)\) d = Math\.round\(d \* ([\d.]+)\)/);
   const startBrim = src.match(/souls: 0, brim: (\d+), keys: (\d+)/);
   const speed = src.match(/return Math\.max\(1, Math\.ceil\(left \/ (\d+)\)\);/);
   const lostChest = src.match(/Math\.round\(CHESTS\[t\]\.souls\[1\] \* ([\d.]+)\)/);
   if (!speed || !lostChest) throw new Error('chest constants not found in game.js');
-  if (!fin || !brim || !turnCap || !burnAdd || !invis || !startBrim) throw new Error('reward/rule constants not found in game.js');
-  const data = new Function(body + '\nreturn { SYM, FACES, RARS, CARDS, CARD_ORDER, START, MAX_LV, NEED, COST, CHESTS, CH_ORDER, DROP, SPIN_UP, SHOP, HUNTER, MILL_MAX, MILL_DMG, DEMONS };')();
-  data.WIN_SOULS = { prince: +fin[1], base: +fin[2], perTurn: +fin[3] }; data.LOSS_DIV = +fin[4];
-  data.WIN_BRIM = { prince: +brim[1], base: +brim[2] };
+  if (!loss || !hp || !turnCap || !burnAdd || !invis || !startBrim) throw new Error('reward/rule constants not found in game.js');
+  const data = new Function(body + '\nreturn { SYM, FACES, RARS, CARDS, CARD_ORDER, START, MAX_LV, NEED, COST, CHESTS, CH_ORDER, DROP, SPIN_UP, SHOP, MILL_MAX, MILL_DMG, FIRST_BLOOD, CIRCLES, DEMONS };')();
+  data.LOSS_DIV = +loss[1];
+  data.HP = (L) => +hp[1] + +hp[2] * (L - 1);   // hunter health at level L
+  data.HUNTER = { hp: data.HP(1) };
   data.TURN_CAP = +turnCap[1]; data.BURN_ADD = +burnAdd[1]; data.INVIS = +invis[1];
   data.SPEED_DIV = +speed[1]; data.LOST_CHEST = +lostChest[1];
   data.START_BRIM = +startBrim[1]; data.START_KEYS = +startBrim[2];
@@ -79,39 +81,42 @@ function makeEngine(G) {
       for (let i = 0; i < cards.length; i++) if (m & (1 << i)) { ids.push(i); n += cards[i].n; for (let k = 0; k < 4; k++) req[k] += cards[i].req[k]; }
       if (n <= 5) sets.push({ m, ids, req, n });
     }
-    const F = { dhp: demon.hp, dsh: 0, php: hpMax, burn: 0, mill: 0, turn: 0, mi: 0, dmgDone: 0, lostHp: 0, millHits: 0 };
+    const F = { dhp: demon.hp, dsh: 0, php: hpMax, burn: 0, mill: 0, turn: 0, mi: 0, dmgDone: 0, lostHp: 0, millHits: 0, steals: 0, tolls: 0, fire: 0 };
+    const fb0 = opts.firstBlood ?? G.FIRST_BLOOD;   // «Первая кровь»: the first strike of the battle hits harder
     const moveOf = (k) => demon.moves[k % demon.moves.length];
     const burnSum = (b) => (b * (b + 1)) / 2;
 
     // Deterministic result of playing cards in `order` this turn, then the demon's move.
     function outcome(order) {
       const invis = demon.id === 'baal' && F.turn % 2 === 0;
-      const per = {}; let dhp = F.dhp, dsh = F.dsh, php = F.php, next = opts.firstBlood && !F.struck ? opts.firstBlood : 0, block = 0, weak = 0, mill = F.mill, strikes = 0, dealt = 0, souls = 0, millHits = 0, burn = F.burn, cleanse = false;
+      const per = {}; let dhp = F.dhp, dsh = F.dsh, php = F.php, next = fb0 && !F.struck ? fb0 : 0, spent = 0, block = 0, weak = 0, mill = F.mill, strikes = 0, dealt = 0, souls = 0, millHits = 0, burn = F.burn, cleanse = false;
       for (const i of order) {
         const c = cards[i];
         if (c.dmg) {
           let d = c.dmg + next; if (invis) d = Math.round(d * G.INVIS); next = 0; strikes++;
           let abs = 0; if (!c.C.pierce && dsh) { abs = Math.min(dsh, d); dsh -= abs; }
-          const real = Math.min(dhp, d - abs); dhp -= real; dealt += real; per[i] = real;
+          const skin = demon.skin && d - abs < demon.skin;   // Mammon: a blow weaker than skin after the shield does nothing
+          const real = skin ? 0 : Math.min(dhp, d - abs); dhp -= real; dealt += real; per[i] = real;
         }
         if (c.block) block += c.block;
         if (c.heal) php = Math.min(hpMax, php + c.heal);
         if (c.next) next += c.next;
         if (c.weaken) weak += c.weaken;
         if (c.C.cleanse) { burn = 0; cleanse = true; }
-        const before = mill; mill = Math.min(G.MILL_MAX, mill + c.n); souls += mill - before;
+        mill += c.n; souls += c.n; spent += c.n;   // souls above the cup stay for the next volley
         if (dhp <= 0) return { win: true, dealt, order, millHits, per };
-        if (mill >= G.MILL_MAX) { mill = 0; millHits++; const real = Math.min(dhp, G.MILL_DMG); dhp -= real; dealt += real; if (dhp <= 0) return { win: true, dealt, order, millHits, per }; }
+        if (mill >= G.MILL_MAX) { mill -= G.MILL_MAX; millHits++; const real = Math.min(dhp, G.MILL_DMG); dhp -= real; dealt += real; if (dhp <= 0) return { win: true, dealt, order, millHits, per }; }
       }
       // end of turn
-      let burnAdd = 0; if (demon.id === 'amon' && strikes === 0) { burnAdd = G.BURN_ADD; }
-      let taken = 0;
+      let burnAdd = 0; if (demon.id === 'amon' && strikes === 0) { burnAdd = Math.max(0, G.BURN_ADD - burn); }   // a new fire: max(burn, 4)
+      const fire = demon.unusedDmg ? (5 - spent) * demon.unusedDmg : 0;   // Aim: every die not spent burns (no block)
+      let taken = fire;
       for (const x of moveOf(F.mi)) if (x.t === 'atk') for (let k = 0; k < (x.n || 1); k++) { const v = Math.max(0, x.v - weak), a = Math.min(block, v); block -= a; taken += v - a; }
       const php2 = php - taken;
       const burnFuture = burnSum(burn + burnAdd) - burnSum(burn);  // extra burn this choice costs (cleanse saves the rest)
       const burnSaved = cleanse ? burnSum(F.burn) : 0;
       const dead = php2 <= 0 || php2 - (burn + burnAdd) <= 0;
-      return { win: false, dealt, order, millHits, per, dhp, dsh, php: php2, mill, burn: burn + burnAdd, taken, healed: php - F.php + 0, souls, dead, burnFuture, burnSaved };
+      return { win: false, dealt, order, millHits, per, dhp, dsh, php: php2, mill, burn: burn + burnAdd, taken, fire, healed: php - F.php + 0, souls, dead, burnFuture, burnSaved };
     }
     function score(o) {
       if (o.win) return 10000 - 0;
@@ -133,14 +138,17 @@ function makeEngine(G) {
       if (F.turn > G.TURN_CAP) return finish(false, 'cap');
       if (F.burn > 0) { F.php -= F.burn; F.lostHp += F.burn; if (st) st.burnDmg += F.burn; F.burn--; if (F.php <= 0) return finish(false, 'burn'); }
       const maxRolls = demon.id === 'belphegor' || (demon.id === 'agares' && F.turn % 3 === 0) ? 2 : 3;
+      const nd = demon.chainEvery && F.turn % demon.chainEvery === 0 ? 4 : 5;   // Gaap: one die in chains — neither kept nor spent
+      const tollW = demon.toll ? alpha * (1 + 12 / Math.max(1, F.php)) * demon.toll : 0;   // Plutus: what a paid re-roll costs the bot
       // value of every set this turn (independent of dice)
       const base = score(outcome([]));
       const val = sets.map((s) => { const b = bestOrder(s); return { gain: Math.max(0, b.s - base), o: b.o }; });
       if (opts.log) opts.log("  base " + base.toFixed(1) + " " + sets.map((s, j) => s.ids.map((i) => cards[i].id).join("+") + ":" + val[j].gain.toFixed(1)).join(" "));
       // rolling
-      let dice = [0, 0, 0, 0, 0].map(() => -1), kept = [false, false, false, false, false], rolls = maxRolls;
-      for (;;) {
-        for (let i = 0; i < 5; i++) if (!kept[i]) dice[i] = FACE_I[Math.floor(R() * FACE_I.length)];
+      let dice = Array(nd).fill(-1), kept = Array(nd).fill(false), rolls = maxRolls;
+      for (let first = true; ; first = false) {
+        if (!first && demon.toll) { F.php -= demon.toll; F.lostHp += demon.toll; F.tolls += demon.toll; }
+        for (let i = 0; i < nd; i++) if (!kept[i]) dice[i] = FACE_I[Math.floor(R() * FACE_I.length)];
         rolls--;
         const cnt = [0, 0, 0, 0]; dice.forEach((d) => cnt[d]++);
         // choose a target set by expected gain
@@ -152,11 +160,11 @@ function makeEngine(G) {
           for (let k = 0; k < 4; k++) { const h = Math.min(cnt[k], s.req[k]); need[k] = s.req[k] - h; have += h; }
           const ok = need[0] + need[1] + need[2] + need[3] === 0;
           if (ok && g > bestNow) bestNow = g;
-          const e = ok ? g : g * pDone(need, 5 - have, rolls);
+          const e = ok ? g : g * pDone(need, nd - have, rolls);
           if (e > be) { be = e; bi = j; }
         }
         if (opts.log) opts.log(`  roll ${dice.join("")} left ${rolls} target ${bi >= 0 ? sets[bi].ids.map((i) => cards[i].id).join("+") : "-"} E ${be.toFixed(1)} now ${bestNow.toFixed(1)}`);
-        if (rolls <= 0 || bi < 0 || be <= bestNow + 1e-9) break;
+        if (rolls <= 0 || bi < 0 || be <= bestNow + tollW + 1e-9 || (demon.toll && F.php <= demon.toll)) break;
         // keep the dice for the target, reroll the rest
         const need = sets[bi].req.slice(); kept = dice.map((d) => (need[d] > 0 ? (need[d]--, true) : false));
         if (kept.every(Boolean)) break;
@@ -165,7 +173,9 @@ function makeEngine(G) {
       const cnt = [0, 0, 0, 0]; dice.forEach((d) => cnt[d]++);
       let pj = -1, pg = 0;
       for (let j = 0; j < sets.length; j++) { const s = sets[j]; if (s.req.every((r, k) => r <= cnt[k]) && val[j].gain > pg) { pg = val[j].gain; pj = j; } }
-      const o = pj >= 0 ? val[pj].o : outcome([]);
+      // the values were computed before the tolls were paid: recount the chosen set with today's health
+      if (demon.toll && F.tolls) for (const v of val) v.o = null;
+      const o = pj >= 0 ? (val[pj].o || bestOrder(sets[pj]).o) : outcome([]);
       if (st) { st.turns++; if (pj >= 0) for (const i of o.order) { const id = cards[i].id; st.plays[id] = (st.plays[id] || 0) + 1; } st.millHits += o.millHits; }
       if (st && pj >= 0) for (const [i, d] of Object.entries(o.per)) st.cardDmg[cards[i].id] = (st.cardDmg[cards[i].id] || 0) + d;
       if (opts.log) opts.log(`t${F.turn} php${F.php} dhp${F.dhp} mill${F.mill} burn${F.burn} dice ${dice.join("")} play ${pj >= 0 ? o.order.map((i) => cards[i].id).join("+") : "-"} dealt ${o.dealt} taken ${o.taken}`);
@@ -173,26 +183,30 @@ function makeEngine(G) {
       F.dmgDone += o.dealt; F.millHits += o.millHits;
       if (st) st.dealt += o.dealt;
       if (o.win) { F.dhp = 0; return finish(true); }
+      if (demon.steal && F.turn % demon.stealEvery === 0 && o.dhp >= demon.hp * demon.stealStop) F.steals++;   // Mammon steals souls (economy only)
+      F.fire += o.fire || 0;
       F.dhp = o.dhp; F.mill = o.mill; F.lostHp += Math.max(0, F.php - o.php); F.php = o.php; F.burn = o.burn;
       // demon shield from this move lasts through the next turn
       F.dsh = 0; for (const x of moveOf(F.mi)) if (x.t !== 'atk') F.dsh += x.v;
       F.mi++;
       if (F.php <= 0) return finish(false, 'hit');
     }
-    function finish(won, why) { return { won, why, turns: F.turn, lostHp: Math.min(hpMax, F.lostHp), php: Math.max(0, F.php), dmgDone: F.dmgDone, millHits: F.millHits }; }
+    function finish(won, why) { return { won, why, turns: F.turn, lostHp: Math.min(hpMax, F.lostHp), php: Math.max(0, F.php), dmgDone: F.dmgDone, millHits: F.millHits, steals: F.steals, tolls: F.tolls, fire: F.fire }; }
   }
   function permute(a) { if (a.length <= 1) return [a]; const out = []; a.forEach((x, i) => permute([...a.slice(0, i), ...a.slice(i + 1)]).forEach((p) => out.push([x, ...p]))); return out; }
 
   // ---- rewards, exactly as finish() in game.js ----
   function reward(res, demon, M, R) {
     const stars = res.won ? 1 + (res.lostHp <= G.HUNTER.hp * 0.5 ? 1 : 0) + (res.turns <= demon.best ? 1 : 0) : 0;
-    const souls = res.won ? (demon.prince ? G.WIN_SOULS.prince : G.WIN_SOULS.base) + Math.max(0, demon.best - res.turns) * G.WIN_SOULS.perTurn : Math.round(res.dmgDone / G.LOSS_DIV);
-    const brim = res.won ? (demon.prince ? G.WIN_BRIM.prince : G.WIN_BRIM.base) : 0;
+    const RW = demon.c.rew;
+    const souls = res.won ? (demon.prince ? RW.prince : RW.souls) + Math.max(0, demon.best - res.turns) * RW.turn : Math.round(res.dmgDone / G.LOSS_DIV);
+    const brim = res.won ? (demon.prince ? RW.pbrim : RW.brim) : 0;
     let chest = null;
+    if (M && !res.won && res.steals) M.souls = Math.round(M.souls * (1 - demon.steal) ** res.steals);   // a lost fight keeps what Mammon stole
     if (M && res.won) {
       M.wins++;
-      chest = M.wins === 1 ? 'iron' : G.CH_ORDER[pickW(G.DROP[stars], R)];
-      if (demon.prince && G.CH_ORDER.indexOf(chest) < 2) chest = 'gold';
+      chest = M.wins === 1 ? 'iron' : G.CH_ORDER[Math.min(G.CH_ORDER.length - 1, pickW(G.DROP[stars], R) + RW.chestUp)];
+      if (demon.prince && G.CH_ORDER.indexOf(chest) < G.CH_ORDER.indexOf(RW.pmin)) chest = RW.pmin;
     }
     return { stars, souls, brim, chest };
   }

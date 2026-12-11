@@ -1,0 +1,44 @@
+
+== new: 1 deck(s), avg card level 1.00, hunter HP 50–50 — slash1 whirl1 fireball1 ward1 cut1
+demon       win%  turns(win)  hpLost  cup/fight  3★%  rule
+plutus       2.0         5.7    49.9       1.70    0  toll 7.7 HP/fight
+gaap         0.3         5.3    50.0       1.47    0  
+aim          6.6         5.7    49.7       1.55    0  fire 19.9 HP/fight
+mammon       0.0         0.0    50.0       1.96    0  thefts 1.78/fight
+
+== mid: 24 deck(s), avg card level 2.26, hunter HP 56–58
+demon       win%  turns(win)  hpLost  cup/fight  3★%  rule
+plutus      75.6         6.3    46.6       2.48    2  toll 7.3 HP/fight
+gaap        65.1         6.9    49.0       2.41    2  
+aim         55.8         5.8    49.6       2.23    3  fire 19.5 HP/fight
+mammon      40.4         8.4    52.5       3.17    0  thefts 1.73/fight
+
+== c1: 24 deck(s), avg card level 1.61, hunter HP 54–56
+demon       win%  turns(win)  hpLost  cup/fight  3★%  rule
+plutus      39.3         6.4    50.2       2.30    2  toll 7.4 HP/fight
+gaap        24.9         7.0    51.7       2.10    1  
+aim         30.8         5.7    51.5       2.00    1  fire 19.9 HP/fight
+mammon      12.3         8.4    52.9       2.60    1  thefts 1.80/fight
+
+== strong: 24 deck(s), avg card level 4.04, hunter HP 64–70
+demon       win%  turns(win)  hpLost  cup/fight  3★%  rule
+plutus      99.6         4.4    31.3       1.54   34  toll 7.6 HP/fight
+gaap        98.9         5.1    34.2       1.59   28  
+aim         96.9         4.3    31.5       1.52   39  fire 12.5 HP/fight
+mammon      98.8         5.7    35.9       2.16   22  thefts 0.85/fight
+
+card usage in mid+strong career decks (deck share across 2×24 decks; played per turn when in deck; damage per play):
+slash      in  69% of decks, played  30% of turns, 7.3 dmg/play
+whirl      in  42% of decks, played  20% of turns, 16.7 dmg/play
+fireball   in  67% of decks, played  30% of turns, 20.2 dmg/play
+ward       in  25% of decks, played  16% of turns
+cut        in  42% of decks, played  19% of turns
+chains     in  27% of decks, played  16% of turns
+bleed      in  42% of decks, played  27% of turns, 10.2 dmg/play
+brand      in  69% of decks, played  32% of turns, 10.0 dmg/play
+wall       in  73% of decks, played  16% of turns
+censer     in  38% of decks, played  33% of turns, 7.5 dmg/play
+eclipse    in  23% of decks, played  10% of turns
+inferno    in  46% of decks, played  20% of turns, 39.2 dmg/play
+relic      in  15% of decks, played  27% of turns, 27.0 dmg/play
+judgment   in  25% of decks, played  25% of turns, 51.6 dmg/play
