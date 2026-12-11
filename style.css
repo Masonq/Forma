@@ -465,7 +465,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .fan .card .nm{font-size:13px}
 .fan .card .sub{font-size:10px;min-height:12px}
 .fan .card .kindtag{position:absolute;top:4px;left:5px;font-size:9px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
-.fan .card.can{z-index:5}
+.fan .card.can{}
 .fan .card.played{opacity:.25}
 .b-actions{grid-template-columns:48px 1fr 1fr;height:clamp(48px,7vh,60px);margin-top:6px}
 @media (max-height:700px){.fan{height:132px}.fan .card{width:min(24vw,92px)}.fan .card .sub{display:none}.d-row b,.d-row span{font-size:22px}.intent{padding:4px 9px;font-size:15px}.intent-row{min-height:30px;margin-top:4px}.bowl{width:min(56vw,28vh)}}

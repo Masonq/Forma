@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=39';
+import { Bowl } from './table3d.js?v=40';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -423,7 +423,7 @@ function layoutHand() {
   els.forEach((el, i) => (el.dataset.slot = slot[i]));
   els.forEach((el, i) => {
     const s = slot[i], kk = s - c0;
-    let x = kk * step, y = Math.abs(kk) * Math.abs(kk) * 1.6, rot = kk * 2.2, sc = 1, z = 10 + s - Math.abs(kk);
+    let x = kk * step, y = Math.abs(kk) * Math.abs(kk) * 1.6, rot = kk * 2.2, sc = 1, z = 10 + s;  // plain fan order: each card lies over the one to its left
     if (fs >= 0) { if (s < fs) x -= gap * 0.55; if (s > fs) x += gap * 0.55; }
     if (i === handFocus) { y -= cw * 0.42; rot = 0; sc = 1.16; z = 60; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
     else if (can[i] && final) { y -= 10; z += 20; }
@@ -431,7 +431,7 @@ function layoutHand() {
     el.classList.toggle('dimmed', final && !can[i] && i !== handFocus);
     el.classList.toggle('blink', can[i] && !final);
     el.style.transform = `translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc})`;
-    el.style.zIndex = z; el.classList.toggle('focus', i === handFocus);
+    el.style.zIndex = String(Math.round(z)); el.classList.toggle('focus', i === handFocus);
   });
 }
 function renderHand() {
