@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=21';
+import { Bowl } from './table3d.js?v=22';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -78,8 +78,18 @@ function fresh() { const cards = {}; START.forEach((id) => (cards[id] = { lv: 1,
 let M;
 try { M = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { M = fresh(); }
 M = Object.assign(fresh(), M);
+if (!Array.isArray(M.deck)) M.deck = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} };
 const owned = (id) => !!M.cards[id];
+// battle deck: at most DECK_MAX cards go into a fight
+const DECK_MAX = 6;
+function fixDeck() { M.deck = (Array.isArray(M.deck) ? M.deck : CARD_ORDER.filter(owned)).filter((id, i, a) => owned(id) && a.indexOf(id) === i).slice(0, DECK_MAX); if (!M.deck.length) M.deck = START.filter(owned).slice(0, DECK_MAX); }
+const inDeck = (id) => M.deck.includes(id);
+function toggleDeck(id) {
+  if (inDeck(id)) { if (M.deck.length <= 1) return toast('В колоде должна остаться хотя бы одна карта'); M.deck = M.deck.filter((x) => x !== id); }
+  else { if (M.deck.length >= DECK_MAX) return toast(`В колоде максимум ${DECK_MAX} карт — сначала убери одну`); M.deck.push(id); }
+  save(); buzz(8); return true;
+}
 const lv = (id) => (M.cards[id] ? M.cards[id].lv : 1);
 const st = (id, k) => (CARDS[id][k] || 0) + ((CARDS[id].up || {})[k] || 0) * (lv(id) - 1);
 const needN = (id) => NEED[CARDS[id].rar][lv(id) - 1];
@@ -103,7 +113,7 @@ function openChest(i, how) {
   const stacks = Math.min(left, T === 'bone' ? 2 : T === 'iron' ? 3 : 4);
   for (let s = 0; s < stacks && left > 0; s++) { const r = RARS[pickW(C.odds)], pool = by(r), k = pool[rnd(pool.length)], n = s === stacks - 1 ? left : Math.max(1, Math.round(left * (0.35 + Math.random() * 0.3))); add(k, n); left -= n; }
   for (const [k, n] of Object.entries(loot.cards)) {
-    if (!M.cards[k]) { M.cards[k] = { lv: 1, n: n - 1 }; loot.fresh.push(k); } else M.cards[k].n += n;
+    if (!M.cards[k]) { M.cards[k] = { lv: 1, n: n - 1 }; loot.fresh.push(k); if (M.deck && M.deck.length < DECK_MAX) M.deck.push(k); } else M.cards[k].n += n;
     let room = 0; for (let j = M.cards[k].lv; j < MAX_LV; j++) room += NEED[CARDS[k].rar][j - 1];
     const ex = Math.max(0, M.cards[k].n - room); if (ex) { M.cards[k].n -= ex; const v = ex * [5, 15, 60, 200][RARS.indexOf(CARDS[k].rar)]; loot.conv += v; M.souls += v; }
   }
@@ -252,15 +262,17 @@ document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('clic
 /* ================= CARDS ================= */
 function openCards() { renderCards(); show('s-cards'); }
 function renderCards() {
-  resBar();
+  resBar(); fixDeck(); $('#c-dlbl').innerHTML = `Колода <b class="num">${M.deck.length}/${DECK_MAX}</b> — эти карты идут в бой`;
   $('#cgrid').innerHTML = CARD_ORDER.map((id) => {
     const c = CARDS[id];
     if (!owned(id)) return `<div class="cell"><div class="card r-${c.rar} locked">${cardHTML(id, { sub: '' })}</div><small style="font-size:11px;color:var(--ink3)">${RAR[c.rar]} · из сундука</small></div>`;
     const L = lv(id), max = L >= MAX_LV, need = max ? 0 : needN(id), n = M.cards[id].n;
     const bar = max ? `<div class="cbar full"><i style="width:100%"></i><em>Максимум</em></div>` : `<div class="cbar ${n >= need ? 'full' : ''}"><i style="width:${Math.min(100, n / need * 100)}%"></i><em>${n} / ${need}</em></div>`;
     const btn = max ? '' : `<button class="upbtn" data-up="${id}"${canUp(id) ? '' : ' disabled'}>Улучшить <img src="assets/ic_soul.webp" alt="">${COST[L - 1]}</button>`;
-    return `<div class="cell"><div class="card r-${c.rar}">${cardHTML(id)}</div>${bar}${btn}</div>`;
+    const dk = `<button class="dkbtn${inDeck(id) ? ' on' : ''}" data-dk="${id}">${inDeck(id) ? '✓ В колоде' : '+ В колоду'}</button>`;
+    return `<div class="cell"><div class="card r-${c.rar}${inDeck(id) ? ' indeck' : ''}">${cardHTML(id)}</div>${dk}${bar}${btn}</div>`;
   }).join('');
+  $('#cgrid').querySelectorAll('[data-dk]').forEach((b) => b.addEventListener('click', () => { if (toggleDeck(b.dataset.dk)) renderCards(); }));
   $('#cgrid').querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', () => {
     const id = b.dataset.up; if (!canUp(id)) return;
     M.souls -= COST[lv(id) - 1]; M.cards[id].n -= needN(id); M.cards[id].lv++; save(); buzz([20, 40]); toast(`${CARDS[id].name}: уровень ${'★'.repeat(lv(id))}`); renderCards();
@@ -288,8 +300,16 @@ function openPrep(d) {
   const mx = Math.max(...d.moves.flat().filter((x) => x.t === 'atk').map((x) => x.v * (x.n || 1)));
   $('#p-atk').textContent = `Удар до ${mx}`;
   const s = M.stars[d.id] || 0; $('#p-stars').innerHTML = `<span style="color:var(--gold2);letter-spacing:2px">${'★'.repeat(s)}</span><span style="color:#3a2c1c;letter-spacing:2px">${'★'.repeat(3 - s)}</span>`;
-  $('#p-set').innerHTML = CARD_ORDER.filter(owned).map((id) => `<div class="card r-${CARDS[id].rar}">${cardHTML(id, { sub: '' })}</div>`).join('');
+  renderPrepDeck();
   show('s-prep');
+}
+function renderPrepDeck() {
+  fixDeck();
+  $('#p-dlbl').innerHTML = `Колода <b class="num">${M.deck.length}/${DECK_MAX}</b> <span>· тап по карте — взять или убрать</span>`;
+  const sl = $('#p-set').scrollLeft, ord = [...CARD_ORDER.filter(inDeck), ...CARD_ORDER.filter((id) => owned(id) && !inDeck(id))];
+  $('#p-set').innerHTML = ord.map((id) => `<div class="card r-${CARDS[id].rar}${inDeck(id) ? ' indeck' : ' out'}" data-d="${id}">${cardHTML(id, { sub: '' })}</div>`).join('');
+  $('#p-set').querySelectorAll('[data-d]').forEach((el) => el.addEventListener('click', () => { if (toggleDeck(el.dataset.d)) renderPrepDeck(); }));
+  $('#p-set').scrollLeft = sl;
 }
 $('#p-back').addEventListener('click', openLair);
 $('#p-start').addEventListener('click', () => { buzz(10); startBattle(); });
@@ -299,7 +319,7 @@ let F = null, hoverCard = null, bowl = null;
 const maxRolls = () => (D.id === 'belphegor' || (D.id === 'agares' && F.turn % 3 === 0)) ? 2 : 3;
 const invisible = () => D.id === 'baal' && F.turn % 2 === 0;
 const moveOf = (k) => D.moves[k % D.moves.length];
-const deckIds = () => CARD_ORDER.filter(owned);
+const deckIds = () => { fixDeck(); return CARD_ORDER.filter(inDeck); };
 function counts() { const c = { blade: 0, fire: 0, seal: 0, eye: 0 }; F.dice.forEach((d) => { if (!d.used && d.v) c[d.v]++; }); return c; }
 function canPlay(id) { if (!F.rolled || F.over || F.busy || F.played.includes(id)) return false; const c = counts(); return Object.entries(CARDS[id].req).every(([s, n]) => c[s] >= n); }
 function strikeDmg(id) { let d = st(id, 'dmg') + F.next; if (invisible()) d = Math.round(d * 0.5); return d; }

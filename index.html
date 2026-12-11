@@ -8,7 +8,7 @@
 <meta name="claude:search" content="Мобильная игра на костях против демонов в вертикальном формате. Игрок бросает пять кубиков до трёх раз, удерживает нужные и бьёт демона комбинацией. Тёмная готика, золото и свечи. Похоже на покер на костях с боссами.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=22">
 </head>
 <body>
 <div id="app">
@@ -56,6 +56,7 @@
     <div class="cover"></div><div class="shade"></div>
     <div class="p-head"><button class="icbtn" data-back aria-label="Назад"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2L4 8l6 6"/></svg></button><b>Карты</b><div class="cur plaque num"><img src="assets/ic_soul.webp" alt=""><span class="soulsv">0</span></div></div>
     <p class="hint">Копии карт выпадают из сундуков. Набери копии и души — улучши карту.</p>
+    <p class="c-dlbl" id="c-dlbl"></p>
     <div class="cgrid" id="cgrid"></div>
   </section>
 
@@ -76,6 +77,7 @@
     <div class="p-rule plaque"><div class="p-rule-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18"/></svg><b id="p-rname"></b></div><p id="p-rtext"></p><p class="tip" id="p-tip"></p></div>
     <div class="p-stats"><span class="pill plaque num" id="p-hp"></span><span class="pill plaque num" id="p-atk"></span><span class="pill plaque" id="p-stars"></span></div>
     <div class="p-hunter plaque"><div class="ava"></div><div><b>Послушник</b><span>50 HP · «Первая кровь»: +5 к первому удару боя</span></div></div>
+    <div class="p-dlbl" id="p-dlbl"></div>
     <div class="p-deck" id="p-set"></div>
     <div class="p-go"><button class="gbtn primary" id="p-start"><span class="lbl">Начать бой</span></button></div>
   </section>
@@ -111,6 +113,6 @@
   <div class="toast plaque" id="toast"></div>
   <div class="opener" id="opener"></div>
 </div>
-<script type="module" src="game.js?v=21"></script>
+<script type="module" src="game.js?v=22"></script>
 </body>
 </html>
