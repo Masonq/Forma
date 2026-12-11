@@ -641,7 +641,7 @@ function finish(won, text) {
     modal(`<div class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></div><h2>Победа</h2><p>${D.name} повержен за ${F.turn} ${plural(F.turn, 'ход', 'хода', 'ходов')}.${idx === DEMONS.length - 1 ? ' Круг Лени пройден!' : ''}</p>
       <div class="rew num"><img src="assets/ic_soul.webp" alt="">+${souls}<img src="assets/ic_brim.webp" alt="" style="margin-left:10px">+${brim}</div>
       <div class="chestbox" style="height:130px"><img src="assets/${CHESTS[chest].img}.webp" alt="" style="max-height:120px"></div>
-      <p>${cres.lost ? `Все ячейки заняты — сундук превращён в ${cres.souls} душ` : `${CHESTS[chest].name} сундук — ждёт тебя в логове`}</p>
+      <p>${cres.lost ? `Все ячейки заняты — сундук превращён в ${cres.souls} ${plural(cres.souls, 'душу', 'души', 'душ')}` : `${CHESTS[chest].name} сундук — ждёт тебя в логове`}</p>
       <p style="font-size:12px">★ победа · ★ потерял не больше половины HP · ★ не дольше ${D.best} ходов</p>
       <div class="mrow"><button class="gbtn primary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
   } else {
