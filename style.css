@@ -1759,3 +1759,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 @keyframes runeglow{0%,100%{opacity:.35}50%{opacity:.95}}
 .sc.ready .ped .rune{opacity:.9;stroke:#ffd98a}
 .sc.going .ped .rune{opacity:.8;stroke:#6fe6d2}
+/* v94: demon group a little lower on the lair */
+#s-lair .l-altar{bottom:-27cqw}
+#s-lair .l-dbox{bottom:18.2cqw}
+#s-lair .l-dinfo{bottom:2.6cqw}
+#s-lair .l-mist{bottom:-25cqw}
