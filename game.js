@@ -1,5 +1,5 @@
-import { Bowl } from './table3d.js?v=51';
-import { Ambient } from './ambient.js?v=51';
+import { Bowl } from './table3d.js?v=54';
+import { Ambient } from './ambient.js?v=54';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -167,7 +167,7 @@ function cardHTML(id, o = {}) {
 
 /* ================= loading ================= */
 const ASSETS = ['bg_lair', 'bg_battle', 'baal', 'agares', 'amon', 'belphegor', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
-  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'altar', 'ui_round', ...CH_ORDER.map((t) => CHESTS[t].img), ...CARD_ORDER.map((k) => CARDS[k].art)].map((n) => `assets/${n}.webp`);
+  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'altar_front', 'ui_round', 'hall_baal', 'hall_agares', 'hall_amon', 'hall_belphegor', 'baal2', 'agares2', 'amon2', 'belphegor2', ...CH_ORDER.map((t) => CHESTS[t].img), ...CARD_ORDER.map((k) => CARDS[k].art)].map((n) => `assets/${n}.webp`);
 const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Тасуем карты…', 'Демоны занимают места…'];
 async function boot() {
   let done = 0; const fill = $('#lfill'), hint = $('#lhint'), t0 = performance.now();
@@ -399,7 +399,26 @@ function cardFace(id, have) {
   return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${lvDots(id)}${val}</div><img class="art" src="assets/${c.art}.webp" alt=""><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${sub}</div>`;
 }
 let handFocus = -1, handTimer = 0;
-function fitTable() { const t = $('#bowl'), fan = $('#fan'); if (!t || !fan) return; fan.style.marginTop = (-(t.clientHeight * (768 - 700) / 768)) + 'px'; }  // cards overlap only the foot of the bowl
+// Hall layout: the hall picture is scaled to the screen width; the shared altar is placed so that its foot ends just above the cards.
+// Everything on the altar (dice canvas, buttons, kept-dice sockets) is positioned in hall-picture coordinates.
+const HALL = { w: 864, h: 1536, altarTop: 806, altarFoot: 1385, band: [760, 1050] };
+function layoutHall() {
+  const scr = $('#s-battle'), W = scr.clientWidth, H = scr.clientHeight; if (!W || !H) return;
+  const cardsH = Math.max(128, Math.min(176, H * 0.2)), s = W / HALL.w, t = H - cardsH - HALL.altarFoot * s;
+  const cov = scr.querySelector('.cover');
+  cov.style.backgroundImage = `url(assets/hall_${D.id}.webp)`; cov.style.backgroundSize = `${W}px ${HALL.h * s}px`; cov.style.backgroundPosition = `0 ${t}px`;
+  const af = $('#altarFront'); af.style.top = (t + HALL.altarTop * s) + 'px'; af.style.width = W + 'px';
+  const bw = scr.querySelector('.bowlwrap'); Object.assign(bw.style, { top: (t + HALL.band[0] * s) + 'px', height: ((HALL.band[1] - HALL.band[0]) * s) + 'px' });
+  const rimY = t + HALL.altarTop * s;
+  scr.querySelector('.hudrow').style.top = (rimY - 54) + 'px';
+  $('#fan').style.height = cardsH + 'px';
+  // the demon stands behind the altar: his lower part is hidden by it
+  const art = $('#demonArt'), top = 92, dh = (rimY - top) / 0.8; Object.assign(art.style, { top: top + 'px', height: dh + 'px' });
+  window.__amb && window.__amb.setHall(D.id, s, t);
+  bowl && bowl.resize();
+}
+addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) { layoutHall(); layoutHand(); } });
+function fitTable() {}
 function layoutHand() {
   fitTable();
   const fan = $('#fan'), els = [...fan.children], n = els.length; if (!n) return;
@@ -504,8 +523,8 @@ function ensureBowl() {
 function startBattle() {
   F = { dhp: D.hp, dsh: 0, dweak: 0, php: HUNTER.hp, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3 };
   hoverCard = null; handFocus = -1; $('#fan').innerHTML = ''; $('#fan').dataset.sig = '';
-  const art = $('#demonArt'); art.className = 'demon-art'; art.src = `assets/${D.id}.webp`;
-  show('s-battle'); ensureBowl(); bowl.resize(); if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt')); newTurn();
+  const art = $('#demonArt'); art.className = 'demon-art'; art.src = `assets/${D.id}2.webp`;
+  show('s-battle'); ensureBowl(); if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt')); layoutHall(); newTurn();
 }
 async function newTurn() {
   F.turn++; F.order = []; F.played = []; F.rolled = false; F.next = 0; F.block = 0; F.hist = []; F.strikes = 0;

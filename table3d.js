@@ -5,22 +5,22 @@ import * as CANNON from './lib/cannon-es.js';
 
 export const FACES = ['blade', 'blade', 'fire', 'fire', 'seal', 'eye']; // +x -x +y -y +z -z
 const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((v) => new THREE.Vector3(...v));
-// Altar image altar.webp (1792x768): velvet floor is a trapezoid (perspective) centred at (903,275) px:
-// back edge y=205, x 395..1405; front edge y=345, x 320..1490. 150 px = 1 world unit.
-const IMG = { w: 1792, h: 768, cx: 903, cy: 275, a: 600 };
-const HW = 4.0;
+// The altar (shared by every hall) as seen in hall coordinates (864 px wide). The dice canvas covers its band y 760..1050.
+// Velvet floor (trapezoid in perspective): back edge y=868, x 95..770; front edge y=995, x 25..840.
+const IMG = { w: 864, h: 290, cx: 432.5, cy: 931.5 - 760, a: 407.5 };
+const HW = 4.4;
 const PPU = IMG.a / HW;
 const ELEV = Math.PI / 6;    // 30 degrees
 const VIEW = IMG.w / PPU;
 const CX = (IMG.cx - IMG.w / 2) / PPU, CZ = 0, CZ_ = 0;
-const HD = 70 / (Math.sin(ELEV) * PPU), WB = 505 / PPU, WF = 585 / PPU, FA = WF, FB = HD;
+const HD = 63.5 / (Math.sin(ELEV) * PPU), WB = 337.5 / PPU, WF = 407.5 / PPU, FA = WF, FB = HD;
 const xLim = (z) => WB + (Math.max(-HD, Math.min(HD, z - CZ_)) + HD) / (2 * HD) * (WF - WB);
 const DIE = 0.92, HALF = DIE / 2;
-const KEEP_S = 0.62;
-// kept dice stand in the five sockets on the front rim of the altar (socket centres in the image)
-const RIM = [[620, 380], [758, 380], [896, 380], [1033, 379], [1171, 380]];
-const NOTCH = RIM.map(([x, y]) => { const yb = 0.3, yc = yb + HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((y - IMG.cy) / PPU + yb * Math.cos(ELEV)) / Math.sin(ELEV)); });
-const EX = 1.75;            // canvas extends this fraction of the bowl height above it, so flying dice are never cut
+const KEEP_S = 0.68;
+// kept dice stand in the five sockets on the altar's front rim (socket centres, canvas coordinates)
+const RIM = [172, 302, 432, 562, 692].map((x) => [x, 1026 - 760]);
+const NOTCH = RIM.map(([x, y]) => { const yb = 0.2, yc = yb + HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((y - IMG.cy) / PPU + yb * Math.cos(ELEV)) / Math.sin(ELEV)); });
+const EX = 1.9;             // canvas extends this fraction of the bowl height above it, so flying dice are never cut
 const UP = new THREE.Vector3(0, 1, 0);
 const HOLD_Y = 3.0;        // height the dice hover at while held in the hand
 
