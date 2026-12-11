@@ -577,7 +577,7 @@ function flyCard(id) {
 }
 async function play(id) {
   if (!F || F.busy) return;
-  if (!canPlay(id)) { if (F.played.includes(id)) return; toast(!F.rolled ? 'Сначала брось кости — проведи пальцем по столу' : 'Не хватает символов для этой карты'); return; }
+  if (!canPlay(id)) { if (F.played.includes(id)) return; toast(!F.rolled ? 'Сначала брось кубики — зажми стол и отпусти или нажми «Бросить»' : 'Не хватает символов для этой карты'); return; }
   F.hist.push(snap());
   const c = CARDS[id], used = pickDice(id); used.forEach((d) => { d.used = true; bowl.spend(d.id); });
   flyCard(id); F.played.push(id); buzz([15, 20, 30]);
