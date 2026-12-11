@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=99';
-import { Ambient } from './ambient.js?v=99';
-import { Fx, COL } from './fx.js?v=99';
+import { Bowl } from './table3d.js?v=100';
+import { Ambient } from './ambient.js?v=100';
+import { Fx, COL } from './fx.js?v=100';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -468,12 +468,12 @@ function menuModal() {
   $('#o-reset').addEventListener('click', () => { modal(`<h2>Сбросить прогресс?</h2><p>Карты, сундуки, звёзды, уровень и ресурсы пропадут. Отменить будет нельзя.</p><div class="mrow"><button class="gbtn danger" id="o-reset2"><span class="lbl sm">Сбросить всё</span></button>${mClose}</div>`); $('#o-reset2').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); }); });
 }
 function howTo() {
-  modal(`<h2>Как играть</h2><ul class="mrules"><li>Зажми пальцем стол — кубики поднимутся в руку. Потряси и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его, он не перебрасывается. До 3 бросков за ход.</li><li>Карта играется, когда выпали её символы: первый тап — выбрать, второй — сыграть.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — удар ${MILL_DMG} сквозь щит.</li><li>За победу — души, сера, сундук, опыт и шаг по пути круга.</li></ul><div class="mrow"><button class="gbtn" id="o-tut"><span class="lbl sm">Обучение заново</span></button><button class="gbtn primary" data-a="resume"><span class="lbl sm">Понятно</span></button></div>`); const ot = $('#o-tut'); if (ot) ot.addEventListener('click', () => { M.tut = 0; save(); $('#modal').classList.remove('on'); toast('Обучение покажется в следующем бою'); });
+  modal(`<h2>Как играть</h2><ul class="mrules"><li>Задержи палец на кубиках — они поднимутся в руку. Поводи пальцем и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его, он не перебрасывается. До 3 бросков за ход.</li><li>Карта играется, когда выпали её символы: первый тап — выбрать, второй — сыграть.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — удар ${MILL_DMG} сквозь щит.</li><li>За победу — души, сера, сундук, опыт и шаг по пути круга.</li></ul><div class="mrow"><button class="gbtn" id="o-tut"><span class="lbl sm">Обучение заново</span></button><button class="gbtn primary" data-a="resume"><span class="lbl sm">Понятно</span></button></div>`); const ot = $('#o-tut'); if (ot) ot.addEventListener('click', () => { M.tut = 0; save(); $('#modal').classList.remove('on'); toast('Обучение покажется в следующем бою'); });
 }
 
 // first-battle tutorial: short coach marks over the real screen, shown once (replay from «Как играть»)
 const COACH = [
-  ['#bowl', 'Зажми стол пальцем, потряси и отпусти — кубики полетят. Или нажми «Бросить».'],
+  ['#bowl', 'Задержи палец на кубиках — они поднимутся. Поводи пальцем и отпусти — это бросок. Или нажми «Бросить».'],
   ['#bowl', 'Тапни кубик — он ляжет на печать и не будет перебрасываться. Тапни ещё раз — вернётся в бросок.'],
   ['#fan', 'Когда символы карты собраны, она светится. Тапни её — поднимется, тапни ещё раз — удар.'],
   ['#gHp', 'Твоё здоровье. Мигающий край — сколько ударит демон в конце хода. Знак «?» рядом всё объяснит.'],
@@ -773,7 +773,7 @@ function renderDice() {
   const need = hoverCard && F.rolled && !F.played.includes(hoverCard) ? pickDice(hoverCard).map((d) => d.id) : [];
   bowl && bowl.setGlow(need);
   const first = (M.wins || 0) === 0 && F.turn <= 2;
-  $('#thint').textContent = !first || F.busy ? '' : !F.rolled ? 'Зажми стол пальцем, потряси и отпусти' : F.played.length ? '' : F.rollsLeft > 0 ? 'Тап по кубику — отложить' : '';
+  $('#thint').textContent = !first || F.busy ? '' : !F.rolled ? 'Задержи палец на кубиках и отпусти' : F.played.length ? '' : F.rollsLeft > 0 ? 'Тап по кубику — отложить' : '';
 }
 function cardFace(id, have) {
   const c = CARDS[id], m = cardMain(id), played = F.played.includes(id), can = canPlay(id);
@@ -1174,7 +1174,7 @@ function chainFx(id) {
 }
 async function play(id) {
   if (!F || F.busy) return;
-  if (!canPlay(id)) { if (F.played.includes(id)) return; toast(!F.rolled ? 'Сначала брось кубики — зажми стол и отпусти или нажми «Бросить»' : 'Не хватает символов для этой карты'); return; }
+  if (!canPlay(id)) { if (F.played.includes(id)) return; toast(!F.rolled ? 'Сначала брось кубики — задержи палец на кубиках и отпусти или нажми «Бросить»' : 'Не хватает символов для этой карты'); return; }
   F.hist.push(snap());
   const c = CARDS[id], used = pickDice(id), m0 = F.mill;
   let hit = null, sub = '';
@@ -1294,7 +1294,7 @@ $('#mbox').addEventListener('click', (e) => {
 $('#b-roll').addEventListener('click', roll);
 $('#b-end').addEventListener('click', endTurn);
 $('#b-undo').addEventListener('click', undo);
-const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p class="tipline"><b>Как играть:</b> ${D.tip}</p><ul class="mrules"><li>Зажми пальцем стол — кубики поднимутся в руку. Потряси и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его в ячейку, он не перебрасывается.</li><li>До ${maxRolls()} бросков за ход. После первой сыгранной карты бросать уже нельзя.</li><li>Грани кубика: клинок ×2, пламя ×2, печать, око.</li><li>Красная лента с числом — карта «Удар». Синяя (щит) и бронзовая — уловки.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — бесплатный удар ${MILL_DMG} сквозь щит.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
+const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p class="tipline"><b>Как играть:</b> ${D.tip}</p><ul class="mrules"><li>Задержи палец на кубиках — они поднимутся в руку. Поводи пальцем и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его в ячейку, он не перебрасывается.</li><li>До ${maxRolls()} бросков за ход. После первой сыгранной карты бросать уже нельзя.</li><li>Грани кубика: клинок ×2, пламя ×2, печать, око.</li><li>Красная лента с числом — карта «Удар». Синяя (щит) и бронзовая — уловки.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — бесплатный удар ${MILL_DMG} сквозь щит.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
 const globeInfo = (hp) => modal(hp ? `<h2>Здоровье</h2><p>Сколько ударов ты ещё выдержишь. Мигающая часть полосы — сколько здоровья отнимет удар демона в конце хода.</p><ul class="mrules"><li>Синий щит над полосой здоровья — блок: он поглощает урон этого хода.</li><li>Здоровье на 0 — бой проигран.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>` : `<h2>Свечи душ</h2><p>Каждый кубик, потраченный на сыгранную карту, зажигает одну свечу.</p><ul class="mrules"><li>Горят все ${MILL_MAX} свечей — души сами бьют демона на ${MILL_DMG} урона, сквозь любой щит, и свечи гаснут. Лишние души зажигают свечи заново.</li><li>Свечи горят и между ходами, ничего тратить не нужно.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
 $('#q-hp').addEventListener('click', (e) => { e.stopPropagation(); globeInfo(true); }); $('#q-soul').addEventListener('click', (e) => { e.stopPropagation(); globeInfo(false); });
 $('#b-info').addEventListener('click', ruleInfo); $('#rule').addEventListener('click', ruleInfo);
