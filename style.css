@@ -794,3 +794,5 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #s-battle .intent .it small{display:none}
 #s-battle .next{margin-top:-2px}
 #s-battle .dstat{right:84px}
+#s-battle .threat{display:none!important}
+#s-battle .dstat{right:0}
