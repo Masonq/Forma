@@ -1190,3 +1190,13 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .who .ava{width:42px;height:42px}
 .res .sep{margin:0 5px 0 6px}
 @media (max-width:374px){.who b{letter-spacing:-.01em}}
+/* the old short-screen card squash was meant for the battle row only */
+.p-deck .card,.cgrid .card,.loot .card{aspect-ratio:.82}
+.p-deck .card img.art,.cgrid .card img.art,.loot .card img.art{top:9%;width:66%;max-height:46%}
+.p-deck .card .sub:empty{display:none}
+.p-head>b{padding-bottom:0;background:none;position:relative}
+.p-head>b::after{content:'';position:absolute;left:50%;bottom:-13px;width:84px;height:6px;margin-left:-42px;background:var(--divider) center/84px 6px no-repeat}
+.logo small{text-indent:.34em}
+.upbtn{font-size:12px;gap:4px}
+.fan .card.focus .kindtag{left:auto;right:7px;top:6px}
+@media (max-width:374px){.upbtn{font-size:11.5px;gap:3px;padding:0 4px}.upbtn img{width:14px;height:14px}}
