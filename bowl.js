@@ -5,10 +5,14 @@ import * as CANNON from './lib/cannon-es.js';
 
 export const FACES = ['blade', 'blade', 'fire', 'fire', 'seal', 'eye']; // +x -x +y -y +z -z
 const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((v) => new THREE.Vector3(...v));
-const VIEW = 10;            // world units across the square canvas at floor level
-const CX = 0, CZ = -0.12;   // bowl centre (image is ~0.49 from top)
-const R = 3.55;             // inner radius of the velvet basin
-const DIE = 1.32, HALF = DIE / 2;
+// Bowl image bowl2.webp (1406x924): basin floor ellipse centre (703,300) px, semi-axis 550 px, flattening 0.37
+const IMG = { w: 1406, h: 924, cx: 703, cy: 300, a: 550, k: 0.37 };
+const CX = 0, CZ = 0;
+const R = 3.55;             // basin floor radius (world)
+const PPU = IMG.a / R;      // image px per world unit
+const ELEV = Math.asin(IMG.k);
+const VIEW = IMG.w / PPU;   // world width across the canvas
+const DIE = 1.02, HALF = DIE / 2;
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class Bowl {
@@ -19,13 +23,14 @@ export class Bowl {
     r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setClearColor(0, 0);
     el.appendChild(r.domElement); r.domElement.style.touchAction = 'none';
     this.scene = new THREE.Scene();
-    const H = 16, fov = 2 * Math.atan(VIEW / 2 / H) * 180 / Math.PI;
-    this.camera = new THREE.PerspectiveCamera(fov, 1, 1, 60); this.camera.position.set(0, H, 0.0001); this.camera.lookAt(0, 0, 0);
+    const D = 20;
+    this.camera = new THREE.OrthographicCamera(-VIEW / 2, VIEW / 2, IMG.cy / PPU, -(IMG.h - IMG.cy) / PPU, 0.1, 80);
+    this.camera.position.set(0, D * Math.sin(ELEV), D * Math.cos(ELEV)); this.camera.lookAt(0, 0, 0);
     this.scene.add(new THREE.HemisphereLight(0xd8dde4, 0x2a1208, 1.1));
-    const key = new THREE.DirectionalLight(0xfff0d8, 2.0); key.position.set(-4, 14, 3); key.castShadow = true;
+    const key = new THREE.DirectionalLight(0xfff0d8, 2.0); key.position.set(-4, 14, 8); key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 40 }); key.shadow.bias = -0.0008; this.scene.add(key);
-    this.warm = new THREE.PointLight(0xff9a4a, 18, 14, 1.6); this.warm.position.set(-3.5, 3, 4); this.scene.add(this.warm);
-    const sc = new THREE.Mesh(new THREE.CircleGeometry(R + 0.3, 48), new THREE.ShadowMaterial({ opacity: 0.5 }));
+    this.warm = new THREE.PointLight(0xff9a4a, 18, 14, 1.6); this.warm.position.set(-3.5, 3, 6); this.scene.add(this.warm);
+    const sc = new THREE.Mesh(new THREE.CircleGeometry(R + 0.2, 48), new THREE.ShadowMaterial({ opacity: 0.45 }));
     sc.rotation.x = -Math.PI / 2; sc.position.set(CX, 0.002, CZ); sc.receiveShadow = true; this.scene.add(sc);
     this._physics();
     const L = new THREE.TextureLoader();
@@ -38,16 +43,16 @@ export class Bowl {
     this._loop = this._loop.bind(this); requestAnimationFrame(this._loop);
   }
   _physics() {
-    const w = this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -60, 0) });
+    const w = this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -42, 0) });
     w.solver.iterations = 14; w.allowSleep = true;
-    w.defaultContactMaterial.friction = 0.32; w.defaultContactMaterial.restitution = 0.38;
+    w.defaultContactMaterial.friction = 0.25; w.defaultContactMaterial.restitution = 0.45;
     const g = new CANNON.Body({ mass: 0, shape: new CANNON.Plane() }); g.quaternion.setFromEuler(-Math.PI / 2, 0, 0); w.addBody(g);
     const N = 28;
     for (let i = 0; i < N; i++) {
       const a = i / N * Math.PI * 2, b = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(0.5, 4, R * Math.PI / N + 0.15)) });
       b.position.set(CX + Math.cos(a) * (R + 0.5), 4, CZ + Math.sin(a) * (R + 0.5)); b.quaternion.setFromEuler(0, -a, 0); w.addBody(b);
     }
-    const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(R + 2, 0.5, R + 2)) }); lid.position.set(CX, 5.5, CZ); w.addBody(lid);
+    const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(R + 2, 0.5, R + 2)) }); lid.position.set(CX, 4.2, CZ); w.addBody(lid);
   }
   setCount(n) {
     this.dice.forEach((d) => { this.scene.remove(d.mesh); this._out(d); });
@@ -55,7 +60,7 @@ export class Bowl {
     for (let i = 0; i < n; i++) {
       const mats = FACES.map((s) => new THREE.MeshStandardMaterial({ map: this.tex[s], roughness: 0.45, metalness: 0.05, emissive: new THREE.Color(0xffb040), emissiveIntensity: 0 }));
       const mesh = new THREE.Mesh(this.geo, mats); mesh.castShadow = true; mesh.userData.id = i; mesh.visible = false; this.scene.add(mesh);
-      const body = new CANNON.Body({ mass: 1, shape: new CANNON.Box(new CANNON.Vec3(HALF, HALF, HALF)), linearDamping: 0.05, angularDamping: 0.08, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.25 });
+      const body = new CANNON.Body({ mass: 1, shape: new CANNON.Box(new CANNON.Vec3(HALF, HALF, HALF)), linearDamping: 0.03, angularDamping: 0.04, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.25 });
       body.addEventListener('collide', (e) => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 2.5) this.onClack(Math.min(1, v / 16)); });
       this.dice.push({ id: i, mesh, body, mats, inWorld: false, state: 'hidden', value: null });
     }
@@ -86,21 +91,21 @@ export class Bowl {
       if (!this.shaking) return; const p = pos(e), dt = Math.max(8, p.t - last.t);
       const dx = p.x - last.x, dy = p.y - last.y; path += Math.hypot(dx, dy);
       if (!moved && path > 14) { moved = true; this._startShake(); }
-      if (moved) { const k = VIEW / c.clientWidth; this._push(dx * k / dt * 1000, dy * k / dt * 1000); this.lastV = { x: dx / dt, y: dy / dt }; }
+      if (moved) { const k = VIEW / c.clientWidth; this._push(dx * k / dt * 1000, dy * k / IMG.k / dt * 1000 * 0.6); this.lastV = { x: dx / dt, y: dy / dt / IMG.k * 0.6 }; }
       last = p;
     });
     const up = (e) => { if (!this.shaking) return; this.shaking = false; if (moved) this._throw(this.lastV); else this._tap(e); };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   }
   _tap(e) { const r = this.renderer.domElement.getBoundingClientRect(); const id = this.pick(e.clientX - r.left, e.clientY - r.top); if (id != null && this.onTapDie) this.onTapDie(id); }
-  _startShake() { this.rolling = 'shake'; this.onShakeStart && this.onShakeStart(); for (const d of this.free()) { d.value = null; d.body.wakeUp(); d.body.velocity.y += 8; d.body.angularVelocity.set((Math.random() - .5) * 20, (Math.random() - .5) * 20, (Math.random() - .5) * 20); } }
+  _startShake() { this.rolling = 'shake'; this.onShakeStart && this.onShakeStart(); for (const d of this.free()) { d.value = null; d.body.wakeUp(); d.body.velocity.y += 10; d.body.angularVelocity.set((Math.random() - .5) * 30, (Math.random() - .5) * 30, (Math.random() - .5) * 30); } }
   _push(vx, vz) {
     const cap = 40; vx = Math.max(-cap, Math.min(cap, vx)); vz = Math.max(-cap, Math.min(cap, vz));
-    for (const d of this.free()) { const b = d.body; b.wakeUp(); b.velocity.x = b.velocity.x * 0.6 + vx * 0.5; b.velocity.z = b.velocity.z * 0.6 + vz * 0.5; if (b.position.y < 1.2) b.velocity.y += 3 + Math.random() * 3; b.angularVelocity.x += (Math.random() - .5) * 8; b.angularVelocity.z += (Math.random() - .5) * 8; }
+    for (const d of this.free()) { const b = d.body; b.wakeUp(); b.velocity.x = b.velocity.x * 0.55 + vx * 0.55; b.velocity.z = b.velocity.z * 0.55 + vz * 0.55; if (b.position.y < 1.4) b.velocity.y += 5 + Math.random() * 5; b.angularVelocity.x += (Math.random() - .5) * 18 + vz * 0.4; b.angularVelocity.z += (Math.random() - .5) * 18 - vx * 0.4; b.angularVelocity.y += (Math.random() - .5) * 10; }
   }
   _throw(v) {
     const k = 30, vx = Math.max(-30, Math.min(30, (v.x || 0) * k)), vz = Math.max(-30, Math.min(30, (v.y || 0) * k));
-    for (const d of this.free()) { const b = d.body; b.wakeUp(); b.velocity.set(vx + (Math.random() - .5) * 8, 6 + Math.random() * 6, vz + (Math.random() - .5) * 8); b.angularVelocity.set((Math.random() - .5) * 36, (Math.random() - .5) * 36, (Math.random() - .5) * 36); }
+    for (const d of this.free()) { const b = d.body; b.wakeUp(); b.velocity.set(vx + (Math.random() - .5) * 10, 9 + Math.random() * 7, vz + (Math.random() - .5) * 10); b.angularVelocity.set((Math.random() - .5) * 50 + vz * 0.8, (Math.random() - .5) * 30, (Math.random() - .5) * 50 - vx * 0.8); }
     this.rolling = 'settle'; this.rollStart = this.time;
   }
   // button roll: random toss
@@ -110,7 +115,7 @@ export class Bowl {
     if (this.rolling !== 'settle') return;
     const el = this.time - this.rollStart, fr = this.free();
     const still = fr.every((d) => d.body.sleepState === CANNON.Body.SLEEPING || (d.body.velocity.length() < 0.1 && d.body.angularVelocity.length() < 0.15 && d.body.position.y < HALF + 0.05));
-    if (!((still && el > 0.5) || el > 4)) return;
+    if (!((still && el > 0.7) || el > 5)) return;
     const res = {};
     for (const d of fr) {
       const fi = this._face(d), cur = AXES[fi].clone().applyQuaternion(d.mesh.quaternion);
@@ -137,7 +142,7 @@ export class Bowl {
     const live = this.free(); const hit = this.ray.intersectObjects(live.map((d) => d.mesh)); if (hit.length) return hit[0].object.userData.id;
     let best = null, bd = 34; for (const d of live) { const v = d.mesh.position.clone().project(this.camera), sx = (v.x + 1) / 2 * w, sy = (1 - v.y) / 2 * h, dd = Math.hypot(sx - x, sy - y); if (dd < bd) { bd = dd; best = d.id; } } return best;
   }
-  resize() { const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); this.renderer.setSize(w, h, false); this.renderer.domElement.style.width = w + 'px'; this.renderer.domElement.style.height = h + 'px'; this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+  resize() { const w = this.el.clientWidth, h = this.el.clientHeight; if (!w || !h) return; this.renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); this.renderer.setSize(w, h, false); this.renderer.domElement.style.width = w + 'px'; this.renderer.domElement.style.height = h + 'px'; this.camera.updateProjectionMatrix(); }
   _loop(now) {
     requestAnimationFrame(this._loop);
     const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.time += dt;
