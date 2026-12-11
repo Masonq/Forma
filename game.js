@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=83';
-import { Ambient } from './ambient.js?v=83';
-import { Fx, COL } from './fx.js?v=83';
+import { Bowl } from './table3d.js?v=85';
+import { Ambient } from './ambient.js?v=85';
+import { Fx, COL } from './fx.js?v=85';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -256,11 +256,11 @@ function chestModal(i) {
   const C = CHESTS[c.t], ready = c.u && c.u <= Date.now(), going = c.u && !ready, j = canMerge(i), busy = unlocking();
   const od = C.odds.map((o, k) => o ? `<span class="odd ${RARS[k]}"><i></i>${RAR[RARS[k]]} ${o}%</span>` : '').filter(Boolean).join('');
   let btns = '';
-  if (ready) btns = `<button class="gbtn primary" id="chOpen"><span class="lbl">Открыть</span></button>`;
+  if (ready) btns = `<button class="gbtn primary gold" id="chOpen"><span class="lbl">Открыть</span></button>`;
   else {
     if (!going && !busy) btns += `<button class="gbtn secondary" id="chTime"><span class="lbl sm">${UI.hourglass}Таймер · ${fmtLeft(C.min * 6e4)}</span></button>`;
-    btns += `<button class="gbtn primary" id="chKey"${M.keys < 1 ? ' disabled' : ''}><span class="lbl sm"><img class="li" src="assets/ic_key.webp" alt="">Ключ · ${M.keys} шт.</span></button>`;
-    btns += `<button class="gbtn secondary" id="chBrim"${M.brim < speedCost(c) ? ' disabled' : ''}><span class="lbl sm"><img class="li" src="assets/ic_brim.webp" alt="">Сера · ${speedCost(c)}</span></button>`;
+    btns += `<button class="gbtn primary gold" id="chKey"${M.keys < 1 ? ' disabled' : ''}><span class="lbl sm"><img class="li" src="assets/ic_key.webp" alt="">Ключ · ${M.keys} шт.</span></button>`;
+    btns += `<button class="gbtn secondary gold" id="chBrim"${M.brim < speedCost(c) ? ' disabled' : ''}><span class="lbl sm"><img class="li" src="assets/ic_brim.webp" alt="">Сера · ${speedCost(c)}</span></button>`;
     if (j >= 0) btns += `<button class="gbtn secondary" id="chMerge"><span class="lbl sm">Слить два → ${CHESTS[C.next].name}</span></button>`;
   }
   modal(`<div class="chestbox cm"><img src="assets/${C.img}.webp" alt=""></div><h2>${C.name} сундук</h2>
@@ -291,7 +291,7 @@ async function chestFx(loot) {
   for (const [k, n] of Object.entries(loot.cards).sort((a, b) => RARS.indexOf(CARDS[b[0]].rar) - RARS.indexOf(CARDS[a[0]].rar))) {
     items.push(`<div class="it" style="animation-delay:${items.length * 0.12}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k, { sub: RAR[CARDS[k].rar] })}</div><div class="cnt"><b class="num">×${n}</b>${loot.fresh.includes(k) ? '<span class="new">Новая</span>' : ''}</div>${loot.over && loot.over[k] ? `<span class="conv">${loot.over[k] === n ? 'уже максимум' : `${loot.over[k]} лишних`} → в души</span>` : ''}</div>`);
   }
-  o.innerHTML = `<div class="rays"></div><div class="ct">${CHESTS[loot.t].name} сундук</div><div class="loot">${items.join('')}</div><div class="row"><button class="gbtn primary" id="opOk"><span class="lbl">Забрать</span></button>${CARD_ORDER.some(canUp) ? '<button class="gbtn secondary" id="opCards"><span class="lbl sm">Улучшить карты</span></button>' : ''}</div>`;
+  o.innerHTML = `<div class="rays"></div><div class="ct">${CHESTS[loot.t].name} сундук</div><div class="loot">${items.join('')}</div><div class="row"><button class="gbtn primary gold" id="opOk"><span class="lbl">Забрать</span></button>${CARD_ORDER.some(canUp) ? '<button class="gbtn secondary" id="opCards"><span class="lbl sm">Улучшить карты</span></button>' : ''}</div>`;
   buzz([20, 40, 60]);
   $('#opOk').addEventListener('click', () => { o.classList.remove('on'); renderLair(); });
   const oc = $('#opCards'); if (oc) oc.addEventListener('click', () => { o.classList.remove('on'); openCards(); });
@@ -881,7 +881,7 @@ function finish(won, text) {
       <ul class="goals"><li class="on">${UI.star}Победа</li><li${F.lostHp <= HUNTER.hp * 0.5 ? ' class="on"' : ''}>${UI.star}Потерял не больше половины здоровья</li><li${F.turn <= D.best ? ' class="on"' : ''}>${UI.star}Не дольше ${D.best} ${plural(D.best, 'хода', 'ходов', 'ходов')}</li></ul>
       <div class="mrow"><button class="gbtn primary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
   } else {
-    modal(`<h2 class="lose">Поражение</h2><p>${text}</p>${souls ? `<div class="rew num"><img src="assets/ic_soul.webp" alt="">+${souls}</div>` : ''}<div class="mrow"><button class="gbtn primary" data-a="again"><span class="lbl">Ещё раз</span></button><button class="gbtn secondary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
+    modal(`<h2 class="lose">Поражение</h2><p>${text}</p>${souls ? `<div class="rew num"><img src="assets/ic_soul.webp" alt="">+${souls}</div>` : ''}<div class="mrow"><button class="gbtn primary fight" data-a="again"><span class="lbl">Ещё раз</span></button><button class="gbtn secondary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
   }
 }
 $('#mbox').addEventListener('click', (e) => {

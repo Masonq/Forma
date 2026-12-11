@@ -1274,3 +1274,20 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .nav button.soon::after{content:'скоро';position:absolute;top:4px;left:50%;transform:translateX(4px);padding:1px 5px;border-radius:7px;font-size:9px;font-weight:700;letter-spacing:.03em;color:#2a1606;background:linear-gradient(180deg,#e8c983,#a77c38)}
 .fan.n6 .card{width:min(23vw,94px)}
 @media (max-height:700px){.fan.n6 .card{width:min(21vw,82px)}}
+
+/* v84: three kinds of buttons — red with horns for going into battle, gold for rewards and purchases, black marble for everything else */
+.gbtn,.gbtn.primary,.gbtn.secondary,.gbtn.danger{background:none;border-style:solid;border-width:8px 44px;border-image:url(assets/btn_dark.png?v=1) 20 116 20 116 fill / 8px 44px stretch;color:#ecd6a4;text-shadow:0 1px 2px #000,0 0 6px rgba(0,0,0,.8);filter:drop-shadow(0 4px 8px rgba(0,0,0,.6))}
+.gbtn .lbl{padding:0 4px;-webkit-text-stroke:0}
+.gbtn.danger .lbl{color:#ff9a86}
+.gbtn.gold{border-width:0;border-image:none;background:center/100% 100% no-repeat url(assets/btn_gold.png?v=1);color:#2a1606;text-shadow:0 1px 0 rgba(255,236,190,.65)}
+.gbtn.gold .lbl{padding:0 15%}
+.gbtn.fight{border-width:0;border-image:none;background:center/100% 100% no-repeat url(assets/btn_main.png?v=1);color:#fff0d4;text-shadow:0 2px 3px rgba(40,0,0,.9),0 0 10px rgba(120,0,0,.8);height:100%;width:auto;aspect-ratio:900/247;max-width:100%;margin:0 auto;filter:drop-shadow(0 6px 14px rgba(0,0,0,.7)) drop-shadow(0 0 14px rgba(255,60,30,.25))}
+.gbtn.fight .lbl{padding:0 20%;font-size:clamp(22px,6.4vmin,28px);letter-spacing:.02em}
+.lair-play,.p-go{display:flex;justify-content:center}
+#s-lair .lair-play{height:84px}
+.p-go{height:80px}
+@media (max-height:700px){#s-lair .lair-play{height:70px}.p-go{height:66px}}
+.gbtn.fight:not([disabled]){animation:fightglow 2.4s ease-in-out infinite}
+@keyframes fightglow{50%{filter:drop-shadow(0 6px 14px rgba(0,0,0,.7)) drop-shadow(0 0 22px rgba(255,70,30,.5))}}
+.gbtn[disabled]{filter:grayscale(.85) brightness(.55)}
+.gbtn.fight .lbl{white-space:nowrap;padding:0 14%;font-size:clamp(20px,6.2vmin,26px)}

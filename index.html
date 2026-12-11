@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="assets/ic_soul.webp">
-<link rel="stylesheet" href="style.css?v=83">
+<link rel="stylesheet" href="style.css?v=85">
 </head>
 <body>
 <div id="app">
@@ -43,7 +43,7 @@
       <div class="path" id="path"></div>
       <div class="lc-name"><b id="lname"></b><span id="ldesc"></span></div>
     </div>
-    <div class="lair-play"><button class="gbtn primary" id="b-play"><span class="lbl">В бой</span></button></div>
+    <div class="lair-play"><button class="gbtn primary fight" id="b-play"><span class="lbl">В бой</span></button></div>
     <div class="chests" id="chests"></div>
     <nav class="nav">
       <button data-tab="shop"><img class="ico" src="assets/ic_brim.webp" alt="">Лавка</button>
@@ -82,7 +82,7 @@
     <div class="p-hunter plaque"><div class="ava"></div><div><b>Послушник</b><span>50 HP · «Первая кровь»: +5 к первому удару боя</span></div></div>
     <div class="p-dlbl" id="p-dlbl"></div>
     <div class="p-deckwrap"><div class="p-deck" id="p-set"></div><button class="p-more l" id="p-morel" aria-label="Назад по колоде"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg></button><button class="p-more r" id="p-morer" aria-label="Дальше по колоде"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5l7 7-7 7"/></svg></button></div>
-    <div class="p-go"><button class="gbtn primary" id="p-start"><span class="lbl">Начать бой</span></button></div>
+    <div class="p-go"><button class="gbtn primary fight" id="p-start"><span class="lbl">Начать бой</span></button></div>
   </section>
 
   <!-- S06 Бой -->
@@ -120,6 +120,6 @@
   <div class="toast plaque" id="toast"></div>
   <div class="opener" id="opener"></div>
 </div>
-<script type="module" src="game.js?v=83"></script>
+<script type="module" src="game.js?v=85"></script>
 </body>
 </html>
