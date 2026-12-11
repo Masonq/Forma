@@ -610,3 +610,12 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 /* v34: playable cards glide to the centre */
 .fan.reorder .card{transition:transform .6s cubic-bezier(.22,1,.36,1),box-shadow .2s,filter .2s,opacity .2s}
+
+/* v35: rarity = coloured bottom-left corner (no rarity glow, so only playable cards glow) */
+.card.r-rare,.card.r-epic,.card.r-legend{border-color:rgba(200,160,90,.4);box-shadow:none}
+.card{--rar:#8d8477}
+.card.r-rare{--rar:#4f8fd8}.card.r-epic{--rar:#a463e0}.card.r-legend{--rar:#ee9a2c}
+.card::before{content:'';position:absolute;left:0;bottom:0;width:17px;height:17px;background:linear-gradient(45deg,var(--rar) 50%,transparent 50%);border-bottom-left-radius:9px;z-index:3;pointer-events:none;opacity:.95}
+.card.can{border-color:var(--gold2)}
+.fan .card.dimmed{filter:brightness(.55) saturate(.7)}
+.p-deck .card::before{width:12px;height:12px}

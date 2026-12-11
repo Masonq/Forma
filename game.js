@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=34';
+import { Bowl } from './table3d.js?v=35';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -404,11 +404,19 @@ function layoutHand() {
   const fan = $('#fan'), els = [...fan.children], n = els.length; if (!n) return;
   const W = (fan.clientWidth || 360) - 16, cw = els[0].offsetWidth || Math.min(W * 0.26, 106);
   const step = Math.min(cw * 0.72, (W - cw) / Math.max(1, n - 1)), gap = handFocus >= 0 ? Math.max(0, cw * 0.95 - step) : 0;
-  // cards that can be played right now gather in the middle of the fan (in deck order), the rest go to the sides
-  const can = els.map((el) => canPlay(el.dataset.id)), c0 = (n - 1) / 2;
-  const centre = [...Array(n).keys()].sort((a, b) => Math.abs(a - c0) - Math.abs(b - c0) || a - b);
-  const k = can.filter(Boolean).length, mid = centre.slice(0, k).sort((a, b) => a - b), side = centre.slice(k).sort((a, b) => a - b);
-  const slot = []; let mi = 0, si = 0; els.forEach((el, i) => { slot[i] = can[i] ? mid[mi++] : side[si++]; });
+  // While rolls remain the fan keeps its order and playable cards only light up.
+  // Out of rolls (or after the first card): playable cards move to the middle, keeping their side
+  // (a single card on the left half goes to the left-middle slot, on the right half to the right-middle), the rest shrink aside.
+  const can = els.map((el) => canPlay(el.dataset.id)), c0 = (n - 1) / 2, k = can.filter(Boolean).length;
+  const final = F && F.rolled && (F.rollsLeft <= 0 || F.played.length > 0) && k > 0;
+  const slot = [];
+  if (!final) els.forEach((el, i) => (slot[i] = i));
+  else {
+    const mean = els.reduce((s, el, i) => s + (can[i] ? i : 0), 0) / k, right = mean > c0;
+    const centre = [...Array(n).keys()].sort((a, b) => Math.abs(a - c0) - Math.abs(b - c0) || (right ? b - a : a - b));
+    const mid = centre.slice(0, k).sort((a, b) => a - b), side = centre.slice(k).sort((a, b) => a - b);
+    let mi = 0, si = 0; els.forEach((el, i) => { slot[i] = can[i] ? mid[mi++] : side[si++]; });
+  }
   const fs = handFocus >= 0 ? slot[handFocus] : -1;
   // a smooth, slower glide when the order changes (after a throw), quick response while browsing
   if (els.some((el, i) => el.dataset.slot !== undefined && +el.dataset.slot !== slot[i])) { fan.classList.add('reorder'); clearTimeout(fan._ro); fan._ro = setTimeout(() => fan.classList.remove('reorder'), 650); }
@@ -419,6 +427,8 @@ function layoutHand() {
     if (fs >= 0) { if (s < fs) x -= gap * 0.55; if (s > fs) x += gap * 0.55; }
     if (i === handFocus) { y -= cw * 0.42; rot = 0; sc = 1.16; z = 60; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
     else if (can[i]) { y -= 10; z += 20; }
+    else if (final) { sc = 0.84; y += 16; x *= 1.04; }
+    el.classList.toggle('dimmed', final && !can[i] && i !== handFocus);
     el.style.transform = `translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc})`;
     el.style.zIndex = z; el.classList.toggle('focus', i === handFocus);
   });
