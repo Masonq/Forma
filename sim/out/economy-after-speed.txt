@@ -1,0 +1,21 @@
+40 careers × 60 fights, brimstone: speed; sessions of 4 fights, gaps 240/240/720 min
+baal       reached by 100% at fight 1 (day 0.0), deck lv 1.00; win rate while stuck there 85% (1.2 fights each, 6.0 turns)
+agares     reached by 100% at fight 2 (day 0.0), deck lv 1.47; win rate while stuck there 82% (1.2 fights each, 5.7 turns)
+amon       reached by 100% at fight 3 (day 0.0), deck lv 1.75; win rate while stuck there 82% (1.2 fights each, 4.9 turns)
+belphegor  reached by 100% at fight 4 (day 0.0), deck lv 2.00; win rate while stuck there 85% (1.2 fights each, 7.4 turns)
+circle cleared by 100%, median fight 5, day 0.2; upgrades 56.0; chests lost (slots full) 21.8; brim spent 573
+chests won: iron 1.9, bone 0.8, gold 53.2, hell 2.5, prince 0.1 | opened: iron 1.9, bone 0.8, gold 18.8, hell 1.1, prince 1.4
+fight |  day | deck lv | cards | souls | brim | win% | beaten
+    1 |  0.0 |    1.00 |   5.0 |    30 |   34 |   85 | 0.85
+    3 |  0.0 |    1.64 |   6.7 |   104 |   15 |   78 | 2.45
+    5 |  0.2 |    2.17 |   8.2 |   197 |   20 |   95 | 3.77
+    8 |  0.2 |    2.46 |   9.2 |   368 |   42 |   90 | 4.00
+   12 |  0.4 |    2.96 |  10.7 |   440 |   31 |  100 | 4.00
+   16 |  0.9 |    3.30 |  11.4 |   498 |   40 |  100 | 4.00
+   20 |  1.0 |    3.57 |  12.0 |   577 |   33 |  100 | 4.00
+   30 |  1.9 |    4.34 |  13.4 |   398 |   44 |  100 | 4.00
+   40 |  2.6 |    4.80 |  13.8 |   456 |   30 |  100 | 4.00
+   60 |  3.8 |    5.00 |  14.0 |  7433 |   47 |  100 | 4.00
+player 0: circle cleared at fight 6; deck after 60: slash5 censer5 inferno5 relic5 judgment5 brand5; souls 11583, brim 33
+player 1: circle cleared at fight 6; deck after 60: cut5 whirl5 censer5 bleed5 inferno5 brand5; souls 10180, brim 50
+player 2: circle cleared at fight 5; deck after 60: slash5 judgment5 censer5 fireball5 inferno5 brand5; souls 7490, brim 1

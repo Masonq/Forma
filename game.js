@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=76';
-import { Ambient } from './ambient.js?v=76';
-import { Fx, COL } from './fx.js?v=76';
+import { Bowl } from './table3d.js?v=77';
+import { Ambient } from './ambient.js?v=77';
+import { Fx, COL } from './fx.js?v=77';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -50,26 +50,26 @@ const glyph = (s, ok) => `<svg viewBox="0 0 24 24" class="${ok ? 'ok' : ''}">${G
 const RARS = ['common', 'rare', 'epic', 'legend'];
 const RAR = { common: 'Обычная', rare: 'Редкая', epic: 'Эпическая', legend: 'Легендарная' };
 const CARDS = {
-  slash:    { name: 'Рассечь', kind: 'strike', rar: 'common', art: 'c_slash', req: { blade: 2 }, dmg: 6, up: { dmg: 2 } },
-  whirl:    { name: 'Вихрь клинков', kind: 'strike', rar: 'common', art: 'c_whirl', req: { blade: 3 }, dmg: 15, up: { dmg: 3 } },
-  fireball: { name: 'Адский огонь', kind: 'strike', rar: 'common', art: 'c_fireball', req: { fire: 3 }, dmg: 18, up: { dmg: 4 } },
-  ward:     { name: 'Печать', kind: 'trick', rar: 'common', art: 'c_ward', req: { seal: 2 }, block: 7, up: { block: 3 } },
-  cut:      { name: 'Подрез', kind: 'trick', rar: 'common', art: 'c_cut', req: { blade: 1, eye: 1 }, next: 5, up: { next: 2 } },
-  chains:   { name: 'Цепи ока', kind: 'trick', rar: 'rare', art: 'c_chains', req: { eye: 2 }, weaken: 5, up: { weaken: 2 } },
-  bleed:    { name: 'Кровопуск', kind: 'strike', rar: 'rare', art: 'c_bleed', req: { blade: 2, eye: 1 }, dmg: 9, heal: 4, up: { dmg: 2, heal: 1 } },
-  brand:    { name: 'Клеймо', kind: 'strike', rar: 'rare', art: 'c_brand', req: { fire: 2 }, dmg: 8, pierce: true, up: { dmg: 2 } },
-  wall:     { name: 'Стена печатей', kind: 'trick', rar: 'rare', art: 'c_wall', req: { seal: 3 }, block: 16, up: { block: 4 } },
-  censer:   { name: 'Кадило', kind: 'strike', rar: 'epic', art: 'c_censer', req: { fire: 1, seal: 1 }, dmg: 6, block: 5, up: { dmg: 2, block: 2 } },
-  eclipse:  { name: 'Затмение', kind: 'trick', rar: 'epic', art: 'c_eclipse', req: { eye: 3 }, weaken: 12, up: { weaken: 3 } },
-  inferno:  { name: 'Пекло', kind: 'strike', rar: 'epic', art: 'c_inferno', req: { fire: 4 }, dmg: 34, up: { dmg: 6 } },
-  relic:    { name: 'Святыня', kind: 'strike', rar: 'legend', art: 'c_relic', req: { blade: 1, fire: 1, seal: 1, eye: 1 }, dmg: 22, block: 8, cleanse: true, up: { dmg: 5, block: 3 } },
-  judgment: { name: 'Судный час', kind: 'strike', rar: 'legend', art: 'c_judgment', req: { blade: 4 }, dmg: 42, up: { dmg: 8 } },
+  slash:    { name: 'Рассечь', kind: 'strike', rar: 'common', art: 'c_slash', req: { blade: 2 }, dmg: 7, up: { dmg: 1 } },
+  whirl:    { name: 'Вихрь клинков', kind: 'strike', rar: 'common', art: 'c_whirl', req: { blade: 3 }, dmg: 15, up: { dmg: 2 } },
+  fireball: { name: 'Адский огонь', kind: 'strike', rar: 'common', art: 'c_fireball', req: { fire: 3 }, dmg: 18, up: { dmg: 2 } },
+  ward:     { name: 'Печать', kind: 'trick', rar: 'common', art: 'c_ward', req: { seal: 2 }, block: 8, up: { block: 2 } },
+  cut:      { name: 'Подрез', kind: 'trick', rar: 'common', art: 'c_cut', req: { blade: 1, eye: 1 }, next: 5, up: { next: 1 } },
+  chains:   { name: 'Цепи ока', kind: 'trick', rar: 'rare', art: 'c_chains', req: { eye: 2 }, weaken: 5, up: { weaken: 1 } },
+  bleed:    { name: 'Кровопуск', kind: 'strike', rar: 'rare', art: 'c_bleed', req: { blade: 2, eye: 1 }, dmg: 9, heal: 4, up: { dmg: 1, heal: 1 } },
+  brand:    { name: 'Клеймо', kind: 'strike', rar: 'rare', art: 'c_brand', req: { fire: 2 }, dmg: 7, pierce: true, up: { dmg: 1 } },
+  wall:     { name: 'Стена печатей', kind: 'trick', rar: 'rare', art: 'c_wall', req: { seal: 2 }, block: 13, up: { block: 2 } },
+  censer:   { name: 'Кадило', kind: 'strike', rar: 'epic', art: 'c_censer', req: { fire: 1, seal: 1 }, dmg: 4, block: 4, up: { dmg: 1, block: 1 } },
+  eclipse:  { name: 'Затмение', kind: 'trick', rar: 'epic', art: 'c_eclipse', req: { eye: 2, blade: 1 }, weaken: 12, up: { weaken: 2 } },
+  inferno:  { name: 'Пекло', kind: 'strike', rar: 'epic', art: 'c_inferno', req: { fire: 4 }, dmg: 34, up: { dmg: 3 } },
+  relic:    { name: 'Святыня', kind: 'strike', rar: 'legend', art: 'c_relic', req: { blade: 1, fire: 1, seal: 1, eye: 1 }, dmg: 22, block: 8, cleanse: true, up: { dmg: 2, block: 1 } },
+  judgment: { name: 'Судный час', kind: 'strike', rar: 'legend', art: 'c_judgment', req: { blade: 4 }, dmg: 42, up: { dmg: 4 } },
 };
 const CARD_ORDER = Object.keys(CARDS);
 const START = ['slash', 'whirl', 'fireball', 'ward', 'cut'];
 const MAX_LV = 5;
 const NEED = { common: [2, 4, 8, 16], rare: [1, 2, 4, 8], epic: [1, 1, 2, 4], legend: [1, 1, 1, 2] };
-const COST = [20, 60, 150, 400];
+const COST = [30, 90, 250, 600];
 const CHESTS = {
   bone:   { name: 'Костяной', img: 'ch_bone', min: 15, souls: [20, 40], cards: 3, odds: [85, 15, 0, 0], sure: null, next: 'iron' },
   iron:   { name: 'Железный', img: 'ch_iron', min: 60, souls: [50, 90], cards: 6, odds: [72, 24, 4, 0], sure: null, next: 'gold' },
@@ -84,17 +84,17 @@ const SHOP = [{ t: 'iron', brim: 40 }, { t: 'gold', brim: 120 }, { t: 'hell', br
 const HUNTER = { name: 'Послушник', hp: 50 };
 const MILL_MAX = 8, MILL_DMG = 12;
 const DEMONS = [
-  { id: 'baal', name: 'Баал', gen: 'Баала', sub: 'Король Востока · 1-й дух', hp: 60, best: 6,
-    moves: [[{ t: 'atk', v: 7 }], [{ t: 'atk', v: 4, n: 2 }], [{ t: 'atk', v: 10 }]],
+  { id: 'baal', name: 'Баал', gen: 'Баала', sub: 'Король Востока · 1-й дух', hp: 95, best: 6,
+    moves: [[{ t: 'atk', v: 9 }], [{ t: 'atk', v: 5, n: 2 }], [{ t: 'atk', v: 13 }]],
     rule: 'Невидимка', text: 'В чётные ходы (2-й, 4-й, 6-й…) я невидим: все твои удары по мне наносят вдвое меньше урона.', strip: 'Чётный ход: я невидим — урон ×0,5', tip: 'В чётные ходы ставь щит «Печатью» и готовь «Подрез», а в нечётные бей самыми сильными картами.' },
-  { id: 'agares', name: 'Агарес', gen: 'Агареса', sub: 'Герцог · 2-й дух', hp: 72, best: 7,
-    moves: [[{ t: 'atk', v: 7 }], [{ t: 'shield', v: 8 }, { t: 'atk', v: 5 }], [{ t: 'atk', v: 11 }]],
+  { id: 'agares', name: 'Агарес', gen: 'Агареса', sub: 'Герцог · 2-й дух', hp: 100, best: 7,
+    moves: [[{ t: 'atk', v: 10 }], [{ t: 'shield', v: 8 }, { t: 'atk', v: 8 }], [{ t: 'atk', v: 16 }]],
     rule: 'Дрожь земли', text: 'Каждый 3-й ход (3-й, 6-й, 9-й…) земля дрожит: у тебя только 2 броска вместо 3.', strip: 'Ходы 3, 6, 9…: земля дрожит — 2 броска', tip: 'В такой ход сразу после первого броска откладывай все нужные кубики.' },
-  { id: 'amon', name: 'Амон', gen: 'Амона', sub: 'Маркиз · 7-й дух', hp: 68, best: 6,
-    moves: [[{ t: 'atk', v: 6 }], [{ t: 'atk', v: 12 }], [{ t: 'atk', v: 4, n: 2 }]],
+  { id: 'amon', name: 'Амон', gen: 'Амона', sub: 'Маркиз · 7-й дух', hp: 105, best: 6,
+    moves: [[{ t: 'atk', v: 9 }], [{ t: 'atk', v: 18 }], [{ t: 'atk', v: 6, n: 2 }]],
     rule: 'Огненная пасть', text: 'Если за ход ты не сыграешь ни одной карты «Удар», я тебя подожгу. Огонь жжёт 4 хода подряд: −4, −3, −2 и −1 здоровья (всего −10).', strip: 'Ход без «Удара» — подожжёт', tip: 'Каждый ход играй хотя бы одну карту «Удар». Если уже горишь — огонь тушит легендарная карта «Святыня» из сундуков.' },
-  { id: 'belphegor', name: 'Бельфегор', gen: 'Бельфегора', sub: 'Князь Лени', hp: 96, best: 10, prince: true,
-    moves: [[{ t: 'atk', v: 8 }], [{ t: 'atk', v: 13 }], [{ t: 'sleep', v: 16 }]],
+  { id: 'belphegor', name: 'Бельфегор', gen: 'Бельфегора', sub: 'Князь Лени', hp: 120, best: 10, prince: true,
+    moves: [[{ t: 'atk', v: 10 }], [{ t: 'atk', v: 17 }], [{ t: 'sleep', v: 16 }]],
     rule: 'Лень', text: 'У тебя всегда только 2 броска вместо 3. Каждый 3-й ход я сплю под щитом 16 — он поглощает твой урон.', strip: 'Лень: 2 броска вместо 3', tip: 'Откладывай нужные кубики уже после первого броска. Пока я сплю, бей «Клеймом» — оно проходит сквозь щит.' },
 ];
 let D = DEMONS[0];
@@ -123,9 +123,9 @@ const lv = (id) => (M.cards[id] ? M.cards[id].lv : 1);
 const st = (id, k) => (CARDS[id][k] || 0) + ((CARDS[id].up || {})[k] || 0) * (lv(id) - 1);
 const needN = (id) => NEED[CARDS[id].rar][lv(id) - 1];
 const canUp = (id) => owned(id) && lv(id) < MAX_LV && M.cards[id].n >= needN(id) && M.souls >= COST[lv(id) - 1];
-function giveChest(t) { const i = M.chests.findIndex((c) => !c); if (i < 0) { const s = Math.round(CHESTS[t].souls[1] * 0.6); M.souls += s; save(); return { lost: true, souls: s }; } M.chests[i] = { t, u: null }; save(); return { slot: i }; }
+function giveChest(t) { const i = M.chests.findIndex((c) => !c); if (i < 0) { const s = Math.round(CHESTS[t].souls[1] * 0.3); M.souls += s; save(); return { lost: true, souls: s }; } M.chests[i] = { t, u: null }; save(); return { slot: i }; }
 const unlocking = () => M.chests.some((c) => c && c.u && c.u > Date.now());
-const speedCost = (c) => { const left = c.u ? Math.max(0, c.u - Date.now()) / 6e4 : CHESTS[c.t].min; return Math.max(1, Math.ceil(left / 10)); };
+const speedCost = (c) => { const left = c.u ? Math.max(0, c.u - Date.now()) / 6e4 : CHESTS[c.t].min; return Math.max(1, Math.ceil(left / 3)); };
 const canMerge = (i) => { const c = M.chests[i]; return c && !c.u && CHESTS[c.t].next ? M.chests.findIndex((o, j) => j !== i && o && !o.u && o.t === c.t) : -1; };
 function openChest(i, how) {
   const c = M.chests[i]; if (!c) return null;
@@ -830,7 +830,7 @@ function finish(won, text) {
   F.over = true; F.busy = false; renderButtons();
   const idx = DEMONS.indexOf(D);
   const souls = won ? (D.prince ? 100 : 30) + Math.max(0, D.best - F.turn) * 5 : Math.round(F.dmgDone / 4);
-  const brim = won ? (D.prince ? 20 : 5) : 0;
+  const brim = won ? (D.prince ? 10 : 5) : 0;
   M.souls += souls; M.brim += brim;
   const stars = won ? 1 + (F.lostHp <= HUNTER.hp * 0.5 ? 1 : 0) + (F.turn <= D.best ? 1 : 0) : 0;
   let chest = null, cres = null;
