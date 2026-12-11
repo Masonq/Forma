@@ -116,7 +116,28 @@ function dieBody() {
   return b
 }
 
-export function createDice(host, { onClack, onLand, onPower, n = 3 } = {}) {
+export function createDice(host, opt = {}) {
+  try { return createDice3D(host, opt) } catch (e) { console.warn('3D dice unavailable', e); return createDice2D(host, opt) }
+}
+// fallback for devices without WebGL: flat dice on the dais, same interface
+function createDice2D(host, { onLand, n = 3 } = {}) {
+  const box = document.createElement('div'); box.id = 'dice3d'; box.className = 'dice2d'; host.appendChild(box)
+  let mode = 'rest', vals = [1, 2, 3], landed = Promise.resolve(), W = 1, H = 1
+  const draw = () => { box.innerHTML = vals.slice(0, n).map(v => `<img src="${faceURL(v || 1)}" alt="">`).join('') }
+  const fly = () => { mode = 'fly'; box.classList.add('roll'); landed = new Promise(r => setTimeout(() => { box.classList.remove('roll'); mode = 'rest'; draw(); onLand && onLand(); r() }, 700)); return true }
+  draw()
+  return {
+    resize(w, h) { W = w; H = h; box.style.width = w + 'px'; box.style.height = h + 'px'; box.style.top = '0px' },
+    rest(v) { vals = v.slice(); mode = 'rest'; draw() },
+    grab() { if (mode === 'fly') return false; mode = 'hold'; return true }, move() {},
+    release() { if (mode !== 'hold') return null; return fly() }, throwAuto() { return mode === 'fly' ? null : fly() },
+    setResult(v) { vals = v.slice() }, done: () => landed,
+    screenPos: () => vals.slice(0, n).map((_, i) => ({ x: W * (i + 1) / (n + 1), y: H * .5 })),
+    visible(v) { box.style.opacity = v ? '1' : '0' },
+    get mode() { return mode }, get power() { return 0 },
+  }
+}
+function createDice3D(host, { onClack, onLand, onPower, n = 3 } = {}) {
   const renderer = new THREE.WebGLRenderer({ alpha: true, antialias: true, powerPreference: 'high-performance' })
   renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = .6; renderer.outputColorSpace = THREE.SRGBColorSpace
