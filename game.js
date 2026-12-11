@@ -379,7 +379,7 @@ function renderMe() {
   $('#pblock').innerHTML = F.block ? `${ICON.shield}${F.block}` : '';
   $('#pns').innerHTML = F.next ? `${ICON.atk}+${F.next}` : '';
   $('#pburn').innerHTML = F.burn ? `${ICON.fire}${F.burn}` : '';
-  [...$('#chalice').children].forEach((c, i) => { const on = i < F.mill; if (on && !c.classList.contains('on')) { c.classList.remove('lit'); void c.offsetWidth; c.classList.add('lit'); } c.classList.toggle('on', on); });
+  [...$('#chalice').children].forEach((c, i) => { const on = i < F.mill; if (on && !c.classList.contains('on')) { c.classList.remove('lit'); void c.offsetWidth; c.classList.add('lit'); } if (!on) c.classList.remove('lit'); c.classList.toggle('on', on); });
   $('#phpmax').textContent = ' / ' + HUNTER.hp;
   $('#chalice').classList.toggle('full', F.mill >= MILL_MAX);
   $('#vign').classList.toggle('low', F.php > 0 && F.php < HUNTER.hp * 0.25);
