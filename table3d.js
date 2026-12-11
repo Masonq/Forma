@@ -7,11 +7,11 @@ export const FACES = ['blade', 'blade', 'fire', 'fire', 'seal', 'eye']; // +x -x
 const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((v) => new THREE.Vector3(...v));
 // Table image table.webp (1536x540): velvet floor centre (770,260) px, half-width 570 px; notches at y=366
 const IMG = { w: 1536, h: 770, cx: 770, cy: 258, a: 570, notchY: 366, notchX: [384, 582, 766, 950, 1144] };
-const HW = 4.0, HD = 1.06;   // floor half-width / half-depth (world)
+const HW = 4.0, HD = 0.9;   // floor half-width / half-depth (world)
 const PPU = IMG.a / HW;
 const ELEV = Math.PI / 6;    // 30 degrees
 const VIEW = IMG.w / PPU;
-const CX = (IMG.cx - IMG.w / 2) / PPU, CZ = 0;
+const CX = (IMG.cx - IMG.w / 2) / PPU, CZ = 0.14;
 const DIE = 0.92, HALF = DIE / 2;
 const KEEP_S = 0.82;
 const NOTCH = IMG.notchX.map((x) => { const yc = 0.12 + HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((IMG.notchY - IMG.cy) / PPU + yc * Math.cos(ELEV)) / Math.sin(ELEV)); });

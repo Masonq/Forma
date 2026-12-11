@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=26';
+import { Bowl } from './table3d.js?v=27';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -463,7 +463,7 @@ function ensureBowl() {
   bowl.canShake = canShake;
   bowl.onShakeStart = () => { F.busy = true; F.rollsLeft--; F.rolled = true; F.dice.forEach((d) => { if (!d.kept && !d.used) d.v = null; }); renderAll(); };
   bowl.onSettle = (res) => { for (const [id, v] of Object.entries(res)) F.dice[+id].v = v; F.busy = false; buzz(6); renderAll(); };
-  window.__g = { get F() { return F; }, bowl };
+  window.__g = { get F() { return F; }, bowl, play, endTurn };
   bowl.onTapDie = (id, state) => (state === 'kept' ? unkeep(id) : keep(id));
 }
 function startBattle() {
