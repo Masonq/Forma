@@ -18,7 +18,7 @@ import '@fontsource/pt-serif/cyrillic-700.css'
 import './style.css'
 import gsap from 'gsap'
 import { t, detectLang, setLang, getLang } from './i18n.js'
-import { CT, cardHTML, cname, ename, enemyArt, avaArt, art, effects, suitIcon, AV } from './cards.js'
+import { CT, cardHTML, cname, ename, enemyArt, avaArt, art, effects, effText, suitIcon, AV } from './cards.js'
 import { sfx, setSound, soundOn } from './sfx.js'
 import { openBattle } from './battle.js'
 
@@ -418,6 +418,7 @@ function cardDetail(cid) {
 const RAR_HEAD = { C: 'got_c', R: 'got_r', E: 'got_e', L: 'got_l' }
 export function showCards(got, packKey) {
   if (!got?.length) return
+  if (getLang() === 'ru') return showCardsR3(got, packKey)
   const order = got.map((c, i) => [c, i]).sort((a, b) => 'CREL'.indexOf(CT.cards[a[0]].r) - 'CREL'.indexOf(CT.cards[b[0]].r)).map(x => x[0])
   const o = document.createElement('div'); o.className = 'packov'
   o.innerHTML = `<div class="pk-rays"></div><div class="pk-top"><div class="plaque"><span>${t('pack_open')}</span></div></div>
@@ -450,6 +451,68 @@ export function showCards(got, packKey) {
     gsap.to($('.pack-art', box), { rotation: 2.5, yoyo: true, repeat: -1, duration: .14, ease: 'sine.inOut', delay: .5 })
     box.onclick = () => { sfx.boom(); haptic('heavy'); gsap.to(box, { scale: 1.5, opacity: 0, duration: .35, onComplete: () => { box.remove(); start() } }) }
   } else start()
+}
+
+// pack opening per reference r3: reference background + live overlays at reference pixel coordinates
+const PK_DOTS = [395, 483, 577, 669, 758]
+const ST_ATK = ['dmg', 'pierce', 'aoe', 'exec', 'atkplus', 'poison', 'poisonall', 'weak'], ST_DEF = ['arm', 'heal', 'teamarm', 'life', 'cleanse'], ST_EN = ['mana', 'draw', 'dice', 'reroll', 'fate', 'boost']
+const plural = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c }
+function showCardsR3(got, packKey) {
+  const s = S.st, n = got.length, ids = Object.keys(CT.cards)
+  const order = got.map((c, i) => [c, i]).sort((a, b) => 'CREL'.indexOf(CT.cards[b[0]].r) - 'CREL'.indexOf(CT.cards[a[0]].r) || a[1] - b[1]).map(x => x[0])
+  const R = f => `/art/r/${f}?v=${AV}`
+  const P = (x, y, w, h) => `left:calc(${x} * var(--u));top:calc(${y} * var(--u));width:calc(${w} * var(--u));height:calc(${h} * var(--u))`
+  const ov = document.createElement('div'); ov.className = 'pk3'
+  const step = n > 5 ? Math.min(88, 380 / (n - 1)) : 0
+  const dotX = k => n <= 5 ? PK_DOTS[k + Math.floor((5 - n) / 2)] + ((5 - n) % 2 ? 44 : 0) : 577 - (n - 1) * step / 2 + k * step
+  const packName = packKey ? ({ small: 'Малый пак', big: 'Большой пак', epic: 'Эпический пак', legend: 'Легендарный пак' }[packKey] || '') : ''
+  ov.innerHTML = `<div class="pk3-s"><img class="pk3-bg" src="${R('pk_bg.webp')}" alt="">
+    <b class="pk3-num" style="${P(590, 30, 116, 36)}">${sp(s.gold)}</b>
+    <b class="pk3-num" style="${P(790, 30, 82, 36)}">${sp(s.gems)}</b>
+    <b class="pk3-num" style="${P(990, 30, 74, 36)}">${s.energy}</b>
+    <h2 class="pk3-h" id="pk3H" style="${P(150, 250, 852, 92)}"></h2>
+    <p class="pk3-pill" id="pk3Pill" style="${P(352, 336, 372, 36)}"></p>
+    <div class="pk3-card" id="pk3Card" style="${P(300, 386, 556, 880)}"></div>
+    <p class="pk3-pack" style="${P(395, 1606, 270, 40)}">${packName ? `${packName.toUpperCase()} • ×${n}` : `×${n}`}</p>
+    <button class="pk3-hit" id="pk3All" style="${P(236, 1686, 680, 104)}" aria-label="${t('take_all')}"></button>
+    <p class="pk3-added" style="${P(280, 1826, 592, 34)}"><i>✓</i>${n} ${plural(n, 'карта', 'карты', 'карт')} ${n === 1 ? 'добавлена' : 'добавлено'} в коллекцию</p>
+    <div class="pk3-dots">${order.map((c, k) => `<i class="pk3-d" style="left:calc(${dotX(k)} * var(--u))"></i>`).join('')}</div>
+    <p class="pk3-pg" id="pk3Pg" style="${P(500, 1926, 152, 30)}"></p>
+  </div>`
+  document.body.appendChild(ov)
+  let i = -1
+  const show = () => {
+    i++; if (i >= order.length) return close()
+    const c = order[i], cd = CT.cards[c], r = cd.r, own = s.cards[c], lv = own?.lv || 1
+    const odds = CT.odds?.[r], ef = effects(c, lv), sum = ops => ef.filter(([op]) => ops.includes(op)).reduce((a, [, v]) => a + (+v || 0), 0)
+    const st = [sum(ST_ATK), sum(ST_DEF), sum(ST_EN)], idx = ids.indexOf(c) + 1
+    const isNew = own?.n === 1
+    const H = $('#pk3H', ov); H.className = 'pk3-h r-' + r; H.textContent = t('got_' + r.toLowerCase())
+    $('#pk3Pill', ov).textContent = `${t('r_' + r).toUpperCase()}${odds ? ` • ШАНС ${odds}%` : ''}`
+    const card = $('#pk3Card', ov); card.className = 'pk3-card r-' + r
+    card.innerHTML = `<div class="pk3-art"><img src="${art('cards/' + c + '.webp')}" alt="" onerror="this.remove()"></div>
+      <img class="pk3-fr" src="${R('pk_frame.webp')}" alt="">
+      <b class="pk3-rib">${t('r_' + r).toUpperCase()}</b>
+      <b class="pk3-cost">${cd.cost}</b>
+      <b class="pk3-new">${isNew ? 'НОВАЯ' : '×' + (own?.n || 1)}</b>
+      <b class="pk3-name" style="--fs:${Math.min(46, Math.floor(600 / Math.max(1, cname(c).length)))}">${cname(c)}</b>
+      <p class="pk3-type">${suitIcon(cd.suit)}<span>${t('s_' + cd.suit).toUpperCase()} • УРОВЕНЬ ${lv}</span></p>
+      ${st.map((v, k) => `<b class="pk3-sv" style="left:calc(${[448, 602, 758][k] - 300} * var(--u))">${v}</b><i class="pk3-bar b${k}" style="left:calc(${[390, 544, 699][k] - 300} * var(--u));width:calc(${[94, 96, 100][k]} * var(--u))"><i style="width:${Math.min(100, v / 12 * 100)}%"></i></i>`).join('')}
+      <b class="pk3-ab">Эффект карты</b>
+      <p class="pk3-desc">${effText(c, lv) || '—'}</p>
+      <div class="pk3-stars">${[0, 1, 2, 3, 4].map(k => `<img src="${R('pk_star.webp')}" class="${k < lv ? 'on' : ''}" alt="">`).join('')}</div>
+      <b class="pk3-no">№ ${String(idx).padStart(3, '0')}/${ids.length}</b>`
+    $$('.pk3-d', ov).forEach((d, k) => d.classList.toggle('on', k === i))
+    $('#pk3Pg', ov).textContent = `${i + 1} / ${n}`
+    gsap.fromTo(card, { scale: .55, y: 60, opacity: 0, rotation: -4 }, { scale: 1, y: 0, opacity: 1, rotation: 0, duration: .55, ease: 'back.out(1.5)' })
+    gsap.fromTo([H, $('#pk3Pill', ov)], { scale: 1.5, opacity: 0 }, { scale: 1, opacity: 1, duration: .4, delay: .12, ease: 'back.out(2)', stagger: .06 })
+    if (r === 'E' || r === 'L') { sfx.big(); haptic('heavy') } else sfx.hop()
+  }
+  const close = () => { gsap.to(ov, { opacity: 0, duration: .2, onComplete: () => ov.remove() }); renderTop() }
+  $('#pk3All', ov).onclick = e => { e.stopPropagation(); sfx.tap(); close() }
+  ov.onclick = () => show()
+  gsap.fromTo(ov, { opacity: 0 }, { opacity: 1, duration: .25 })
+  sfx.boom(); haptic('heavy'); show()
 }
 
 const PACK_ART = { small: 'k8', big: 'r10', epic: 's11', legend: 'k12' }
