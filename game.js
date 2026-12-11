@@ -1,5 +1,5 @@
-import { Bowl } from './table3d.js?v=72';
-import { Ambient } from './ambient.js?v=72';
+import { Bowl } from './table3d.js?v=74';
+import { Ambient } from './ambient.js?v=74';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -20,6 +20,20 @@ const GLYPH = {
   seal: '<circle cx="12" cy="12" r="9" fill="none" stroke="#8FD3FF" stroke-width="2"/><path d="M12 5l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#8FD3FF"/>',
   eye: '<path d="M2 12c3-5 7-7 10-7s7 2 10 7c-3 5-7 7-10 7s-7-2-10-7z" fill="none" stroke="#E2AE4C" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#E2AE4C"/>',
 };
+// small interface icons in the gold line style (no emoji anywhere in the UI)
+const UI = {
+  star: '<svg class="i-star" viewBox="0 0 24 24"><path d="M12 2.6l2.85 6.05 6.6.82-4.87 4.55 1.27 6.55L12 17.33l-5.85 3.24 1.27-6.55L2.55 9.47l6.6-.82z"/></svg>',
+  check: '<svg class="i-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.2 8.4l3 3 6.6-6.8"/></svg>',
+  plus: '<svg class="i-ic" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M8 3v10M3 8h10"/></svg>',
+  heart: '<svg class="i-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21s-7.5-4.6-9.6-9.4C1 8.3 3 4.5 6.7 4.5c2.2 0 3.7 1.3 5.3 3.2 1.6-1.9 3.1-3.2 5.3-3.2 3.7 0 5.7 3.8 4.3 7.1C19.5 16.4 12 21 12 21z"/></svg>',
+  claw: '<svg class="i-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M20.6 2.4l1 1-.6 3.4-9.5 9.5-3.8-3.8 9.5-9.5z"/><path d="M4.4 11.6l1.4-1.4 8 8-1.4 1.4z"/><path d="M8.1 16.9l1.4 1.4-4.3 4.3a1 1 0 01-1.4 0l-.4-.4a1 1 0 010-1.4z"/></svg>',
+  cards: '<svg class="i-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"><rect x="8" y="4" width="11" height="15" rx="2" transform="rotate(10 13.5 11.5)"/><rect x="4" y="5" width="11" height="15" rx="2" fill="#1a120c" transform="rotate(-8 9.5 12.5)"/></svg>',
+  shield: '<svg class="i-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l8 3v6c0 5.5-3.8 9.6-8 11-4.2-1.4-8-5.5-8-11V5z"/></svg>',
+  fire: '<svg class="i-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z"/></svg>',
+  lock: '<svg class="i-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V7a5 5 0 0110 0v3h1v11H6V10zm2 0h6V7a3 3 0 00-6 0z"/></svg>',
+  hourglass: '<svg class="i-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3h12M6 21h12M7 3c0 5 5 6 5 9s-5 4-5 9M17 3c0 5-5 6-5 9s5 4 5 9"/></svg>',
+};
+const starsRow = (n, of = 3) => { let h = ''; for (let i = 0; i < of; i++) h += UI.star.replace('class="i-star"', `class="i-star${i < n ? ' on' : ''}"`); return `<span class="srow">${h}</span>`; };
 const glyph = (s, ok) => `<svg viewBox="0 0 24 24" class="${ok ? 'ok' : ''}">${GLYPH[s]}</svg>`;
 const RARS = ['common', 'rare', 'epic', 'legend'];
 const RAR = { common: 'Обычная', rare: 'Редкая', epic: 'Эпическая', legend: 'Легендарная' };
@@ -129,14 +143,16 @@ function openChest(i, how) {
 }
 
 /* ================= common UI ================= */
-function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); }
+function show(id) { document.body.dataset.s = id; document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); }
 let toastT;
 function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2000); }
 function modal(html) { $('#mbox').innerHTML = html; $('#modal').classList.add('on'); }
 function closeModal() { $('#modal').classList.remove('on'); }
 const fmtLeft = (ms) => { const m = Math.ceil(ms / 6e4); return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60 ? (m % 60) + ' мин' : ''}`.trim() : `${m} мин`; };
+// big amounts are shortened in the narrow top plaque: 12 340 -> 12,3к
+const fmtN = (n) => n >= 10000 ? (n / 1000).toFixed(n < 100000 ? 1 : 0).replace('.0', '').replace('.', ',') + 'к' : String(n);
 function resBar() {
-  $('#souls').textContent = M.souls; $('#brim').textContent = M.brim; $('#keys').textContent = M.keys;
+  $('#souls').textContent = fmtN(M.souls); $('#brim').textContent = fmtN(M.brim); $('#keys').textContent = M.keys;
   document.querySelectorAll('.soulsv').forEach((e) => (e.textContent = M.souls)); document.querySelectorAll('.brimv').forEach((e) => (e.textContent = M.brim));
   fitWho();
 }
@@ -190,14 +206,14 @@ const prog = () => Math.min(DEMONS.length, M.prog);
 function openLair() { selIdx = Math.min(prog(), DEMONS.length - 1); renderLair(); show('s-lair'); fitWho(); }
 function renderLair() {
   resBar();
-  $('#lvlbl').textContent = `Охотник · побед ${M.wins}`;
+  $('#lvlbl').textContent = `${M.wins} ${plural(M.wins, 'победа', 'победы', 'побед')}`;
   const p = prog(), box = $('#path'); box.innerHTML = '';
   $('#circprog').textContent = `${p} / ${DEMONS.length}`;
   DEMONS.forEach((d, i) => {
     const open = i <= p, n = document.createElement('button');
     n.className = 'node' + (d.prince ? ' prince' : '') + (open ? ' open' : '') + (i === Math.min(p, DEMONS.length - 1) ? ' cur' : '') + (i === selIdx ? ' sel' : '');
     const s = M.stars[d.id] || 0;
-    n.innerHTML = `<div class="md" style="background-image:url(assets/${d.id}.webp)"></div><svg class="lk" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V7a5 5 0 0110 0v3h1v11H6V10zm2 0h6V7a3 3 0 00-6 0z"/></svg><small>${d.name}</small><span class="st">${i < p ? '★'.repeat(s) + '<i>' + '★'.repeat(3 - s) + '</i>' : ''}</span>`;
+    n.innerHTML = `<div class="md" style="background-image:url(assets/${d.id}.webp)"></div><svg class="lk" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V7a5 5 0 0110 0v3h1v11H6V10zm2 0h6V7a3 3 0 00-6 0z"/></svg><small>${d.name}</small><span class="st">${i < p ? starsRow(s) : ''}</span>`;
     n.addEventListener('click', () => { if (!open) return toast('Сначала победи ' + DEMONS[i - 1].gen); selIdx = i; buzz(5); renderLair(); });
     box.appendChild(n);
   });
@@ -214,9 +230,9 @@ function renderChests(force) {
   const sig = M.chests.map((c, i) => c ? `${c.t}:${c.u ? (c.u <= Date.now() ? 'R' : fmtLeft(c.u - Date.now())) : 'N'}:${canMerge(i) >= 0}` : '-').join('|');
   if (!force && sig === chestSig && row.children.length) return; chestSig = sig;
   row.innerHTML = M.chests.map((c, i) => {
-    if (!c) return `<button class="cs empty" data-i="${i}"><span>Пусто</span><small>побеждай</small></button>`;
+    if (!c) return `<button class="cs empty" data-i="${i}"><span>Пусто</span><small>за победу</small></button>`;
     const C = CHESTS[c.t], ready = c.u && c.u <= Date.now(), going = c.u && !ready, mg = canMerge(i) >= 0;
-    return `<button class="cs ${ready ? 'ready' : going ? 'going' : ''}" data-i="${i}">${mg ? '<span class="mg">×2</span>' : ''}<img src="assets/${C.img}.webp" alt=""><b>${ready ? 'Открыть!' : going ? fmtLeft(c.u - Date.now()) : C.name}</b><small>${ready ? C.name : going ? 'открывается' : fmtLeft(C.min * 6e4)}</small></button>`;
+    return `<button class="cs ${ready ? 'ready' : going ? 'going' : ''}" data-i="${i}">${mg ? '<span class="mg">×2</span>' : ''}<img src="assets/${C.img}.webp" alt=""><b>${ready ? 'Открыть' : going ? UI.hourglass + fmtLeft(c.u - Date.now()) : C.name}</b><small>${ready ? C.name : going ? 'открывается' : fmtLeft(C.min * 6e4)}</small></button>`;
   }).join('');
   row.querySelectorAll('.cs:not(.empty)').forEach((b) => b.addEventListener('click', () => { buzz(6); chestModal(+b.dataset.i); }));
   row.querySelectorAll('.cs.empty').forEach((b) => b.addEventListener('click', () => toast('Побеждай демонов — сундуки появятся здесь')));
@@ -225,20 +241,20 @@ setInterval(() => { if ($('#s-lair').classList.contains('on')) renderChests(); }
 function chestModal(i) {
   const c = M.chests[i]; if (!c) return;
   const C = CHESTS[c.t], ready = c.u && c.u <= Date.now(), going = c.u && !ready, j = canMerge(i), busy = unlocking();
-  const od = C.odds.map((o, k) => o ? `${RAR[RARS[k]]} ${o}%` : '').filter(Boolean).join(' · ');
+  const od = C.odds.map((o, k) => o ? `<span class="odd ${RARS[k]}"><i></i>${RAR[RARS[k]]} ${o}%</span>` : '').filter(Boolean).join('');
   let btns = '';
   if (ready) btns = `<button class="gbtn primary" id="chOpen"><span class="lbl">Открыть</span></button>`;
   else {
-    if (!going && !busy) btns += `<button class="gbtn secondary" id="chTime"><span class="lbl sm">Таймер · ${fmtLeft(C.min * 6e4)}</span></button>`;
-    btns += `<button class="gbtn primary" id="chKey"${M.keys < 1 ? ' disabled' : ''}><span class="lbl sm">Ключ · ${M.keys} шт.</span></button>`;
-    btns += `<button class="gbtn secondary" id="chBrim"${M.brim < speedCost(c) ? ' disabled' : ''}><span class="lbl sm">Сера · ${speedCost(c)}</span></button>`;
+    if (!going && !busy) btns += `<button class="gbtn secondary" id="chTime"><span class="lbl sm">${UI.hourglass}Таймер · ${fmtLeft(C.min * 6e4)}</span></button>`;
+    btns += `<button class="gbtn primary" id="chKey"${M.keys < 1 ? ' disabled' : ''}><span class="lbl sm"><img class="li" src="assets/ic_key.webp" alt="">Ключ · ${M.keys} шт.</span></button>`;
+    btns += `<button class="gbtn secondary" id="chBrim"${M.brim < speedCost(c) ? ' disabled' : ''}><span class="lbl sm"><img class="li" src="assets/ic_brim.webp" alt="">Сера · ${speedCost(c)}</span></button>`;
     if (j >= 0) btns += `<button class="gbtn secondary" id="chMerge"><span class="lbl sm">Слить два → ${CHESTS[C.next].name}</span></button>`;
   }
-  modal(`<div class="chestbox" style="height:150px"><img src="assets/${C.img}.webp" alt="" style="max-height:140px"></div><h2>${C.name} сундук</h2>
-    <div class="chest-meta"><span><b>${C.cards}</b> ${plural(C.cards, 'карта', 'карты', 'карт')}</span><span><b>${C.souls[0]}–${C.souls[1]}</b> душ</span></div>
-    <p style="font-size:12px">${od}${C.sure ? ` · точно ${RAR[C.sure].toLowerCase()}` : ''}</p>
+  modal(`<div class="chestbox cm"><img src="assets/${C.img}.webp" alt=""></div><h2>${C.name} сундук</h2>
+    <div class="chest-meta"><span>${UI.cards}<b class="num">${C.cards}</b> ${plural(C.cards, 'карта', 'карты', 'карт')}</span><span><img src="assets/ic_soul.webp" alt=""><b class="num">${C.souls[0]}–${C.souls[1]}</b> душ</span></div>
+    <div class="odds">${od}</div>${C.sure ? `<p class="sure">Гарантированно: ${RAR[C.sure].toLowerCase()} карта</p>` : ''}
     ${going ? `<p>Откроется через <b>${fmtLeft(c.u - Date.now())}</b></p>` : (!ready && busy ? '<p>Сейчас открывается другой сундук — дождись его или открой этот ключом.</p>' : '')}
-    ${!ready && !going && C.next && j < 0 ? `<p style="font-size:12px">Получи второй такой же — сможешь слить их в ${CHESTS[C.next].name.toLowerCase()}.</p>` : ''}
+    ${!ready && !going && C.next && j < 0 ? `<p class="small">Получи второй такой же — сможешь слить их в ${CHESTS[C.next].name.toLowerCase()}.</p>` : ''}
     <div class="mrow">${btns}<button class="gbtn secondary" id="chClose"><span class="lbl sm">Закрыть</span></button></div>`);
   const bind = (id, f) => { const b = document.getElementById(id); if (b) b.addEventListener('click', f); };
   bind('chClose', () => { closeModal(); renderChests(true); });
@@ -249,7 +265,7 @@ function chestModal(i) {
 }
 async function chestFx(loot) {
   const o = $('#opener');
-  o.innerHTML = `<div class="ct" id="opT">${CHESTS[loot.from].name} сундук</div><img class="big" id="opImg" src="assets/${CHESTS[loot.from].img}.webp" alt=""><div class="tap" id="opTap">Встряхиваем…</div>`;
+  o.innerHTML = `<div class="rays"></div><div class="ct" id="opT">${CHESTS[loot.from].name} сундук</div><div class="op-stage"><img class="big" id="opImg" src="assets/${CHESTS[loot.from].img}.webp" alt=""></div><div class="tap" id="opTap">Встряхиваем…</div>`;
   o.classList.add('on');
   const img = $('#opImg');
   for (let q = 1; q <= 3; q++) {
@@ -258,11 +274,11 @@ async function chestFx(loot) {
     else { img.classList.add('shk'); buzz(15); }
   }
   await wait(700);
-  const items = [`<div class="it"><div class="res1"><img src="assets/ic_soul.webp" alt="">+${loot.souls + loot.conv}</div><b>душ</b>${loot.conv ? `<span class="conv">из них ${loot.conv} — за лишние копии</span>` : ''}</div>`];
+  const items = [`<div class="it"><div class="res1"><img src="assets/ic_soul.webp" alt=""><b class="num">+${loot.souls + loot.conv}</b></div><div class="cnt"><b>душ</b></div>${loot.conv ? `<span class="conv">из них ${loot.conv} — за лишние копии</span>` : ''}</div>`];
   for (const [k, n] of Object.entries(loot.cards).sort((a, b) => RARS.indexOf(CARDS[b[0]].rar) - RARS.indexOf(CARDS[a[0]].rar))) {
-    items.push(`<div class="it" style="animation-delay:${items.length * 0.12}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k, { sub: RAR[CARDS[k].rar] })}</div><b>×${n}</b>${loot.fresh.includes(k) ? '<span class="new">НОВАЯ</span>' : ''}${loot.over && loot.over[k] ? `<span class="conv">${loot.over[k] === n ? 'уже максимум' : `${loot.over[k]} лишних`} → в души</span>` : ''}</div>`);
+    items.push(`<div class="it" style="animation-delay:${items.length * 0.12}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k, { sub: RAR[CARDS[k].rar] })}</div><div class="cnt"><b class="num">×${n}</b>${loot.fresh.includes(k) ? '<span class="new">Новая</span>' : ''}</div>${loot.over && loot.over[k] ? `<span class="conv">${loot.over[k] === n ? 'уже максимум' : `${loot.over[k]} лишних`} → в души</span>` : ''}</div>`);
   }
-  o.innerHTML = `<div class="ct">${CHESTS[loot.t].name} сундук</div><div class="loot">${items.join('')}</div><div class="row"><button class="gbtn primary" id="opOk"><span class="lbl">Забрать</span></button>${CARD_ORDER.some(canUp) ? '<button class="gbtn secondary" id="opCards"><span class="lbl sm">К картам — можно улучшить</span></button>' : ''}</div>`;
+  o.innerHTML = `<div class="rays"></div><div class="ct">${CHESTS[loot.t].name} сундук</div><div class="loot">${items.join('')}</div><div class="row"><button class="gbtn primary" id="opOk"><span class="lbl">Забрать</span></button>${CARD_ORDER.some(canUp) ? '<button class="gbtn secondary" id="opCards"><span class="lbl sm">Улучшить карты</span></button>' : ''}</div>`;
   buzz([20, 40, 60]);
   $('#opOk').addEventListener('click', () => { o.classList.remove('on'); renderLair(); });
   const oc = $('#opCards'); if (oc) oc.addEventListener('click', () => { o.classList.remove('on'); openCards(); });
@@ -280,17 +296,17 @@ function renderCards() {
   resBar(); fixDeck(); $('#c-dlbl').innerHTML = `Колода <b class="num">${M.deck.length}/${DECK_MAX}</b> — эти карты идут в бой`;
   $('#cgrid').innerHTML = CARD_ORDER.map((id) => {
     const c = CARDS[id];
-    if (!owned(id)) return `<div class="cell"><div class="card r-${c.rar} locked">${cardHTML(id, { sub: '' })}</div><small style="font-size:11px;color:var(--ink3)">${RAR[c.rar]} · из сундука</small></div>`;
+    if (!owned(id)) return `<div class="cell"><div class="card r-${c.rar} locked">${cardHTML(id, { sub: '' })}</div><small class="lockcap"><b class="${c.rar}">${RAR[c.rar]}</b>из сундука</small></div>`;
     const L = lv(id), max = L >= MAX_LV, need = max ? 0 : needN(id), n = M.cards[id].n;
     const bar = max ? `<div class="cbar full"><i style="width:100%"></i><em>Максимум</em></div>` : `<div class="cbar ${n >= need ? 'full' : ''}"><i style="width:${Math.min(100, n / need * 100)}%"></i><em>${n} / ${need}</em></div>`;
-    const btn = max ? '' : `<button class="upbtn" data-up="${id}"${canUp(id) ? '' : ' disabled'}>Улучшить <img src="assets/ic_soul.webp" alt="">${COST[L - 1]}</button>`;
-    const dk = `<button class="dkbtn${inDeck(id) ? ' on' : ''}" data-dk="${id}">${inDeck(id) ? '✓ В колоде' : '+ В колоду'}</button>`;
+    const btn = max ? '' : `<button class="upbtn" data-up="${id}"${canUp(id) ? '' : ' disabled'}>Улучшить<span class="cost num"><img src="assets/ic_soul.webp" alt="">${COST[L - 1]}</span></button>`;
+    const dk = `<button class="dkbtn${inDeck(id) ? ' on' : ''}" data-dk="${id}">${inDeck(id) ? UI.check + 'В колоде' : UI.plus + 'В колоду'}</button>`;
     return `<div class="cell"><div class="card r-${c.rar}${inDeck(id) ? ' indeck' : ''}">${cardHTML(id)}</div>${dk}${bar}${btn}</div>`;
   }).join('');
   $('#cgrid').querySelectorAll('[data-dk]').forEach((b) => b.addEventListener('click', () => { if (toggleDeck(b.dataset.dk)) renderCards(); }));
   $('#cgrid').querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', () => {
     const id = b.dataset.up; if (!canUp(id)) return;
-    M.souls -= COST[lv(id) - 1]; M.cards[id].n -= needN(id); M.cards[id].lv++; save(); buzz([20, 40]); toast(`${CARDS[id].name}: уровень ${'★'.repeat(lv(id))}`); renderCards();
+    M.souls -= COST[lv(id) - 1]; M.cards[id].n -= needN(id); M.cards[id].lv++; save(); buzz([20, 40]); toast(`${CARDS[id].name}: уровень ${lv(id)}`); renderCards();
   }));
 }
 
@@ -298,7 +314,7 @@ function renderCards() {
 function openShop() { renderShop(); show('s-shop'); }
 function renderShop() {
   resBar();
-  $('#sgrid').innerHTML = SHOP.map((o) => { const C = CHESTS[o.t]; return `<button class="sitem plaque" data-t="${o.t}"><img class="big" src="assets/${C.img}.webp" alt=""><b>${C.name}</b><small>${C.cards} ${plural(C.cards, 'карта', 'карты', 'карт')} · ${C.souls[0]}–${C.souls[1]} душ</small><span class="upbtn"${M.brim < o.brim ? ' style="opacity:.45"' : ''}><img src="assets/ic_brim.webp" alt="">${o.brim}</span></button>`; }).join('');
+  $('#sgrid').innerHTML = SHOP.map((o) => { const C = CHESTS[o.t]; return `<button class="sitem plaque" data-t="${o.t}"><img class="big" src="assets/${C.img}.webp" alt=""><b>${C.name}</b><small>${C.cards} ${plural(C.cards, 'карта', 'карты', 'карт')} · ${C.souls[0]}–${C.souls[1]} душ</small><span class="price num${M.brim < o.brim ? ' poor' : ''}"><img src="assets/ic_brim.webp" alt="">${o.brim}</span></button>`; }).join('');
   $('#sgrid').querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
     const o = SHOP.find((x) => x.t === b.dataset.t); if (M.brim < o.brim) return toast('Не хватает серы — она даётся за победы');
     M.brim -= o.brim; M.chests[4] = { t: o.t, u: null }; const loot = openChest(4, 'paid'); M.chests.length = 4; save(); resBar(); renderShop(); chestFx(loot);
@@ -311,16 +327,16 @@ function openPrep(d) {
   $('#p-stage').textContent = `Круг I · ${d.prince ? 'Князь' : 'Демон ' + (DEMONS.indexOf(d) + 1) + '/' + DEMONS.length}`;
   $('#p-art').src = `assets/${d.id}.webp`; $('#p-name').textContent = d.name; $('#p-sub').textContent = d.sub;
   $('#p-rname').textContent = d.rule; $('#p-rtext').textContent = d.text; $('#p-tip').textContent = 'Совет: ' + d.tip;
-  $('#p-hp').textContent = `HP ${d.hp}`;
+  $('#p-hp').innerHTML = `${UI.heart}<b>${d.hp}</b> HP`;
   const mx = Math.max(...d.moves.flat().filter((x) => x.t === 'atk').map((x) => x.v * (x.n || 1)));
-  $('#p-atk').textContent = `Удар до ${mx}`;
-  const s = M.stars[d.id] || 0; $('#p-stars').innerHTML = `<span style="color:var(--gold2);letter-spacing:2px">${'★'.repeat(s)}</span><span style="color:#3a2c1c;letter-spacing:2px">${'★'.repeat(3 - s)}</span>`;
+  $('#p-atk').innerHTML = `${UI.claw}Удар до <b>${mx}</b>`;
+  const s = M.stars[d.id] || 0; $('#p-stars').innerHTML = starsRow(s);
   renderPrepDeck();
   show('s-prep');
 }
 function renderPrepDeck() {
   fixDeck();
-  $('#p-dlbl').innerHTML = `Колода <b class="num">${M.deck.length}/${DECK_MAX}</b> <span>· тап по карте — взять или убрать</span>`;
+  $('#p-dlbl').innerHTML = `Колода <b class="num">${M.deck.length}/${DECK_MAX}</b> <span>тап по карте — взять или убрать</span>`;
   const sl = $('#p-set').scrollLeft, ord = [...CARD_ORDER.filter(inDeck), ...CARD_ORDER.filter((id) => owned(id) && !inDeck(id))];
   $('#p-set').innerHTML = ord.map((id) => `<div class="card r-${CARDS[id].rar}${inDeck(id) ? ' indeck' : ' out'}" data-d="${id}">${cardHTML(id, { sub: '' })}</div>`).join('');
   $('#p-set').querySelectorAll('[data-d]').forEach((el) => el.addEventListener('click', () => { if (toggleDeck(el.dataset.d)) renderPrepDeck(); }));
@@ -405,8 +421,10 @@ function cardFace(id, have) {
   const val = c.dmg ? strikeDmg(id) : m.v;
   const ch = played ? 0 : chance(id);
   const sub = played ? 'сыграна' : can ? (cardSub(id) || (c.dmg ? `урон ${val}` : '')) : F.rolled || F.rollsLeft ? (ch ? `шанс ${ch}%` : 'не собрать') : (cardSub(id) || '');
-  return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${lvDots(id)}${val}</div><img class="art" src="assets/${c.art}.webp" alt=""><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${sub}</div>`;
+  return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${lvDots(id)}${val}</div><img class="art" src="assets/${c.art}.webp" alt=""><div class="req">${req.join('')}</div><div class="nm">${SHY[c.name] || c.name}</div><div class="sub">${sub}</div>`;
 }
+// long one-word names may break inside the narrow uncovered strip of a fanned card (a hyphen shows only when it breaks)
+const SHY = { 'Кровопуск': 'Крово\u00ADпуск', 'Затмение': 'Затме\u00ADние', 'Святыня': 'Свя\u00ADтыня', 'Вихрь клинков': 'Вихрь клин\u00ADков', 'Стена печатей': 'Стена печа\u00ADтей' };
 let handFocus = -1, handTimer = 0;
 // Hall layout: the hall picture is scaled to the screen width; the shared altar is placed so that its foot ends just above the cards.
 // Everything on the altar (dice canvas, buttons, kept-dice sockets) is positioned in hall-picture coordinates.
@@ -415,7 +433,7 @@ function layoutHall() {
   const scr = $('#s-battle'), W = scr.clientWidth, H = scr.clientHeight; if (!W || !H) return;
   const cardsH = Math.max(128, Math.min(176, H * 0.2)), s = W / HALL.w, t = H - cardsH - HALL.altarFoot * s;
   const cov = scr.querySelector('.cover');
-  cov.style.backgroundImage = `url(assets/hall_${D.id}.webp?v=3)`; cov.style.backgroundSize = `${W}px ${HALL.h * s}px`; cov.style.backgroundPosition = `0 ${t}px`;
+  cov.style.backgroundImage = `url(assets/hall_${D.id}.webp?v=3)`; cov.style.setProperty('--ht', Math.max(0, t) + 'px'); cov.style.backgroundSize = `${W}px ${HALL.h * s}px`; cov.style.backgroundPosition = `0 ${t}px`;
   const fl = $('#floor'); fl.style.top = (t + (HALL.altarFoot - 60) * s) + 'px';
   const af = $('#altarFront'); af.style.top = (t + HALL.altarTop * s) + 'px'; af.style.width = W + 'px';
   const bw = scr.querySelector('.bowlwrap'); Object.assign(bw.style, { top: (t + HALL.band[0] * s) + 'px', height: ((HALL.band[1] - HALL.band[0]) * s) + 'px' });
@@ -447,7 +465,7 @@ function layoutHand() {
     const mid = centre.slice(0, k).sort((a, b) => a - b), side = centre.slice(k).sort((a, b) => a - b);
     let mi = 0, si = 0; els.forEach((el, i) => { slot[i] = can[i] ? mid[mi++] : side[si++]; });
   }
-  const fs = handFocus >= 0 ? slot[handFocus] : -1;
+  const fs = handFocus >= 0 ? slot[handFocus] : -1, geo = [];
   // a smooth, slower glide when the order changes (after a throw), quick response while browsing
   if (els.some((el, i) => el.dataset.slot !== undefined && +el.dataset.slot !== slot[i])) { fan.classList.add('reorder'); clearTimeout(fan._ro); fan._ro = setTimeout(() => fan.classList.remove('reorder'), 650); }
   els.forEach((el, i) => (el.dataset.slot = slot[i]));
@@ -462,6 +480,14 @@ function layoutHand() {
     el.classList.toggle('blink', can[i] && !final);
     el.style.transform = `translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc})`;
     el.style.zIndex = String(Math.round(z)); el.classList.toggle('focus', i === handFocus);
+    geo[i] = { l: x - cw * sc / 2, r: x + cw * sc / 2, sc, z };
+  });
+  // the part of each card that is not hidden under a neighbour: its ribbon, symbols and name are centred there
+  geo.forEach((g, i) => {
+    let a = g.l, b = g.r;
+    geo.forEach((o, j) => { if (j === i || o.z <= g.z) return; if (o.l > g.l && o.l < b) b = o.l; if (o.r < g.r && o.r > a && o.l <= g.l) a = o.r; });
+    const L = (a - g.l) / g.sc, Wv = (b - a) / g.sc, el = els[i], full = Wv >= cw - 2 || Wv < 34;
+    el.style.setProperty('--l', (full ? 0 : L).toFixed(1) + 'px'); el.style.setProperty('--w', (full ? cw : Wv).toFixed(1) + 'px'); el.classList.toggle('open', full);
   });
 }
 function renderHand() {
@@ -595,7 +621,7 @@ async function play(id) {
   if (c.next) F.next += st(id, 'next');
   if (c.weaken) F.dweak += st(id, 'weaken');
   if (c.cleanse) F.burn = 0;
-  if (!c.dmg) pop(c.block ? `🛡 ${st(id, 'block')}` : c.next ? `⚔ +${st(id, 'next')}` : `−${st(id, 'weaken')}`, c.name, 'blue', 'me');
+  if (!c.dmg) pop(c.block ? `${UI.shield}${st(id, 'block')}` : c.next ? `${UI.claw}+${st(id, 'next')}` : `−${st(id, 'weaken')}`, c.name, 'blue', 'me');
   F.mill += used.length;   // every spent die lights a candle; souls above 8 stay for the next volley
   hoverCard = null; renderAll();
   if (F.dhp <= 0) return win();
@@ -615,7 +641,7 @@ async function endTurn() {
   if (F.busy || F.over || !F.rolled) return;
   const f = F; F.busy = true; F.hist = []; renderButtons();
   // a new fire replaces the old one: it always burns −4, −3, −2, −1 as the rule text says
-  if (D.id === 'amon' && F.strikes === 0) { F.burn = Math.max(F.burn, 4); pop('🔥 Горение 4', 'ход без удара', 'red', 'me'); renderMe(); await sleep(650); if (gone(f)) return; }
+  if (D.id === 'amon' && F.strikes === 0) { F.burn = Math.max(F.burn, 4); pop(`${UI.fire}4`, 'Горение · ход без удара', 'red', 'me'); renderMe(); await sleep(650); if (gone(f)) return; }
   F.dsh = 0;
   const m = moveOf(F.mi); F.mi++;
   for (const x of m) {
@@ -625,7 +651,7 @@ async function endTurn() {
         shake(); buzz(30); pop(real ? `−${real}` : '0', 'Удар' + (abs ? ` · щит −${abs}` : ''), 'red', 'me'); renderMe(); await sleep(650); if (gone(f)) return;
         if (F.php <= 0) return finish(false, `${D.name} забирает твою душу. Попробуй ещё раз — кости переменчивы.`);
       }
-    } else { F.dsh += x.v; pop(`🛡 ${x.v}`, x.t === 'sleep' ? 'Бельфегор засыпает' : 'Щит демона', 'blue'); renderTop(); await sleep(650); if (gone(f)) return; }
+    } else { F.dsh += x.v; pop(`${UI.shield}${x.v}`, x.t === 'sleep' ? 'Бельфегор засыпает' : 'Щит демона', 'blue'); renderTop(); await sleep(650); if (gone(f)) return; }
   }
   F.dweak = 0; F.busy = false; newTurn();
 }
@@ -646,14 +672,14 @@ function finish(won, text) {
   }
   save();
   if (won) {
-    modal(`<div class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></div><h2>Победа</h2><p>${D.name} повержен за ${F.turn} ${plural(F.turn, 'ход', 'хода', 'ходов')}.${idx === DEMONS.length - 1 ? ' Круг Лени пройден!' : ''}</p>
+    modal(`<div class="stars big">${starsRow(stars)}</div><h2>Победа</h2><p>${D.name} повержен за ${F.turn} ${plural(F.turn, 'ход', 'хода', 'ходов')}.${idx === DEMONS.length - 1 ? ' Круг Лени пройден!' : ''}</p>
       <div class="rew num"><img src="assets/ic_soul.webp" alt="">+${souls}<img src="assets/ic_brim.webp" alt="" style="margin-left:10px">+${brim}</div>
-      <div class="chestbox" style="height:130px"><img src="assets/${CHESTS[chest].img}.webp" alt="" style="max-height:120px"></div>
+      <div class="chestbox wn"><img src="assets/${CHESTS[chest].img}.webp" alt=""></div>
       <p>${cres.lost ? `Все ячейки заняты — сундук превращён в ${cres.souls} ${plural(cres.souls, 'душу', 'души', 'душ')}` : `${CHESTS[chest].name} сундук — ждёт тебя в логове`}</p>
-      <p style="font-size:12px">★ победа · ★ потерял не больше половины HP · ★ не дольше ${D.best} ходов</p>
+      <ul class="goals"><li class="on">${UI.star}Победа</li><li${F.lostHp <= HUNTER.hp * 0.5 ? ' class="on"' : ''}>${UI.star}Потерял не больше половины здоровья</li><li${F.turn <= D.best ? ' class="on"' : ''}>${UI.star}Не дольше ${D.best} ${plural(D.best, 'хода', 'ходов', 'ходов')}</li></ul>
       <div class="mrow"><button class="gbtn primary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
   } else {
-    modal(`<h2 class="lose">Поражение</h2><p>${text}</p><div class="rew num"><img src="assets/ic_soul.webp" alt="">+${souls}</div><div class="mrow"><button class="gbtn primary" data-a="again"><span class="lbl">Ещё раз</span></button><button class="gbtn secondary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
+    modal(`<h2 class="lose">Поражение</h2><p>${text}</p>${souls ? `<div class="rew num"><img src="assets/ic_soul.webp" alt="">+${souls}</div>` : ''}<div class="mrow"><button class="gbtn primary" data-a="again"><span class="lbl">Ещё раз</span></button><button class="gbtn secondary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
   }
 }
 $('#mbox').addEventListener('click', (e) => {
@@ -664,7 +690,7 @@ $('#mbox').addEventListener('click', (e) => {
 $('#b-roll').addEventListener('click', roll);
 $('#b-end').addEventListener('click', endTurn);
 $('#b-undo').addEventListener('click', undo);
-const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p><b>Как играть:</b> ${D.tip}</p><ul class="mrules"><li>Зажми пальцем стол — кубики поднимутся в руку. Потряси и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его в ячейку, он не перебрасывается.</li><li>До ${maxRolls()} бросков за ход. После первой сыгранной карты бросать уже нельзя.</li><li>Грани кубика: клинок ×2, пламя ×2, печать, око.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — бесплатный удар ${MILL_DMG} сквозь щит.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
+const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p class="tipline"><b>Как играть:</b> ${D.tip}</p><ul class="mrules"><li>Зажми пальцем стол — кубики поднимутся в руку. Потряси и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его в ячейку, он не перебрасывается.</li><li>До ${maxRolls()} бросков за ход. После первой сыгранной карты бросать уже нельзя.</li><li>Грани кубика: клинок ×2, пламя ×2, печать, око.</li><li>Красная лента с числом — карта «Удар». Синяя (щит) и бронзовая — уловки.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — бесплатный удар ${MILL_DMG} сквозь щит.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
 const globeInfo = (hp) => modal(hp ? `<h2>Здоровье</h2><p>Сколько ударов ты ещё выдержишь. Мигающая часть полосы — сколько здоровья отнимет удар демона в конце хода.</p><ul class="mrules"><li>Синий щит над полосой здоровья — блок: он поглощает урон этого хода.</li><li>Здоровье на 0 — бой проигран.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>` : `<h2>Свечи душ</h2><p>Каждый кубик, потраченный на сыгранную карту, зажигает одну свечу.</p><ul class="mrules"><li>Горят все ${MILL_MAX} свечей — души сами бьют демона на ${MILL_DMG} урона, сквозь любой щит, и свечи гаснут. Лишние души зажигают свечи заново.</li><li>Свечи горят и между ходами, ничего тратить не нужно.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
 $('#gHp').addEventListener('click', () => globeInfo(true)); $('#chalice').addEventListener('click', () => globeInfo(false));
 $('#b-info').addEventListener('click', ruleInfo); $('#rule').addEventListener('click', ruleInfo);

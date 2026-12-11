@@ -6,10 +6,11 @@
 <meta name="theme-color" content="#0E0B0A">
 <title>Клятва костей</title>
 <meta name="claude:search" content="Мобильная игра на костях против демонов в вертикальном формате. Игрок бросает пять кубиков до трёх раз, удерживает нужные и бьёт демона комбинацией. Тёмная готика, золото и свечи. Похоже на покер на костях с боссами.">
+<link rel="icon" href="data:,">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="assets/ic_soul.webp">
-<link rel="stylesheet" href="style.css?v=72">
+<link rel="stylesheet" href="style.css?v=74">
 </head>
 <body>
 <div id="app">
@@ -28,15 +29,15 @@
   <section class="screen" id="s-lair">
     <div class="cover"></div><div class="shade"></div>
     <div class="topbar">
-      <div class="who"><div class="ava"></div><div><b>Послушник</b><span id="lvlbl">Охотник</span></div></div>
-    </div>
-    <div class="res">
-      <div class="cur plaque num"><img src="assets/ic_soul.webp" alt=""><span id="souls">0</span></div>
-      <div class="cur plaque num"><img src="assets/ic_brim.webp" alt=""><span id="brim">0</span></div>
-      <div class="cur plaque num"><img src="assets/ic_key.webp" alt=""><span id="keys">0</span></div>
+      <div class="who"><div class="ava"></div><div class="who-t"><b>Послушник</b><span id="lvlbl">Охотник</span></div></div>
+      <div class="res plaque">
+        <div class="cur num" title="Души"><img src="assets/ic_soul.webp" alt=""><span id="souls">0</span></div><i class="sep"></i>
+        <div class="cur num" title="Сера"><img src="assets/ic_brim.webp" alt=""><span id="brim">0</span></div><i class="sep"></i>
+        <div class="cur num" title="Ключи"><img src="assets/ic_key.webp" alt=""><span id="keys">0</span></div>
+      </div>
     </div>
     <div class="lair-mid" id="lairmid"><img class="lair-demon" id="lairdemon" alt=""></div>
-    <div class="lair-card plaque" id="lcard">
+    <div class="lair-card plaque frame" id="lcard">
       <div class="circle-h"><b id="lcirc"></b><span id="circprog">0 / 4</span></div>
       <div class="path" id="path"></div>
       <div class="lc-name"><b id="lname"></b><span id="ldesc"></span></div>
@@ -47,8 +48,8 @@
       <button data-tab="shop"><img class="ico" src="assets/ic_brim.webp" alt="">Лавка</button>
       <button data-tab="cards"><img class="ico" src="assets/c_whirl.webp" alt="">Карты</button>
       <button class="on" data-tab="lair"><img class="ico" src="assets/ic_soul.webp" alt="">Бой</button>
-      <button data-tab="bestiary"><img class="ico" src="assets/c_eclipse.webp" alt="">Бестиарий</button>
-      <button data-tab="friends"><img class="ico" src="assets/c_relic.webp" alt="">Друзья</button>
+      <button class="soon" data-tab="bestiary"><img class="ico" src="assets/c_eclipse.webp" alt="">Бестиарий</button>
+      <button class="soon" data-tab="friends"><img class="ico" src="assets/c_relic.webp" alt="">Друзья</button>
     </nav>
   </section>
 
@@ -75,7 +76,7 @@
     <div class="cover"></div><div class="shade"></div>
     <div class="p-head"><button class="icbtn" id="p-back" aria-label="Назад"><svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2L4 8l6 6"/></svg></button><b id="p-stage"></b><span class="sp"></span></div>
     <div class="p-port"><img id="p-art" alt=""><div class="p-title"><b id="p-name"></b><span id="p-sub"></span></div></div>
-    <div class="p-rule plaque"><div class="p-rule-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18"/></svg><b id="p-rname"></b></div><p id="p-rtext"></p><p class="tip" id="p-tip"></p></div>
+    <div class="p-rule plaque frame"><div class="p-rule-h"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="12" cy="12" r="9.5"/><circle cx="12" cy="12" r="6.5" stroke-opacity=".5"/><path d="M12 5.5l1.9 4.1 4.3.5-3.2 2.9.9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.2-2.9 4.3-.5z" fill="currentColor" fill-opacity=".25"/></svg><b id="p-rname"></b></div><p id="p-rtext"></p><p class="tip" id="p-tip"></p></div>
     <div class="p-stats"><span class="pill plaque num" id="p-hp"></span><span class="pill plaque num" id="p-atk"></span><span class="pill plaque" id="p-stars"></span></div>
     <div class="p-hunter plaque"><div class="ava"></div><div><b>Послушник</b><span>50 HP · «Первая кровь»: +5 к первому удару боя</span></div></div>
     <div class="p-dlbl" id="p-dlbl"></div>
@@ -96,7 +97,7 @@
         <div class="d-row"><b id="d-name"></b><div class="dhp"><div class="seg" id="dseg"></div><span class="num" id="d-hpn"></span></div></div>
         <div class="b-tools"><button class="icbtn sm" id="b-info" aria-label="Правило"><svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor"><circle cx="8" cy="3.4" r="1.5"/><rect x="6.7" y="6.2" width="2.6" height="7.6" rx="1.1"/></svg></button><button class="icbtn sm" id="b-pause" aria-label="Пауза"><svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor"><rect x="3" y="2" width="3.5" height="12" rx="1"/><rect x="9.5" y="2" width="3.5" height="12" rx="1"/></svg></button></div>
       </div>
-      <div class="intent-row"><button class="rulechip" id="rule" aria-label="Правило демона"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><path d="M12 3v18M3 12h18M6 6l12 12M18 6L6 18"/></svg><span id="ruletxt"></span></button><div class="threat"><div class="intent" id="intent"></div><div class="next" id="nextint"></div></div><div class="dstat" id="dstat"></div></div>
+      <div class="intent-row"><button class="rulechip" id="rule" aria-label="Правило демона"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="9.5"/><path d="M12 5.5l1.9 4.1 4.3.5-3.2 2.9.9 4.3-3.9-2.2-3.9 2.2.9-4.3-3.2-2.9 4.3-.5z" fill="currentColor" fill-opacity=".3"/></svg><span id="ruletxt"></span></button><div class="threat"><div class="intent" id="intent"></div><div class="next" id="nextint"></div></div><div class="dstat" id="dstat"></div></div>
       <div class="b-space"></div>
       <div class="bowlwrap">
         <div class="table3d" id="bowl"><div class="bowl-hint" id="thint"></div></div>
@@ -114,10 +115,10 @@
     <div class="vign" id="vign"></div>
   </section>
 
-  <div class="modal" id="modal"><div class="mbox plaque" id="mbox"></div></div>
+  <div class="modal" id="modal"><div class="mbox plaque frame" id="mbox"></div></div>
   <div class="toast plaque" id="toast"></div>
   <div class="opener" id="opener"></div>
 </div>
-<script type="module" src="game.js?v=72"></script>
+<script type="module" src="game.js?v=74"></script>
 </body>
 </html>
