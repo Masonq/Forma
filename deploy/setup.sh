@@ -49,7 +49,8 @@ server {
   location = /status.txt { alias $REP/status.txt; add_header Cache-Control "no-store"; }
   location = / { try_files /index.html =404; add_header Cache-Control "no-store, must-revalidate"; }
   location ~* \.html\$ { add_header Cache-Control "no-store, must-revalidate"; }
-  location /assets/ { add_header Cache-Control "public, max-age=31536000, immutable"; }
+  location /assets/ { try_files \$uri @oldassets; add_header Cache-Control "public, max-age=31536000, immutable"; }
+  location @oldassets { root $DATA; add_header Cache-Control "public, max-age=31536000, immutable"; }
   location /art/ { add_header Cache-Control "public, max-age=604800"; }
   location / { try_files \$uri /index.html; }
 }
@@ -65,7 +66,9 @@ cat > /usr/local/bin/kosti-pull <<'PULL'
 cd /opt/kosti || exit 0
 git fetch -q --depth 1 origin kosti || exit 0
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/kosti)" ] && exit 0
+mkdir -p /opt/kosti-data/assets; cp -n dist/assets/* /opt/kosti-data/assets/ 2>/dev/null   # pages opened a minute ago still find their old files
 git reset -q --hard origin/kosti
+cp -n dist/assets/* /opt/kosti-data/assets/ 2>/dev/null; find /opt/kosti-data/assets -type f -mtime +7 -delete 2>/dev/null
 echo "[$(date -u +%FT%TZ)] updated to $(git rev-parse --short HEAD)" >> /var/www/kosti-status/status.txt
 m=$(cat server/*.py server/admin.html server/avatar.jpg 2>/dev/null | md5sum)
 [ "$m" != "$(cat /opt/kosti-data/.md5 2>/dev/null)" ] && echo "$m" > /opt/kosti-data/.md5 && systemctl restart kosti-api
@@ -73,6 +76,7 @@ PULL
 chmod +x /usr/local/bin/kosti-pull
 echo "* * * * * root /usr/local/bin/kosti-pull" > /etc/cron.d/kosti
 cat $APP/server/*.py $APP/server/admin.html $APP/server/avatar.jpg 2>/dev/null | md5sum > $DATA/.md5
+mkdir -p $DATA/assets; cp -n $APP/dist/assets/* $DATA/assets/ 2>/dev/null
 
 sleep 3
 say "api: $(curl -s -m 10 http://127.0.0.1:$PORT/api/ping)"

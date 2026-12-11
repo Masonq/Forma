@@ -8,7 +8,7 @@ import content as C
 import engine as E
 
 BOT_TOKEN = os.environ.get('BOT_TOKEN', '')
-VERSION = '1.3.4'
+VERSION = '1.3.5'
 DB = os.environ.get('KS_DB', os.path.join(os.path.dirname(__file__), 'ks.db'))
 GAME_URL = os.environ.get('GAME_URL', 'https://kosti.89-208-113-147.sslip.io/')
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1149,15 +1149,20 @@ def bot_setup():
     me = tg('getMe').get('result', {}); BOT['username'] = me.get('username', '')
     tg('deleteWebhook')
     tg('setChatMenuButton', menu_button={'type': 'web_app', 'text': 'Play', 'web_app': {'url': GAME_URL + '?v=' + VERSION}})
-    tg('setMyCommands', commands=[{'command': 'start', 'description': 'Play Dreadroll'}])
-    tg('setMyDescription', description=BOT_DESC['en']); tg('setMyShortDescription', short_description=BOT_SHORT['en'])
-    for lc in RU_CODES[:3]:
-        tg('setMyCommands', commands=[{'command': 'start', 'description': 'Играть в Dreadroll'}], language_code=lc)
-        tg('setMyDescription', description=BOT_DESC['ru'], language_code=lc); tg('setMyShortDescription', short_description=BOT_SHORT['ru'], language_code=lc)
-        try: tg('setMyName', name='Dreadroll', language_code=lc)
-        except Exception: pass
-    try: tg('setMyName', name='Dreadroll')
-    except Exception as e: print('name', e, flush=True)
+    prof = os.path.join(os.path.dirname(DB), '.botprof'); ph = hashlib.md5(json.dumps([BOT_DESC, BOT_SHORT]).encode()).hexdigest()
+    if not os.path.exists(prof) or open(prof).read() != ph:   # names/descriptions only when they change: Telegram rate-limits these calls
+        try:
+            tg('setMyCommands', commands=[{'command': 'start', 'description': 'Play Dreadroll'}])
+            tg('setMyDescription', description=BOT_DESC['en']); tg('setMyShortDescription', short_description=BOT_SHORT['en'])
+            for lc in RU_CODES[:3]:
+                tg('setMyCommands', commands=[{'command': 'start', 'description': 'Играть в Dreadroll'}], language_code=lc)
+                tg('setMyDescription', description=BOT_DESC['ru'], language_code=lc); tg('setMyShortDescription', short_description=BOT_SHORT['ru'], language_code=lc)
+                try: tg('setMyName', name='Dreadroll', language_code=lc)
+                except Exception: pass
+            try: tg('setMyName', name='Dreadroll')
+            except Exception as e: print('name', e, flush=True)
+            open(prof, 'w').write(ph)
+        except Exception as e: print('bot profile', e, flush=True)
     for (aid,) in db().execute('select uid from admins').fetchall(): menu_admin(aid)
     av = os.path.join(HERE, 'avatar.jpg'); mark = os.path.join(os.path.dirname(DB), '.avatar')
     if os.path.exists(av):

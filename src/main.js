@@ -35,15 +35,23 @@ function auth() {
   let g = ''; try { g = localStorage.getItem('ks_g') || '' } catch (e) {}
   return { g }
 }
-export async function api(p, body = {}) {
-  const r = await fetch('/api/' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...auth(), ...body }) })
+// the server restarts for a second or two on every update: wait and retry instead of failing
+const sleep = ms => new Promise(r => setTimeout(r, ms))
+async function fetchR(url, opt, tries = 8, codes = [502, 503]) {
+  for (let i = 0; ; i++) {
+    try { const r = await fetch(url, opt); if (!codes.includes(r.status) || i >= tries) return r } catch (e) { if (i >= tries) throw e }
+    await sleep(Math.min(3000, 400 * (i + 1)))
+  }
+}
+export async function api(p, body = {}, boot = false) {
+  const r = await fetchR('/api/' + p, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...auth(), ...body }) }, p.startsWith('battle/get') ? 2 : 8, boot ? [500, 502, 503, 504] : [502, 503])
   if (r.status === 401 && !tw?.initData) { await guest(); return api(p, body) }
   const j = await r.json().catch(() => ({}))
   if (!r.ok) { const e = new Error(j.detail || 'err'); e.code = j.detail; throw e }
   return j
 }
 async function guest() {
-  const r = await fetch('/api/guest', { method: 'POST' }); const j = await r.json()
+  const r = await fetchR('/api/guest', { method: 'POST' }, 8, [500, 502, 503, 504]); const j = await r.json()
   try { localStorage.setItem('ks_g', j.g) } catch (e) {}
 }
 export function setState(st) { if (st) { S.st = st; renderTop() } }
@@ -701,12 +709,12 @@ function renderStatic() {
 async function boot() {
   if (tw) { tw.ready(); tw.expand(); try { tw.setHeaderColor('#0b090d'); tw.setBackgroundColor('#0b090d'); tw.disableVerticalSwipes?.() } catch (e) {} }
   detectLang()
-  const c = await fetch('/api/content').then(r => r.json())
+  const c = await fetchR('/api/content', { cache: 'no-store' }, 8, [500, 502, 503, 504]).then(r => r.json())
   Object.assign(CT, c)
   const ref = Q.get('ref') || (startParam.startsWith('ref_') ? startParam.slice(4) : '')
   const room = Q.get('room') || (startParam.startsWith('room_') ? startParam.slice(5) : '')
   if (!tw?.initData) { try { if (!localStorage.getItem('ks_g')) await guest() } catch (e) { await guest() } }
-  const st = await api('state', { ref })
+  const st = await api('state', { ref }, true)
   if (st.ul) setLang(st.ul)
   S.st = st; renderStatic(); renderTop(); go('home')
   $('#boot').classList.add('gone'); setTimeout(() => $('#boot')?.remove(), 600)
