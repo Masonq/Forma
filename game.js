@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=33';
+import { Bowl } from './table3d.js?v=34';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -404,15 +404,23 @@ function layoutHand() {
   const fan = $('#fan'), els = [...fan.children], n = els.length; if (!n) return;
   const W = (fan.clientWidth || 360) - 16, cw = els[0].offsetWidth || Math.min(W * 0.26, 106);
   const step = Math.min(cw * 0.72, (W - cw) / Math.max(1, n - 1)), gap = handFocus >= 0 ? Math.max(0, cw * 0.95 - step) : 0;
+  // cards that can be played right now gather in the middle of the fan (in deck order), the rest go to the sides
+  const can = els.map((el) => canPlay(el.dataset.id)), c0 = (n - 1) / 2;
+  const centre = [...Array(n).keys()].sort((a, b) => Math.abs(a - c0) - Math.abs(b - c0) || a - b);
+  const k = can.filter(Boolean).length, mid = centre.slice(0, k).sort((a, b) => a - b), side = centre.slice(k).sort((a, b) => a - b);
+  const slot = []; let mi = 0, si = 0; els.forEach((el, i) => { slot[i] = can[i] ? mid[mi++] : side[si++]; });
+  const fs = handFocus >= 0 ? slot[handFocus] : -1;
+  // a smooth, slower glide when the order changes (after a throw), quick response while browsing
+  if (els.some((el, i) => el.dataset.slot !== undefined && +el.dataset.slot !== slot[i])) { fan.classList.add('reorder'); clearTimeout(fan._ro); fan._ro = setTimeout(() => fan.classList.remove('reorder'), 650); }
+  els.forEach((el, i) => (el.dataset.slot = slot[i]));
   els.forEach((el, i) => {
-    const k = i - (n - 1) / 2, f = handFocus;
-    let x = k * step, y = Math.abs(k) * Math.abs(k) * 1.6, rot = k * 2.2, sc = 1, z = i;
-    if (f >= 0) { if (i < f) x -= gap * 0.55; if (i > f) x += gap * 0.55; }
-    if (i === f) { y -= cw * 0.42; rot = 0; sc = 1.16; z = 50; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
-    const id = el.dataset.id; if (canPlay(id) && i !== f) { y -= 12; z += 20; }
-    if (F.played.includes(id)) y += 14;
+    const s = slot[i], kk = s - c0;
+    let x = kk * step, y = Math.abs(kk) * Math.abs(kk) * 1.6, rot = kk * 2.2, sc = 1, z = 10 + s - Math.abs(kk);
+    if (fs >= 0) { if (s < fs) x -= gap * 0.55; if (s > fs) x += gap * 0.55; }
+    if (i === handFocus) { y -= cw * 0.42; rot = 0; sc = 1.16; z = 60; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
+    else if (can[i]) { y -= 10; z += 20; }
     el.style.transform = `translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc})`;
-    el.style.zIndex = z; el.classList.toggle('focus', i === f);
+    el.style.zIndex = z; el.classList.toggle('focus', i === handFocus);
   });
 }
 function renderHand() {
