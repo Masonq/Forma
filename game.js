@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=82';
-import { Ambient } from './ambient.js?v=82';
-import { Fx, COL } from './fx.js?v=82';
+import { Bowl } from './table3d.js?v=83';
+import { Ambient } from './ambient.js?v=83';
+import { Fx, COL } from './fx.js?v=83';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -231,7 +231,7 @@ function renderLair() {
     box.appendChild(n);
   });
   const d = DEMONS[selIdx];
-  $('#lairdemon').src = `assets/${d.id}.webp`;
+  $("#lairdemon").src = `assets/${d.id}2.webp?v=3`;
   $('#lcirc').textContent = `Круг I · Лень`;
   $('#lname').textContent = d.name + (d.prince ? ' · князь' : '');
   $('#ldesc').textContent = d.text;
@@ -346,7 +346,7 @@ $('#p-morel').addEventListener('click', () => { const el = $('#p-set'); el.scrol
 function openPrep(d) {
   D = d;
   $('#p-stage').textContent = `Круг I · ${d.prince ? 'Князь' : 'Демон ' + (DEMONS.indexOf(d) + 1) + '/' + DEMONS.length}`;
-  $('#p-art').src = `assets/${d.id}.webp`; $('#p-name').textContent = d.name; $('#p-sub').textContent = d.sub;
+  $("#p-art").src = `assets/${d.id}2.webp?v=3`; $('#p-name').textContent = d.name; $('#p-sub').textContent = d.sub;
   $('#p-rname').textContent = d.rule; $('#p-rtext').textContent = d.text; $('#p-tip').textContent = 'Совет: ' + d.tip;
   $('#p-hp').innerHTML = `${UI.heart}<b>${d.hp}</b> HP`;
   const mx = Math.max(...d.moves.flat().filter((x) => x.t === 'atk').map((x) => x.v * (x.n || 1)));
@@ -604,7 +604,7 @@ function ensureBowl() {
 function startBattle() {
   F = { dhp: D.hp, dsh: 0, dweak: 0, php: HUNTER.hp, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3 };
   hoverCard = null; handFocus = -1; $('#fan').innerHTML = ''; $('#fan').dataset.sig = '';
-  const art = $('#demonArt'); art.className = 'demon-art'; art.src = `assets/${D.id}2.webp?v=2`;
+  const art = $('#demonArt'); art.className = 'demon-art'; art.src = `assets/${D.id}2.webp?v=3`;
   show('s-battle'); layoutHall();
   try { if (!hasWebGL()) throw new Error('no webgl'); ensureBowl(); } catch (err) {
     F.over = true; modal('<h2>Стол не запустился</h2><p>Браузеру не хватает 3D-графики (WebGL), без неё кубики не бросить.</p><p class="small">Обнови Telegram или открой игру в Chrome/Safari. Если не поможет — включи аппаратное ускорение в настройках браузера.</p><div class="mrow"><button class="gbtn primary" data-a="lair"><span class="lbl">В логово</span></button></div>'); return;
