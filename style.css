@@ -849,7 +849,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .altar-ov .tag:empty{display:none}
 .altar-ov .me-tags:not(:has(.tag:not(:empty))){display:none}
 .altar-ov .candles{left:58.9%;top:24.3%;width:34.8%;height:16.9%;padding:0;gap:0;display:block;cursor:pointer}
-.altar-ov .candles span{position:absolute;top:0;width:16.84%;height:100%;margin-left:-8.42%;background:center/100% 100% no-repeat url(assets/fx_candle.png?v=2);box-shadow:none;border-radius:0;opacity:0;transform:none;transition:opacity .35s}
+.altar-ov .candles span{position:absolute;top:0;width:16.84%;height:100%;margin-left:-8.42%;background:center/100% 100% no-repeat url(assets/fx_candle.png?v=3);box-shadow:none;border-radius:0;opacity:0;transform:none;transition:opacity .35s}
 .altar-ov .candles span::before,.altar-ov .candles span::after{display:none}
 .altar-ov .candles span:nth-child(1){left:8.45%}.altar-ov .candles span:nth-child(2){left:20.6%}.altar-ov .candles span:nth-child(3){left:33.3%}.altar-ov .candles span:nth-child(4){left:44.9%}
 .altar-ov .candles span:nth-child(5){left:56.6%}.altar-ov .candles span:nth-child(6){left:68.2%}.altar-ov .candles span:nth-child(7){left:79.8%}.altar-ov .candles span:nth-child(8){left:91.4%}
