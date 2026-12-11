@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=91';
-import { Ambient } from './ambient.js?v=91';
-import { Fx, COL } from './fx.js?v=91';
+import { Bowl } from './table3d.js?v=92';
+import { Ambient } from './ambient.js?v=92';
+import { Fx, COL } from './fx.js?v=92';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -310,7 +310,17 @@ function renderBar() {
   $('#l-daily').classList.toggle('ready', dailyClaimable());
 }
 let chestSig = '';
+function renderChestBtn() {
+  const b = $('#l-chestbtn'); if (!b) return;
+  const ready = M.chests.filter((c) => c && c.u && c.u <= Date.now()).length, n = M.chests.filter(Boolean).length;
+  const best = M.chests.find((c) => c && c.u && c.u <= Date.now()) || M.chests.find((c) => c && c.u) || M.chests.find(Boolean);
+  b.querySelector('img').src = `assets/${best ? (best.u && best.u <= Date.now() ? 'chest_open' : CHESTS[best.t].img) : 'ch_bone'}.webp`;
+  b.classList.toggle('ready', ready > 0); b.classList.toggle('none', !n);
+  b.querySelector('.badge').textContent = ready || n || '';
+}
+function openChests() { buzz(6); modal('<div class="chmodal"><h2>Сундуки</h2><p class="small">Сундук за победу ложится сюда. Открой его таймером, ключом или серой.</p><div class="chests2" id="chests"></div><div class="mrow"><button class="gbtn" data-a="resume"><span class="lbl">Закрыть</span></button></div></div>'); chestSig = ''; renderChests(true); }
 function renderChests(force) {
+  renderChestBtn();
   const row = $('#chests'); if (!row) return;
   const sig = M.chests.map((c, i) => c ? `${c.t}:${c.u ? (c.u <= Date.now() ? 'R' : fmtShort(c.u - Date.now())) : 'N'}:${canMerge(i) >= 0}` : '-').join('|');
   if (!force && sig === chestSig && row.children.length) return; chestSig = sig;
@@ -324,6 +334,7 @@ function renderChests(force) {
   row.querySelectorAll('.sc.empty').forEach((b) => b.addEventListener('click', () => toast('Побеждай демонов — сундуки появятся здесь')));
 }
 setInterval(() => { if ($('#s-lair').classList.contains('on')) { renderTimers(); renderChests(); } }, 1000);
+$('#l-chestbtn').addEventListener('click', openChests);
 // demon on the altar: arrows, swipe or a tap on him switch between the demons you can fight
 (() => {
   const st = $('#l-stage'); let x0 = null, swiped = false;
