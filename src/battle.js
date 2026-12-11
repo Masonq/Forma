@@ -1,7 +1,7 @@
 // Battle screen: replays server events, 3D dice throw, dice-to-slot assignment, hand of cards, live polling.
 import gsap from 'gsap'
 import { t, getLang } from './i18n.js'
-import { CT, cardHTML, cardAHTML, cname, ename, enemyArt, avaArt, art, effects, effText } from './cards.js'
+import { CT, cardHTML, cardAHTML, cname, ename, enemyArt, avaArt, art, effects, effText, AV as AV_ } from './cards.js'
 import { sfx } from './sfx.js'
 import { api, toast, errToast, haptic, S, setState, rwHTML, esc, showCards, UI } from './main.js'
 import { setSound, soundOn } from './sfx.js'
@@ -24,7 +24,7 @@ export function openBattle(bid, view, onEnd) {
 
 class Battle {
   constructor(bid, v, onEnd) {
-    this.bid = bid; this.onEnd = onEnd; this.v = v; this.lastE = 0; this.busy = false; this.alive = true
+    this.bid = bid; this.onEnd = onEnd; this.v = v; this.bornAt = Date.now(); this.lastE = 0; this.busy = false; this.alive = true
     this.slots = [0, 2, 1]          // dice index in [attack, defense, resource]
     this.sel = -1; this.cardSel = -1; this.tgt = -1; this.thrown = false; this.thrownTurn = -1
     this.el = document.createElement('div'); this.el.className = 'battle b3'
@@ -433,6 +433,7 @@ class Battle {
       rw = rw || {}
       let st = S.st; try { st = await api('state'); setState(st) } catch (e) {}
       win ? sfx.big() : sfx.fail(); haptic(win ? 'heavy' : 'light')
+      if (getLang() === 'ru') return this.finishR4(v, win, rw, st, rw.got?.[0])
       const R = CT.ranks, ri = st.rank, next = R[ri + 1], lo = R[ri][0]
       const pct = next ? Math.max(0, Math.min(100, (st.rating - lo) / (next[0] - lo) * 100)) : 100
       const card = rw.got?.[0], RUx = getLang() === 'ru'
@@ -459,5 +460,61 @@ class Battle {
       $('#rsOk', o).onclick = () => done(false)
       $('#rsAgain', o).onclick = () => done(true)
     }, 700)
+  }
+
+  // result screen per reference r4 (RU): reference background + live overlays at reference pixel coordinates
+  finishR4(v, win, rw, st, card) {
+    const P = (x, y, w, h) => `left:calc(${x} * var(--u));top:calc(${y} * var(--u));width:calc(${w} * var(--u));height:calc(${h} * var(--u))`
+    const R = f => `/art/r/${f}?v=${AV_}`
+    const sp = n => String(Math.round(+n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ')
+    const pl = (n, a, b, c) => { const m = n % 10, h = n % 100; return m === 1 && h !== 11 ? a : m >= 2 && m <= 4 && (h < 10 || h >= 20) ? b : c }
+    const RK = CT.ranks, ri = st.rank, next = RK[ri + 1], lo = RK[ri][0], rn = i => RK[i]?.[1] || ''
+    const pct = next ? Math.max(0, Math.min(1, (st.rating - lo) / (next[0] - lo))) : 1
+    const secs = Math.max(0, Math.round((Date.now() - (this.bornAt || Date.now())) / 1000))
+    const mmss = `${String(Math.floor(secs / 60)).padStart(2, '0')}:${String(secs % 60).padStart(2, '0')}`
+    const own = card && st.cards[card], cr = card && CT.cards[card]?.r
+    const rib = card ? (own?.n > 1 ? `КАРТА ×${own.n}` : 'НОВАЯ КАРТА!') : 'КАРТА НЕ ВЫПАЛА'
+    const sub = v.mode === 'boss' && rw.dmg != null ? `Урон боссу: −${rw.dmg}` : win ? 'Соперник повержен • Победа одержана!' : 'Судьба отвернулась • Попробуй ещё раз'
+    const dr = rw.rating
+    const o = document.createElement('div'); o.className = 'rs4 ' + (win ? 'win' : 'lose')
+    o.innerHTML = `<div class="rs4-s"><img class="rs4-bg" src="${R(win ? 'rs_win.webp' : 'rs_lose.webp')}" alt="">
+      <span class="rs4-ava" style="${P(40, 28, 116, 116)}"><img src="${avaArt(st.ava)}" onerror="this.remove()"></span>
+      <b class="rs4-name" style="${P(226, 34, 300, 34)}">${esc(st.name)}</b>
+      <b class="rs4-lv" style="${P(66, 154, 82, 34)}">LVL ${st.lvl}</b>
+      <b class="rs4-num" style="${P(740, 30, 82, 36)}">${sp(st.gems)}</b>
+      <b class="rs4-num" style="${P(936, 30, 126, 36)}">${sp(st.gold)}</b>
+      ${win ? '' : `<i class="rs4-plate" style="${P(150, 170, 852, 250)}"></i><h1 class="rs4-h" style="${P(150, 210, 852, 170)}">Поражение</h1>`}
+      <p class="rs4-sub" style="${P(300, 414, 552, 42)}">${sub}</p>
+      <p class="rs4-ph" style="${P(400, 512, 352, 40)}">${win ? 'НАГРАДЫ ЗА ПОБЕДУ' : 'НАГРАДЫ'}</p>
+      <b class="rs4-rw g" style="${P(220, 698, 274, 76)}">+${sp(rw.gold || 0)}</b>
+      <b class="rs4-rw x" style="${P(640, 698, 274, 76)}">+${sp(rw.xp || 0)}</b>
+      <p class="rs4-pill fire" style="${P(306, 824, 182, 36)}">${win ? `Серия побед: ×${Math.max(1, st.streak || 1)}` : 'Серия прервана'}</p>
+      <p class="rs4-pill" style="${P(686, 824, 200, 36)}">Время матча: ${mmss}</p>
+      <p class="rs4-sm" style="${P(430, 878, 292, 34)}">${card ? t('r_' + cr).toUpperCase() + ' КАРТА' : ''}</p>
+      <b class="rs4-rib" style="${P(392, 922, 368, 66)};--fs:${Math.min(54, Math.floor(540 / rib.length))}">${rib}</b>
+      <div class="rs4-card" style="${P(401, 1000, 350, 504)}">${card ? cardHTML(card, { lv: own?.lv }) : '<div class="rs4-q"><b>?</b></div>'}</div>
+      ${card ? `<p class="rs4-added" style="${P(380, 1526, 392, 40)}">Карта добавлена в коллекцию<i>✓</i></p>` : ''}
+      <b class="rs4-rt" style="${P(470, 1610, 212, 70)}">${sp(st.rating)}</b>
+      <p class="rs4-rk" style="${P(236, 1694, 180, 36)}">${rn(ri)}</p>
+      ${next ? `<p class="rs4-rk" style="${P(726, 1694, 180, 36)}">${rn(ri + 1)}</p>` : ''}
+      ${dr != null ? `<b class="rs4-dr${dr < 0 ? ' dn' : ''}" style="${P(864, 1574, 66, 34)}">${dr >= 0 ? '+' : '−'}${Math.abs(dr)}</b>` : ''}
+      <i class="rs4-bar" style="${P(228, 1743, Math.max(22, 694 * pct), 22)}"></i>
+      <i class="rs4-knob" style="left:calc(${228 + 694 * pct - 22} * var(--u));top:calc(${1754 - 22} * var(--u))"></i>
+      <p class="rs4-lo" style="${P(212, 1780, 124, 30)}">${sp(st.rating)}</p>
+      ${next ? `<p class="rs4-hi" style="${P(812, 1780, 124, 30)}">${sp(next[0])}</p>
+      <p class="rs4-to" style="${P(340, 1778, 472, 34)}">До ранга «${rn(ri + 1)}» осталось ${next[0] - st.rating} ${pl(next[0] - st.rating, 'очко', 'очка', 'очков')}</p>` : ''}
+      <p class="rs4-ft" style="${P(372, 1998, 440, 32)}">Кости Судьбы • Сезон: ${t('season_name')}</p>
+      <button class="rs4-hit" id="rsAgain" style="${P(178, 1852, 386, 130)}" aria-label="${t('again')}"></button>
+      <button class="rs4-hit" id="rsOk" style="${P(632, 1852, 334, 130)}" aria-label="${t('to_menu')}"></button>
+    </div>`
+    document.body.appendChild(o)
+    gsap.fromTo(o, { opacity: 0 }, { opacity: 1, duration: .3 })
+    gsap.fromTo($('.rs4-h', o) || $('.rs4-sub', o), { scale: 1.8, opacity: 0 }, { scale: 1, opacity: 1, duration: .55, ease: 'back.out(1.6)' })
+    gsap.fromTo($$('.rs4-rw', o), { scale: .4, opacity: 0 }, { scale: 1, opacity: 1, duration: .45, delay: .3, stagger: .1, ease: 'back.out(2)' })
+    gsap.fromTo($('.rs4-card', o), { scale: .5, opacity: 0, y: 40 }, { scale: 1, opacity: 1, y: 0, duration: .55, delay: .55, ease: 'back.out(1.5)' })
+    gsap.fromTo([$('.rs4-bar', o), $('.rs4-knob', o)], { opacity: 0 }, { opacity: 1, duration: .4, delay: .8 })
+    const done = again => { o.remove(); this.destroy(); this.onEnd && this.onEnd(v, again) }
+    $('#rsOk', o).onclick = () => done(false)
+    $('#rsAgain', o).onclick = () => done(true)
   }
 }

@@ -71,7 +71,7 @@ const IC = {
   gold: `<i class="ico gold"></i>`, gems: `<i class="ico gem"></i>`, energy: `<i class="ico en"></i>`, xp: `<i class="ico xp"></i>`,
 }
 export { IC }
-const rankName = i => CT.ranks?.[i]?.[2] || ''
+const rankName = i => CT.ranks?.[i]?.[getLang() === 'ru' ? 1 : 2] || ''
 
 // ---------------- top bar ----------------
 const UI = n => art('ui2/' + n)
