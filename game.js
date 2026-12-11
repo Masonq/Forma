@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=36';
+import { Bowl } from './table3d.js?v=39';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -492,6 +492,7 @@ function ensureBowl() {
   bowl = new Bowl($('#bowl'), { faceUrl: 'assets/', onClack: (k) => buzz(Math.round(4 + k * 10)) });
   bowl.setCount(5);
   bowl.canShake = canShake;
+  bowl.onPower = () => { buzz([10, 20, 10]); const el = document.createElement('div'); el.className = 'powerpop'; el.textContent = 'Полная сила'; $('#bowl').appendChild(el); setTimeout(() => el.remove(), 900); };
   bowl.onHoldStart = () => { F.busy = true; renderButtons(); };
   bowl.onHoldCancel = () => { F.busy = false; renderAll(); };
   bowl.onShakeStart = () => { F.busy = true; F.rollsLeft--; F.rolled = true; F.dice.forEach((d) => { if (!d.kept && !d.used) d.v = null; }); renderAll(); };

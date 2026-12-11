@@ -63,10 +63,10 @@ export class Bowl {
     this.mDie = new CANNON.Material('die'); this.mWall = new CANNON.Material('wall'); this.mFloor = new CANNON.Material('floor');
     w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mDie, { friction: 0.25, restitution: 0.35 }));
     w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mWall, { friction: 0.15, restitution: 0.55 }));
-    w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mFloor, { friction: 0.42, restitution: 0.38 }));
+    w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mFloor, { friction: 0.5, restitution: 0.3 }));
     const g = this.ground = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: this.mFloor }); g.quaternion.setFromEuler(-Math.PI / 2, 0, 0); w.addBody(g);
     const box = (x, y, z, hx, hy, hz, ry = 0) => { const b = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(hx, hy, hz)), material: this.mWall }); b.position.set(x, y, z); if (ry) b.quaternion.setFromEuler(0, ry, 0); w.addBody(b); };
-    const T = 0.5, ang = Math.atan2(WF - WB, 2 * HD), mid = (WB + WF) / 2, len = Math.hypot(2 * HD, WF - WB) / 2 + 1.2;
+    const T = 1.5, ang = Math.atan2(WF - WB, 2 * HD), mid = (WB + WF) / 2, len = Math.hypot(2 * HD, WF - WB) / 2 + 1.2;
     box(CX - mid - T * Math.cos(ang), 6, CZ, T, 6, len, -ang); box(CX + mid + T * Math.cos(ang), 6, CZ, T, 6, len, ang);
     box(CX, 6, CZ - HD - T, WF + 1, 6, T); box(CX, 6, CZ + HD + T, WF + 1, 6, T);
     const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(WF + 2, 0.5, HD + 2)) }); lid.position.set(CX, 12.5, CZ); w.addBody(lid);
@@ -80,7 +80,7 @@ export class Bowl {
       const mats = FACES.map((s) => { const m = new THREE.MeshStandardMaterial({ map: this.tex[s], roughness: 0.45, metalness: 0.05, emissive: new THREE.Color(0xffc050), emissiveIntensity: 0, emissiveMap: this.mask[s] || null }); m.userData.sym = s; return m; });
       const hi = new THREE.Mesh(this.hiGeo, new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); hi.rotation.x = -Math.PI / 2; hi.visible = false; this.scene.add(hi);
       const mesh = new THREE.Mesh(this.geo, mats); mesh.castShadow = true; mesh.userData.id = i; mesh.visible = false; this.scene.add(mesh);
-      const body = new CANNON.Body({ mass: 1, material: this.mDie, shape: new CANNON.Box(new CANNON.Vec3(HALF, HALF, HALF)), linearDamping: 0.04, angularDamping: 0.06, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.25 });
+      const body = new CANNON.Body({ mass: 1, material: this.mDie, shape: new CANNON.Box(new CANNON.Vec3(HALF, HALF, HALF)), linearDamping: 0.05, angularDamping: 0.12, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.25 });
       body.addEventListener('collide', (e) => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (this._sim) return; if (v > 4) this.onClack(Math.min(1, v / 26)); const d = this.dice[i]; if (e.body === this.ground && v > 4 && this.rolling === 'settle' && this.time - (d.ring || 0) > 0.18) { d.ring = this.time; this._ring(body.position.x, body.position.z, Math.min(1.25, v / 20), 0.03, i % 2 ? 0x8fe6ff : 0xffc860); } });
       this.dice.push({ id: i, mesh, body, mats, hi, faces: FACES.slice(), inWorld: false, state: 'hidden', value: null });
     }
@@ -153,6 +153,7 @@ export class Bowl {
   }
   _aim(cx, cy) {
     if (!this._hold) return; const p = this._worldAt(cx, cy), t = performance.now();
+    const q = this._hold.p; this._hold.power = (this._hold.power || 0) + Math.hypot(p.x - q.x, p.y - q.y) * 90; if (this._hold.power > 900 && !this._hold.full) { this._hold.full = true; this.onPower && this.onPower(); }
     this._hold.p = p; if (p.y > 3.3) this._hold.lifted = true; this._hold.s.push({ p: p.clone(), t }); while (this._hold.s.length > 2 && t - this._hold.s[0].t > 110) this._hold.s.shift();
   }
   // every frame while held: pull each die towards its spot in the hand and keep it tumbling
@@ -161,7 +162,7 @@ export class Bowl {
     const h = this._hold; if (!h) return; const t = this.time, g = -this.world.gravity.y;
     for (const d of this.free()) {
       const b = d.body, o = d.orb, an = o.ph + t * o.w;
-      const tx = h.p.x + Math.cos(an) * o.r, tz = h.p.z + Math.sin(an) * o.r * 0.45, ty = h.p.y + o.h + Math.sin(t * o.bw + o.ph) * 0.1;
+      const tz = Math.max(CZ - HD + HALF + 0.03, Math.min(CZ + HD - HALF - 0.03, h.p.z + Math.sin(an) * o.r * 0.45)), lx = xLim(tz) - HALF - 0.08, tx = Math.max(CX - lx, Math.min(CX + lx, h.p.x + Math.cos(an) * o.r)), ty = h.p.y + o.h + Math.sin(t * o.bw + o.ph) * 0.1;
       b.force.x += (tx - b.position.x) * 160 - b.velocity.x * 16;
       b.force.y += (ty - b.position.y) * 160 - b.velocity.y * 16 + g;
       b.force.z += (tz - b.position.z) * 160 - b.velocity.z * 16;
@@ -176,13 +177,15 @@ export class Bowl {
     if (force) v = force;
     else { const s = h.s, a = s[0], z = s[s.length - 1], dt = Math.max(0.03, (z.t - a.t) / 1000); v = new THREE.Vector3((z.p.x - a.p.x) / dt, (z.p.y - a.p.y) / dt, 0); if (performance.now() - z.t > 140) v.set(0, 0, 0); }
     this.onShakeStart && this.onShakeStart();
-    let vx = Math.max(-20, Math.min(20, v.x * 0.8)); const down = Math.max(0, -v.y * 0.4);
-    if (Math.abs(vx) < 9) vx = (h.p.x > CX ? -1 : 1) * (10 + Math.random() * 6);
-    const fr = this.free();
+    const fr = this.free(), pw = Math.min(1, (h.power || 0) / 900);
+    const hx = Math.max(-8, Math.min(8, v.x * 0.45)), down = Math.max(0, -v.y * 0.3);
+    const order = [...fr].sort((a, b) => a.body.position.x - b.body.position.x);
     for (const d of fr) {
-      d.value = null; const b = d.body; b.wakeUp();
-      b.velocity.set(vx + (Math.random() - .5) * 5, -9 - down - Math.random() * 4, (Math.random() - .5) * 7);
-      const sg = () => (Math.random() < 0.5 ? -1 : 1); b.angularVelocity.set(sg() * (40 + Math.random() * 25), sg() * (10 + Math.random() * 15), sg() * (40 + Math.random() * 25));
+      d.value = null; const b = d.body; b.wakeUp(); const spread = (order.indexOf(d) - (fr.length - 1) / 2) * 2.6;
+      const toC = (CX - b.position.x) * 1.1 + spread, toZ = (CZ + 0.15 - b.position.z) * 3;
+      b.velocity.set(hx + toC + (Math.random() - .5) * 3, -5 - down - Math.random() * 3, toZ + 2 + (Math.random() - .5) * 2);
+      const sg = () => (Math.random() < 0.5 ? -1 : 1), S = 16 + pw * 12;
+      b.angularVelocity.set(sg() * (S + Math.random() * 10), sg() * (4 + Math.random() * 8), sg() * (S + Math.random() * 10));
     }
     // flash of rings around the falling dice, like in the reference
     fr.slice(0, 3).forEach((d, k) => setTimeout(() => this._ring(d.body.position.x, d.body.position.z, 0.9, d.body.position.y, k % 2 ? 0x8fe6ff : 0xffc860), k * 40));
@@ -210,13 +213,16 @@ export class Bowl {
   // button roll: the dice jump into the hand on one side, shake for a moment and are thrown across the tray
   autoRoll() {
     const dir = Math.random() < 0.5 ? 1 : -1;
-    this._grab(0, 0, new THREE.Vector3(CX + dir * 1.6, 2.2, CZ));
+    this._grab(0, 0, new THREE.Vector3(CX + dir * 2.4, 2.2, CZ));
     this._auto = { t0: this.time, dir };
   }
   _autoStep() {
-    const A = this._auto; if (!A || !this._hold) { this._auto = null; return; } const el = this.time - A.t0, up = Math.min(1, el / 0.25);
-    this._hold.p.set(CX + A.dir * 1.6 + Math.sin(el * 38) * 0.55 * up, 2.2 + up * 2.8 + Math.sin(el * 29) * 0.3 * up, CZ);
-    if (el > 0.75) { this._auto = null; this._release(new THREE.Vector3(-A.dir * 22, -20, 0)); }
+    const A = this._auto; if (!A || !this._hold) { this._auto = null; return; } const el = this.time - A.t0, up = Math.min(1, el / 0.18);
+    // like a hand: up, a wide swing across the tray and back, then let go above the middle
+    const sw = Math.sin(el / 0.9 * Math.PI * 1.5);
+    this._hold.p.set(CX + A.dir * 2.4 * sw, 2.2 + up * 2.2 + Math.abs(Math.sin(el * 9)) * 0.35, CZ);
+    if (el > 0.45 && !this._hold.full) { this._hold.full = true; this._hold.power = 900; this.onPower && this.onPower(); }
+    if (el > 0.9) { this._auto = null; this._release(new THREE.Vector3(-A.dir * 6, -4, 0)); }
   }
   _ring(x, z, k, y = 0.03, col = 0xffc860) {
     const m = new THREE.Mesh(this.ringGeo, new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.9, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -227,17 +233,23 @@ export class Bowl {
     if (this.rolling !== 'settle') return;
     const fr = this.free();
     if (this.world.stepnumber < this.settleAt) return;
-    const res = {}, placed = [];
-    const ok = (p) => placed.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > DIE * 1.42);
-    const clampP = (p) => { p.z = Math.max(CZ - HD + HALF * 1.05, Math.min(CZ + HD - HALF * 1.05, p.z)); const L = xLim(p.z) - HALF * 1.42; p.x = Math.max(CX - L, Math.min(CX + L, p.x)); return p; };
-    [...fr].sort((a, b) => a.mesh.position.y - b.mesh.position.y).forEach((d) => {
-      const fi = this._face(d), cur = AXES[fi].clone().applyQuaternion(d.mesh.quaternion);
-      let p = clampP(d.mesh.position.clone()); p.y = HALF;
-      if (!ok(p)) { const p0 = p.clone(); for (let r = 0.3; r < 5 && !ok(p); r += 0.15) for (let k = 0; k < 16; k++) { const c = clampP(new THREE.Vector3(p0.x + Math.cos(k / 16 * 6.283) * r, HALF, p0.z + Math.sin(k / 16 * 6.283) * r)); if (ok(c)) { p = c; break; } } }
-      placed.push(p);
+    // Upright every die where it lies. The tray is one die deep, so dice resting on or against each other are spread
+    // left/right by the smallest amount that frees them (no jumping across the tray).
+    const res = {}, GAP = DIE * 1.04;
+    const it = fr.map((d) => { const fi = this._face(d), p = d.mesh.position.clone(); p.y = HALF; p.z = Math.max(CZ - HD + HALF * 1.05, Math.min(CZ + HD - HALF * 1.05, p.z)); return { d, fi, p, x0: p.x }; });
+    const L = xLim(CZ) - HALF * 1.3; it.sort((a, b) => a.p.x - b.p.x);
+    for (let pass = 0; pass < 40; pass++) {
+      let moved = false;
+      for (let k = 0; k + 1 < it.length; k++) { const a = it[k], b = it[k + 1], ov = GAP - (b.p.x - a.p.x); if (ov > 0.001) { a.p.x -= ov / 2; b.p.x += ov / 2; moved = true; } }
+      for (const o of it) o.p.x = Math.max(CX - L, Math.min(CX + L, o.p.x));
+      if (!moved) break;
+    }
+    for (const o of it) {
+      const { d, fi, p } = o, cur = AXES[fi].clone().applyQuaternion(d.mesh.quaternion);
+      this.lastMove = Math.max(this.lastMove || 0, Math.abs(p.x - o.x0));
       if (cur.y < 0.985 || d.mesh.position.distanceTo(p) > 0.05) { const q = new THREE.Quaternion().setFromUnitVectors(cur, UP).multiply(d.mesh.quaternion.clone()); this._out(d); this.tween(d.mesh, p, q, 0.24, () => this._resync(d), d.mesh.position.y > HALF + 0.3 ? 0.35 : 0); }
       d.value = d.faces[fi]; res[d.id] = d.value;
-    });
+    }
     this.rolling = false; this.onSettle && this.onSettle(res);
   }
   _resync(d) { d.body.position.copy(d.mesh.position); d.body.quaternion.copy(d.mesh.quaternion); d.body.velocity.setZero(); d.body.angularVelocity.setZero(); if (d.state === 'bowl') this._in(d); }
