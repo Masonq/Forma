@@ -286,7 +286,72 @@ function openProfile() {
 }
 
 // ---------------- CARDS ----------------
+// ---------------- COLLECTION (r2 reference) ----------------
+const R2CH = [[28, 214], [230, 448], [460, 646], [662, 879], [894, 1138]], R2BUB = [170, 412, 614, 851, 1106]
+const R2SC = [212, 355, 503, 654, 806], R2RAR = ['', 'C', 'R', 'E', 'L'], R2SU = ['', 'k', 'b', 'r', 's']
+const SORTS = ['rar', 'cost', 'name']
+function cardsR2() {
+  const s = S.st, owned = s.cards, all = Object.keys(CT.cards), f = S.filter, q = (f.q || '').toLowerCase()
+  const got = all.filter(c => owned[c]).length, pct = got / Math.max(1, all.length)
+  const deck = s.deck, newSet = new Set(s.new || [])
+  const cnt = r => all.filter(c => !r || CT.cards[c].r === r).length
+  const canUp = c => owned[c] && owned[c].lv < 5 && owned[c].n - 1 >= CT.up_copies[owned[c].lv]
+  const sm = S.sortm || 'rar', ri = c => 'CREL'.indexOf(CT.cards[c].r)
+  const list = all.filter(c => (!f.s || CT.cards[c].suit === f.s) && (!f.r || CT.cards[c].r === f.r) && (!q || cname(c).toLowerCase().includes(q)))
+    .sort((a, b) => (!!owned[b] - !!owned[a]) || (sm === 'cost' ? CT.cards[a].cost - CT.cards[b].cost || ri(a) - ri(b)
+      : sm === 'name' ? cname(a).localeCompare(cname(b), 'ru') : ri(a) - ri(b) || CT.cards[a].cost - CT.cards[b].cost))
+  const P = (x, y, w, h) => `left:calc(${x} * var(--u));top:calc(${y} * var(--u));width:calc(${w} * var(--u));height:calc(${h} * var(--u))`
+  const fx = 265, fw = 775 * pct
+  $('#main').innerHTML = `<section class="r2"><div class="r2-sc" id="r2sc">
+    <div class="r2-top"><img class="r2-bg" src="${R('coll_top.webp')}" alt="">
+      <button class="r2-hit" id="r2Back" style="${P(10, 6, 92, 110)}" aria-label="back"></button>
+      <b class="r2-sub" style="${P(400, 73, 286, 34)}">${got} / ${all.length} собрано</b>
+      <b class="r2-num" style="${P(786, 24, 90, 36)}">${sp(s.gold)}</b>
+      <b class="r2-num" style="${P(786, 75, 90, 36)}">${sp(s.gems)}</b>
+      <b class="r2-num" style="${P(997, 75, 88, 36)}">${s.energy}</b>
+      <button class="r2-hit" data-sh="gold" style="${P(735, 18, 192, 48)}"></button>
+      <button class="r2-hit" data-sh="gems" style="${P(940, 18, 192, 48)}"></button>
+      <button class="r2-hit" data-sh="gems" style="${P(735, 70, 192, 48)}"></button>
+      <button class="r2-hit" id="r2En" style="${P(940, 70, 192, 48)}"></button>
+      <input class="r2-q" id="iQ" style="${P(105, 148, 913, 56)}" placeholder="Поиск карты, героя или масти..." value="${esc(f.q || '')}" autocomplete="off" enterkeyhint="search">
+      <button class="r2-hit" id="r2Sort2" style="${P(1042, 138, 84, 70)}" aria-label="sort"></button>
+      ${R2CH.map(([x0, x1], i) => `<button class="r2-chip" data-fr="${R2RAR[i]}" style="${P(x0, 236, x1 - x0, 80)}">${f.r === R2RAR[i] ? `<img src="${R('chip_a' + i + '.webp')}" alt="">` : ''}</button>
+        <b class="r2-cnt${f.r === R2RAR[i] ? ' on' : ''}" style="${P(R2BUB[i] - 26, 259, 52, 36)}">${cnt(R2RAR[i])}</b>`).join('')}
+      ${R2SC.map((cx, i) => `<button class="r2-suit${f.s === R2SU[i] ? ' on' : ''}" data-fs="${R2SU[i]}" style="${P(cx - 70, 336, 140, 148)}"><i class="r2-ring"></i>${f.s === R2SU[i] ? `<img src="${R('suit_l' + i + '.webp')}" alt="">` : ''}</button>`).join('')}
+      <button class="r2-hit" id="r2Sort" style="${P(906, 380, 220, 60)}" aria-label="sort"></button>
+      <i class="r2-fill" style="${P(fx, 512, Math.max(0, fw), 26)}"></i>
+      <img class="r2-die" src="${R('pdie.webp')}" style="${P(fx + fw - 27, 500, 54, 48)}" alt="">
+      <b class="r2-pct" style="${P(1074, 508, 74, 32)}">${Math.round(pct * 100)}%</b>
+    </div>
+    <div class="cgrid r2-grid">${list.map(c => cardHTML(c, { lv: owned[c]?.lv, n: owned[c]?.n, locked: !owned[c], isNew: newSet.has(c), inDeck: deck.includes(c), up: canUp(c) })).join('') || `<p class="empty">—</p>`}</div>
+  </div>
+  <div class="r2-bot"><img class="r2-bg" src="${R('coll_bot.webp')}" alt="">
+    <button class="r2-hit" id="bDeckMode" style="${P(312, 12, 488, 72)}"></button>
+    <button class="r2-hit" id="r2Deck" style="${P(30, 96, 200, 130)}"></button>
+    <button class="r2-hit" style="${P(250, 96, 200, 130)}"></button>
+    <button class="r2-hit" id="r2Play" style="${P(474, 86, 132, 140)}"></button>
+    <button class="r2-hit" data-nav="shop" style="${P(670, 96, 200, 130)}"></button>
+    <button class="r2-hit" data-nav="top" style="${P(890, 96, 220, 130)}"></button>
+    ${navDot() ? `<i class="r2-dot" style="${P(790, 108, 26, 26)}"></i>` : ''}
+  </div></section>`
+  const on = (sel, fn) => $$(sel).forEach(e => e.onclick = ev => { sfx.tap(); haptic(); fn(e, ev) })
+  on('#r2Back', () => go('home'))
+  on('[data-sh]', e => { S.stab = 'shop'; go('shop'); if (e.dataset.sh === 'gems') setTimeout(() => $('#gemsBlock')?.scrollIntoView({ behavior: 'smooth' }), 80) })
+  on('#r2En', () => toast(`${t('energy')}: ${s.energy}/${s.emax}`))
+  on('[data-fr]', e => { f.r = e.dataset.fr; cardsR2() })
+  on('[data-fs]', e => { f.s = e.dataset.fs; cardsR2() })
+  on('#r2Sort,#r2Sort2', () => { S.sortm = SORTS[(SORTS.indexOf(sm) + 1) % 3]; toast({ rar: 'Сортировка: по редкости', cost: 'Сортировка: по стоимости', name: 'Сортировка: по имени' }[S.sortm]); cardsR2() })
+  on('#bDeckMode,#r2Deck', () => { S.ctab = 'deck'; go('cards') })
+  on('#r2Play', () => s.active ? resume(s.active) : startBattle('quick'))
+  on('[data-nav]', e => go(e.dataset.nav))
+  const iq = $('#iQ'); let tm
+  iq.oninput = () => { clearTimeout(tm); tm = setTimeout(() => { f.q = iq.value; const y = $('#r2sc').scrollTop; cardsR2(); $('#r2sc').scrollTop = y; const n = $('#iQ'); n.focus(); n.setSelectionRange(99, 99) }, 250) }
+  $$('.r2-grid .card[data-c]').forEach(el => el.onclick = () => { sfx.tap(); cardDetail(el.dataset.c) })
+  if (newSet.size) api('seen').then(() => { S.st.new = []; renderTop() }).catch(() => {})
+}
+
 function cards() {
+  const r2 = S.ctab !== 'deck' && ru(); $('#app').classList.toggle('r2on', r2); if (r2) return cardsR2()
   const s = S.st, owned = s.cards, all = Object.keys(CT.cards)
   const got = all.filter(c => owned[c]).length
   const deck = S.deckEdit || s.deck

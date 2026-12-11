@@ -8,7 +8,7 @@ import content as C
 import engine as E
 
 BOT_TOKEN = os.environ.get('BOT_TOKEN', '')
-VERSION = '1.3.2'
+VERSION = '1.3.3'
 DB = os.environ.get('KS_DB', os.path.join(os.path.dirname(__file__), 'ks.db'))
 GAME_URL = os.environ.get('GAME_URL', 'https://kosti.89-208-113-147.sslip.io/')
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -1122,18 +1122,18 @@ BOT_DESC = {
            'No download. Tap Play to start.'),
     'ru': ('Dreadroll — мрачный фэнтези-баттлер на кубиках и картах прямо в Telegram.\n\n'
            'Бросай три кости, отправляй каждую в Атаку, Защиту или Ресурс и разыгрывай карты, чтобы сокрушить врага.\n\n'
-           '45 карт четырёх мастей: Bones, Blood, Runes и Shadows\nЖивые дуэли (Duel) и бои 2 vs 2 с другом\nDaily Boss и Dark Labyrinth\nBattle Pass, наборы карт и рейтинг\n\n'
+           '45 карт четырёх мастей: Кости, Кровь, Руны и Тени\nЖивые дуэли и Командный 2 на 2 с другом\nБосс и Тёмный лабиринт\nБоевой пропуск, паки карт и рейтинг\n\n'
            'Без скачивания. Жми «Играть».')}
 BOT_SHORT = {'en': 'Dark fantasy dice & card battler. Duels, 2v2 with friends, bosses. No download.',
-             'ru': 'Мрачный баттлер на кубиках и картах. Duel, 2 vs 2 с другом, Daily Boss. Без скачивания.'}
+             'ru': 'Мрачный баттлер на кубиках и картах. Дуэли, Командный 2 на 2 с другом, Босс. Без скачивания.'}
 
 
 def start_text(name, lg, room=''):
     if lg == 'ru':
         t = (f'<b>{name}, судьба брошена.</b>\n\n'
              'Бросай три кости и решай, что каждая сделает: ударит, защитит или даст ману для карт.\n\n'
-             '<b>Что внутри</b>\n— Duel с живыми игроками\n— бои 2 vs 2 вместе с другом\n— Daily Boss и Dark Labyrinth\n— 45 карт и Battle Pass')
-        return t + (f'\n\n<b>Друг зовёт тебя в бой 2 vs 2.</b> Комната {room}.' if room else '')
+             '<b>Что внутри</b>\n— Дуэль с живыми игроками\n— Командный 2 на 2 вместе с другом\n— Босс и Тёмный лабиринт\n— 45 карт и Боевой пропуск')
+        return t + (f'\n\n<b>Друг зовёт тебя в бой 2 на 2.</b> Комната {room}.' if room else '')
     t = (f'<b>{name}, fate has been cast.</b>\n\n'
          'Roll three dice and decide what each one does: strike, defend or give mana for your cards.\n\n'
          '<b>Inside</b>\n— live duels with real players\n— 2v2 battles together with a friend\n— daily boss and the Dark Labyrinth\n— 45 cards and a battle pass')

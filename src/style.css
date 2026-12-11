@@ -1131,3 +1131,39 @@ button:focus,button:focus-visible{outline:none}
 .card.rc .c-lock{z-index:5;top:42%}
 .card.rc .c-deck{top:auto;bottom:24%;right:9%;z-index:6}
 .card.rc .c-up{inset:2% 3%;border-radius:calc(10 * var(--k))}
+
+/* v5 collection (r2 reference) */
+.r2on #hdr,.r2on #tabs{display:none}
+.r2on #main{padding:var(--sat) 0 var(--sab);overflow:hidden;container-type:size;background:#090c13}
+.r2on{background:#090c13!important}
+.r2{position:relative;height:100cqh;width:min(100cqw,56.25cqh);margin:0 auto;container-type:size;overflow:hidden;background:#090c13}
+.r2-sc{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding-bottom:calc(236 * var(--u));scrollbar-width:none}
+.r2-sc::-webkit-scrollbar{display:none}
+.r2-top{position:relative;height:calc(562 * var(--u))}
+.r2 .r2-bg{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}
+.r2-top .r2-bg{-webkit-mask:linear-gradient(#000 calc(548 * var(--u)),transparent);mask:linear-gradient(#000 calc(548 * var(--u)),transparent)}
+.r2-top>*,.r2-bot>*{position:absolute;display:block;margin:0;padding:0;font-style:normal}
+.r2-hit,.r2-chip,.r2-suit{background:none;border:0;border-radius:calc(22 * var(--u));transition:background .12s,transform .12s}
+.r2-hit:active{background:rgba(255,220,150,.08)}
+.r2-chip:active,.r2-suit:active{transform:scale(.96)}
+.r2-chip img{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.r2-sub{display:flex!important;align-items:center;justify-content:center;font:500 calc(28 * var(--u))/1 var(--fu);color:#8d8780;white-space:nowrap;letter-spacing:-.005em}
+.r2-num{display:flex!important;align-items:center;justify-content:flex-end;font:600 calc(27 * var(--u))/1 var(--fu);letter-spacing:-.02em;color:#f4f1ea;font-variant-numeric:tabular-nums;white-space:nowrap;text-shadow:0 calc(2 * var(--u)) calc(3 * var(--u)) rgba(0,0,0,.6);pointer-events:none}
+.r2-q{background:transparent;border:0;outline:0;color:#f1ece4;font:400 calc(28 * var(--u))/1 var(--fu);padding:0!important;-webkit-appearance:none;appearance:none;border-radius:0}
+.r2-q::placeholder{color:#76716b;opacity:1}
+.r2-cnt{display:flex!important;align-items:center;justify-content:center;font:500 calc(23 * var(--u))/1 var(--fu);color:#d8d3cb;font-variant-numeric:tabular-nums;pointer-events:none}
+.r2-cnt.on{color:#fbf1dc;font-weight:600}
+.r2-suit{border-radius:calc(30 * var(--u))}
+.r2-suit .r2-ring{position:absolute;left:calc(19 * var(--u));top:calc(11 * var(--u));width:calc(102 * var(--u));height:calc(102 * var(--u));border-radius:50%;display:none;box-shadow:0 0 0 calc(3 * var(--u)) rgba(244,206,120,.95),0 0 calc(14 * var(--u)) calc(4 * var(--u)) rgba(255,196,90,.55),inset 0 0 calc(14 * var(--u)) rgba(255,210,120,.35);pointer-events:none}
+.r2-suit.on .r2-ring{display:block}
+.r2-suit img{position:absolute;left:calc(20 * var(--u));top:calc(116 * var(--u));width:calc(100 * var(--u));height:calc(30 * var(--u));pointer-events:none}
+.r2-fill{background:url(/art/r/pfill.webp) 0 0/100% 100% no-repeat;border-radius:calc(4 * var(--u));pointer-events:none}
+.r2-die{pointer-events:none}
+.r2-pct{display:flex!important;align-items:center;font:500 calc(22 * var(--u))/1 var(--fu);color:#d8c6a6;white-space:nowrap;pointer-events:none}
+.r2-grid{display:grid!important;grid-template-columns:repeat(3,calc(340 * var(--u)));column-gap:calc(18 * var(--u));row-gap:calc(2 * var(--u));padding:calc(1 * var(--u)) 0 0 calc(41 * var(--u));margin:0!important;width:auto!important}
+.r2-grid .card.rc{width:calc(340 * var(--u))}
+.r2-grid .empty{grid-column:1/-1;text-align:center;color:#6f6a64;padding:calc(80 * var(--u)) 0}
+.r2-bot{position:absolute;left:0;right:0;bottom:0;height:calc(226 * var(--u));z-index:3}
+.r2-bot .r2-bg{-webkit-mask:linear-gradient(transparent,#000 calc(34 * var(--u)));mask:linear-gradient(transparent,#000 calc(34 * var(--u)))}
+.r2-bot:before{content:'';position:absolute;left:0;right:0;top:calc(-40 * var(--u));height:calc(60 * var(--u));background:linear-gradient(rgba(9,12,19,0),rgba(9,12,19,.85));pointer-events:none}
+.r2-dot{border-radius:50%;background:radial-gradient(circle at 35% 30%,#ff7a6e,#c3242c);border:calc(2 * var(--u)) solid #ffd0c8;box-shadow:0 0 calc(8 * var(--u)) #f33;pointer-events:none}
