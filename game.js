@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=91';
-import { Ambient } from './ambient.js?v=91';
-import { Fx, COL } from './fx.js?v=91';
+import { Bowl } from './table3d.js?v=93';
+import { Ambient } from './ambient.js?v=93';
+import { Fx, COL } from './fx.js?v=93';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -309,16 +309,17 @@ function renderBar() {
   const left = dailyLeft(); $('#l-dailyn').textContent = left; $('#l-dailyn').hidden = !left;
   $('#l-daily').classList.toggle('ready', dailyClaimable());
 }
+const PED = '<svg class="ped" viewBox="0 0 100 36" aria-hidden="true"><defs><linearGradient id="pdF" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2a1d16"/><stop offset="1" stop-color="#0a0706"/></linearGradient><radialGradient id="pdT" cx="50%" cy="45%" r="60%"><stop offset="0" stop-color="#5a1410"/><stop offset=".7" stop-color="#2a0807"/><stop offset="1" stop-color="#140404"/></radialGradient><linearGradient id="pdG" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7a5320"/><stop offset=".5" stop-color="#f3d48e"/><stop offset="1" stop-color="#7a5320"/></linearGradient></defs><ellipse cx="50" cy="31" rx="44" ry="4.5" fill="rgba(0,0,0,.55)"/><path d="M6 14 L9 25 Q50 34 91 25 L94 14 Z" fill="url(#pdF)"/><path d="M9 25 Q50 34 91 25" fill="none" stroke="url(#pdG)" stroke-width="1.1"/><path d="M7.5 19.5 Q50 28.5 92.5 19.5" fill="none" stroke="url(#pdG)" stroke-width=".6" opacity=".55"/><path d="M50 24.6l2 2-2 2-2-2z" fill="#e9c77d"/><path d="M28 23.2l1.3 1.3-1.3 1.3-1.3-1.3zM72 23.2l1.3 1.3-1.3 1.3-1.3-1.3z" fill="#b98a3e"/><ellipse cx="50" cy="14" rx="44" ry="9" fill="url(#pdT)" stroke="url(#pdG)" stroke-width="1.3"/><ellipse class="rune" cx="50" cy="14" rx="31" ry="5.6" fill="none" stroke="#e9b45f" stroke-width=".7" stroke-dasharray="3 2.2"/><ellipse class="rune" cx="50" cy="14" rx="22" ry="3.8" fill="none" stroke="#e9b45f" stroke-width=".45" opacity=".6"/></svg>';
 let chestSig = '';
 function renderChests(force) {
   const row = $('#chests'); if (!row) return;
   const sig = M.chests.map((c, i) => c ? `${c.t}:${c.u ? (c.u <= Date.now() ? 'R' : fmtShort(c.u - Date.now())) : 'N'}:${canMerge(i) >= 0}` : '-').join('|');
   if (!force && sig === chestSig && row.children.length) return; chestSig = sig;
   row.innerHTML = M.chests.map((c, i) => {
-    if (!c) return `<button class="sc empty" data-i="${i}"><span class="cimg"><img src="assets/ch_iron.webp" alt=""></span><span class="cpill">${ICO.swords}за победу</span></button>`;
+    if (!c) return `<button class="sc empty" data-i="${i}"><span class="cimg">${PED}</span><span class="cpill">${ICO.swords}за победу</span></button>`;
     const C = CHESTS[c.t], ready = c.u && c.u <= Date.now(), going = c.u && !ready, mg = canMerge(i) >= 0;
     const fx = ready ? '<span class="rays2"></span><span class="spk"><i></i><i></i><i></i><i></i><i></i><i></i></span>' : going ? '<span class="tring"></span>' : '';
-    return `<button class="sc ${ready ? 'ready' : going ? 'going' : 'idle'} c-${c.t}" data-i="${i}">${fx}<span class="cimg"><img src="assets/${ready ? 'chest_open' : C.img}.webp" alt=""></span>${mg ? '<span class="mg">×2</span>' : ''}<span class="cpill">${ready ? 'Открыть!' : going ? ICO.clock + fmtShort(c.u - Date.now()) : C.name}</span></button>`;
+    return `<button class="sc ${ready ? 'ready' : going ? 'going' : 'idle'} c-${c.t}" data-i="${i}">${fx}<span class="cimg">${PED}<img src="assets/${ready ? 'chest_open' : C.img}.webp" alt=""></span>${mg ? '<span class="mg">×2</span>' : ''}<span class="cpill">${ready ? 'Открыть!' : going ? ICO.clock + fmtShort(c.u - Date.now()) : C.name}</span></button>`;
   }).join('');
   row.querySelectorAll('.sc:not(.empty)').forEach((b) => b.addEventListener('click', () => { buzz(6); chestModal(+b.dataset.i); }));
   row.querySelectorAll('.sc.empty').forEach((b) => b.addEventListener('click', () => toast('Побеждай демонов — сундуки появятся здесь')));

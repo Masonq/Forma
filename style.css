@@ -1745,3 +1745,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .sc .cpill{transform:translateY(2.4cqw)}
 .sc.empty .cimg img{display:none}
 .sc.empty .cimg::after{content:'';position:absolute;left:50%;bottom:.6cqw;width:62%;height:3.4cqw;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(255,196,120,.2),rgba(255,160,80,.07) 60%,transparent);box-shadow:inset 0 0 0 1px rgba(226,174,76,.14)}
+
+/* v93: every chest place is a small gold-rimmed pedestal on the velvet table; empty ones glow softly with runes */
+.sc .cimg{transform:translateY(3cqw)}
+.sc .cpill{transform:translateY(2.6cqw)}
+.sc .cimg .ped{position:absolute;left:50%;bottom:-1.4cqw;width:21cqw;height:auto;transform:translateX(-50%);z-index:0;overflow:visible;filter:drop-shadow(0 2px 3px rgba(0,0,0,.6))}
+.sc .cimg img{position:relative;z-index:1;margin-bottom:1.6cqw}
+.sc.empty .cimg::after{display:none}
+.sc.empty .cimg img{display:none}
+.sc .ped .rune{opacity:.25}
+.sc.empty .ped .rune{animation:runeglow 3.2s ease-in-out infinite;filter:drop-shadow(0 0 2px rgba(255,190,90,.9))}
+.sc.empty:nth-child(2) .ped .rune{animation-delay:-.8s}.sc.empty:nth-child(3) .ped .rune{animation-delay:-1.6s}.sc.empty:nth-child(4) .ped .rune{animation-delay:-2.4s}
+@keyframes runeglow{0%,100%{opacity:.35}50%{opacity:.95}}
+.sc.ready .ped .rune{opacity:.9;stroke:#ffd98a}
+.sc.going .ped .rune{opacity:.8;stroke:#6fe6d2}
