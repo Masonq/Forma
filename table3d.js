@@ -122,22 +122,31 @@ export class Bowl {
     c.addEventListener('pointerdown', (e) => {
       if (!this.canShake || !this.canShake()) { this._tap(e); return; }
       c.setPointerCapture(e.pointerId);
-      st = { x: e.clientX, y: e.clientY, held: false };
-      // a press right on a die may be a tap to keep it: lift only after the finger moves; anywhere else lift at once
-      if (this.pickExact(e) == null) { st.held = true; this._grab(e.clientX, e.clientY); }
+      const r = this.renderer.domElement.getBoundingClientRect(), die = this.pick(e.clientX - r.left, e.clientY - r.top);
+      st = { x: e.clientX, y: e.clientY, t: performance.now(), held: false, die, far: 0 };
+      // a press on or next to a die may be a tap to keep it: lift only after the finger clearly moves; anywhere else lift at once
+      if (die == null) { st.held = true; this._grab(e.clientX, e.clientY); }
     });
     c.addEventListener('pointermove', (e) => {
       if (!st) return;
-      if (!st.held && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 12) { st.held = true; this._grab(e.clientX, e.clientY); }
+      st.far = Math.max(st.far, Math.hypot(e.clientX - st.x, e.clientY - st.y));
+      if (!st.held && st.far > 22) { st.held = true; this._grab(e.clientX, e.clientY); }
       if (st.held) this._aim(e.clientX, e.clientY);
     });
-    const up = (e) => { if (!st) return; const s = st; st = null; if (!s.held) return this._tap(e); if (this._hold && this._hold.lifted && e.type === 'pointerup') this._release(); else this._cancel(); };
+    const up = (e) => {
+      if (!st) return; const s = st; st = null;
+      if (!s.held) return this._tapId(s.die);
+      // a quick short press on a die that slipped a little is still a tap, never a throw
+      if (s.die != null && performance.now() - s.t < 320 && s.far < 45) { this._cancel(); return this._tapId(s.die); }
+      if (this._hold && this._hold.lifted && e.type === 'pointerup') this._release(); else this._cancel();
+    };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   }
   pickExact(e) {
     const r = this.renderer.domElement.getBoundingClientRect(); this.ray.setFromCamera(new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1), this.camera);
     const live = this.dice.filter((d) => (d.state === 'bowl' || d.state === 'kept') && d.value); const hit = this.ray.intersectObjects(live.map((d) => d.mesh)); return hit.length ? hit[0].object.userData.id : null;
   }
+  _tapId(id) { const d = id != null && this.dice[id]; if (d && this.onTapDie && d.state !== 'hidden') this.onTapDie(id, d.state === 'kept' ? 'kept' : 'bowl'); }
   _tap(e) { const r = this.renderer.domElement.getBoundingClientRect(); const id = this.pick(e.clientX - r.left, e.clientY - r.top); if (id != null && this.onTapDie) this.onTapDie(id, this.dice[id].state); }
   // finger -> point on the upright plane through the middle of the tray: left/right moves along the tray, up/down lifts the dice
   // above it (up to the demon's chest). Dice always stay above the velvet, so they can only fall into the tray.
@@ -170,7 +179,7 @@ export class Bowl {
     if (!this._hold) return; const p = this._worldAt(cx, cy), t = performance.now();
     { const H = this._hold, q0 = H.p, l = H.s[H.s.length - 1], dt = Math.max(0.008, (t - l.t) / 1000); H.v = H.v || new THREE.Vector3(); H.v.lerp(new THREE.Vector3((p.x - q0.x) / dt, (p.y - q0.y) / dt, 0), 0.5); }
     const q = this._hold.p; this._hold.power = (this._hold.power || 0) + Math.hypot(p.x - q.x, p.y - q.y) * 90; if (this._hold.power > 900 && !this._hold.full) { this._hold.full = true; this.onPower && this.onPower(); }
-    this._hold.p = p; if (p.y > 3.3) this._hold.lifted = true; this._hold.s.push({ p: p.clone(), t }); while (this._hold.s.length > 2 && t - this._hold.s[0].t > 110) this._hold.s.shift();
+    this._hold.p = p; if (p.y > Math.max(3.3, this._hold.y0 + 1.2)) this._hold.lifted = true; this._hold.s.push({ p: p.clone(), t }); while (this._hold.s.length > 2 && t - this._hold.s[0].t > 110) this._hold.s.shift();
   }
   // every frame while held: pull each die towards its spot in the hand and keep it tumbling
   _holdStep() {}
