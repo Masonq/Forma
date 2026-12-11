@@ -606,7 +606,8 @@ function undo() {
 async function endTurn() {
   if (F.busy || F.over || !F.rolled) return;
   const f = F; F.busy = true; F.hist = []; renderButtons();
-  if (D.id === 'amon' && F.strikes === 0) { F.burn += 4; pop('🔥 Горение 4', 'ход без удара', 'red', 'me'); renderMe(); await sleep(650); if (gone(f)) return; }
+  // a new fire replaces the old one: it always burns −4, −3, −2, −1 as the rule text says
+  if (D.id === 'amon' && F.strikes === 0) { F.burn = Math.max(F.burn, 4); pop('🔥 Горение 4', 'ход без удара', 'red', 'me'); renderMe(); await sleep(650); if (gone(f)) return; }
   F.dsh = 0;
   const m = moveOf(F.mi); F.mi++;
   for (const x of m) {
