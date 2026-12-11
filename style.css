@@ -880,3 +880,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #altarOv .rollbtn:active{transform:translate(-50%,-50%) scale(.96)}
 #altarOv .rollbtn{transform:translate(-50%,-50%)}
 #s-battle .rulechip{display:none!important}
+.altar-ov .hpn{font-variant-numeric:lining-nums tabular-nums;font-feature-settings:"lnum" 1,"tnum" 1;align-items:center;height:100%;top:0;transform:none}
+.altar-ov .hpn b,.altar-ov .hpn i{line-height:1;display:block}
+.altar-ov .hbar{left:25.5%}
+.altar-ov .hbar i,.altar-ov .hbar b{border-radius:40% 99px 99px 40%/50% 99px 99px 50%}
+.altar-ov .hbar b{border-radius:0 99px 99px 0}
