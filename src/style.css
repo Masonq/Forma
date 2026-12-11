@@ -1261,7 +1261,7 @@ button:focus,button:focus-visible{outline:none}
 .f3-int b{position:relative;left:auto;top:auto;z-index:1;font:400 calc(30 * var(--q))/1 'PT Serif',serif}
 .b3 .tray-hint{top:calc(100% + 2 * var(--v));bottom:auto;font-size:calc(20 * var(--v));opacity:.75}
 .b3-hand{display:block}
-.b3-hand .hc{position:absolute;top:0;left:calc(432 * var(--v) + var(--x) * var(--st) * var(--v) - 64 * var(--v));margin:0;width:calc(128 * var(--v));transform:translateY(calc(var(--y) * var(--v))) rotate(var(--r));transform-origin:50% 130%;z-index:var(--z)}
+.b3-hand .hc{position:absolute;top:0;margin:0;width:calc(128 * var(--v));transform:translateY(calc(var(--y) * var(--v))) rotate(var(--r));transform-origin:50% 130%;z-index:var(--z)}
 .b3-hand .hc.sel{transform:translateY(calc(-24 * var(--v))) rotate(0) scale(1.06);z-index:20}
 .dice2d{position:absolute;left:0;display:flex;align-items:center;justify-content:center;gap:8%;pointer-events:none}
 .dice2d img{width:18%;aspect-ratio:1;border-radius:16%;box-shadow:0 8px 18px rgba(0,0,0,.7);transition:transform .7s}

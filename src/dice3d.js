@@ -10,8 +10,8 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 const BASE = [3, 4, 1, 6, 2, 5]                // values on +x,-x,+y,-y,+z,-z (opposites sum to 7)
 const OPP = [1, 0, 3, 2, 5, 4]
 const NORM = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map(a => new CANNON.Vec3(...a))
-const B = { x0: -3.6, x1: 3.6, z0: -1.45, z1: 1.45 }  // invisible walls of the tray (dice are 1×1×1)
-const STEP = 1 / 60, SUB = 2, HOLD_Y = 2.4, G = -42
+const B = { x0: -3.3, x1: 3.3, z0: -1.15, z1: 1.15 }  // invisible walls of the tray (dice are 1×1×1)
+const STEP = 1 / 60, SUB = 2, HOLD_Y = 1.7, G = -42
 
 const SK = 'M12 2C7 2 4 5.5 4 10c0 2.6 1.2 4.6 3 5.8V19a1 1 0 0 0 1 1h1v2h2v-2h2v2h2v-2h1a1 1 0 0 0 1-1v-3.2c1.8-1.2 3-3.2 3-5.8 0-4.5-3-8-8-8zM8.5 9a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zm7 0a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM12 14l1.4 2.6h-2.8z'
 const PIPS = { 1: [[128, 128]], 2: [[70, 70], [186, 186]], 3: [[64, 64], [128, 128], [192, 192]], 4: [[70, 70], [186, 70], [70, 186], [186, 186]],
@@ -97,7 +97,7 @@ function daisCanvases() {
   const lc = l.getImageData(0, 0, s, s); for (let i = 0; i < lc.data.length; i += 4) { lc.data[i + 3] = 255 } l.putImageData(lc, 0, 0)   // glow mask on black
   return { base, lines }
 }
-const DAIS = { rx: 3.8, rz: 1.78 }
+const DAIS = { rx: 3.95, rz: 1.8 }
 
 function makeWorld() {
   const w = new CANNON.World({ gravity: new CANNON.Vec3(0, G, 0), allowSleep: true })
@@ -236,7 +236,7 @@ function createDice3D(host, { onClack, onLand, onPower, n = 3 } = {}) {
     // canvas is taller than the tray by `ext` px on top, so dice held high or resting at the back are never clipped
     EXT = ext; W = w; H = h + ext; renderer.setSize(W, H, false); cv.style.width = W + 'px'; cv.style.height = H + 'px'; cv.style.top = -ext + 'px'
     camera.aspect = W / h
-    const th = Math.tan(camera.fov * Math.PI / 360), needW = (B.x1 - B.x0) + 1.6, needH = (B.z1 - B.z0) * Math.sin(EL) + .7
+    const th = Math.tan(camera.fov * Math.PI / 360), needW = (B.x1 - B.x0) + 2.6, needH = (B.z1 - B.z0) * Math.sin(EL) + 1.4
     const D = Math.max(needW / (2 * th * camera.aspect), needH / (2 * th))
     camera.position.set(0, Math.sin(EL) * D, Math.cos(EL) * D); camera.lookAt(0, .25, 0)
     camera.aspect = W / H; camera.fov = 2 * Math.atan(th * H / h) * 180 / Math.PI
@@ -251,7 +251,7 @@ function createDice3D(host, { onClack, onLand, onPower, n = 3 } = {}) {
   }
 
   // ------- resting pose -------
-  const RESTP = [[-2.2, .5, .25, .28], [0, .5, -.15, -.3], [2.2, .5, .3, .22]]
+  const RESTP = [[-2.1, .5, .2, .28], [0, .5, -.1, -.3], [2.1, .5, .25, .22]]
   function rest(vals = [5, 3, 6]) {
     world.gravity.set(0, G, 0); mode = 'rest'
     RESTP.slice(0, n).forEach(([x, y, z, yaw], i) => {
@@ -268,7 +268,7 @@ function createDice3D(host, { onClack, onLand, onPower, n = 3 } = {}) {
   function toWorld(cx, cy) {
     const r = cv.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1)
     ray.setFromCamera(ndc, camera); if (!ray.ray.intersectPlane(hp, tmp)) return null
-    tmp.x = Math.max(B.x0 + .9, Math.min(B.x1 - .9, tmp.x)); tmp.z = Math.max(B.z0 + .6, Math.min(B.z1 - .4, tmp.z)); return tmp.clone()
+    tmp.x = Math.max(B.x0 + 1.2, Math.min(B.x1 - 1.2, tmp.x)); tmp.z = Math.max(B.z0 + .4, Math.min(B.z1 - .3, tmp.z)); return tmp.clone()
   }
   function grab(cx, cy) {
     if (mode === 'fly') return false
@@ -372,7 +372,7 @@ function createDice3D(host, { onClack, onLand, onPower, n = 3 } = {}) {
     const dir = Math.random() < .5 ? 1 : -1
     dice.forEach((d, k) => {
       d.body.wakeUp()
-      d.body.position.set(-dir * (3.5 - k * .6) + (Math.random() - .5) * .3, 2.4 + k * .45 + Math.random() * .5, (k - 1) * .55 + (Math.random() - .5) * .3)
+      d.body.position.set(-dir * (2.5 - k * .7) + (Math.random() - .5) * .2, 1.6 + k * .4 + Math.random() * .4, (k - 1) * .5 + (Math.random() - .5) * .2)
       d.body.quaternion.setFromEuler(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28)
     })
     return launch(dir * (10 + Math.random() * 4), (Math.random() - .5) * 3, .9)

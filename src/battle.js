@@ -154,13 +154,14 @@ class Battle {
   renderHand() {
     const f = this.me, hand = f.hand || [], mana = this.myTurn ? f.mana : 0
     const el = $('#bHand', this.el)
-    const n = hand.length, mid = (n - 1) / 2
+    const n = hand.length, mid = (n - 1) / 2, st = n > 1 ? Math.min(140, 660 / (n - 1)) : 0
     el.innerHTML = hand.map((h, k) => {
       const c = CT.cards[h.c], ok = this.myTurn && c.cost <= mana && !this.busy
       const rot = (k - mid) * 3, y = Math.abs(k - mid) * Math.abs(k - mid) * 4
-      return `<div class="hc${ok ? ' ok' : ''}${this.cardSel === k ? ' sel' : ''}" data-k="${k}" style="--r:${rot}deg;--y:${y};--z:${k};--x:${k - mid}">${cardAHTML(h.c, { lv: h.lv })}</div>`
+      const L = 432 - 64 + (k - mid) * st
+      return `<div class="hc${ok ? ' ok' : ''}${this.cardSel === k ? ' sel' : ''}" data-k="${k}" style="left:calc(${L} * var(--v));--r:${rot}deg;--y:${y};--z:${k}">${cardAHTML(h.c, { lv: h.lv })}</div>`
     }).join('')
-    el.style.setProperty('--n', n); el.style.setProperty('--st', n > 1 ? Math.min(140, 640 / (n - 1)) : 0)
+    el.style.setProperty('--n', n)
     $$('.hc', el).forEach(c => c.onclick = () => this.tapCard(+c.dataset.k))
     this.renderPeek()
   }
