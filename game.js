@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=35';
+import { Bowl } from './table3d.js?v=36';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -426,9 +426,10 @@ function layoutHand() {
     let x = kk * step, y = Math.abs(kk) * Math.abs(kk) * 1.6, rot = kk * 2.2, sc = 1, z = 10 + s - Math.abs(kk);
     if (fs >= 0) { if (s < fs) x -= gap * 0.55; if (s > fs) x += gap * 0.55; }
     if (i === handFocus) { y -= cw * 0.42; rot = 0; sc = 1.16; z = 60; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
-    else if (can[i]) { y -= 10; z += 20; }
+    else if (can[i] && final) { y -= 10; z += 20; }
     else if (final) { sc = 0.84; y += 16; x *= 1.04; }
     el.classList.toggle('dimmed', final && !can[i] && i !== handFocus);
+    el.classList.toggle('blink', can[i] && !final);
     el.style.transform = `translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc})`;
     el.style.zIndex = z; el.classList.toggle('focus', i === handFocus);
   });
