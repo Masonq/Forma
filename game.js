@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=18';
+import { Bowl } from './table3d.js?v=19';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -411,13 +411,13 @@ function bindHand(fan) {
   fan.addEventListener('pointerdown', (e) => { if (!F) return; fan.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, i: idxAt(e.clientX) }; moved = false; clearTimeout(handTimer); setFocus(down.i); });
   fan.addEventListener('pointermove', (e) => {
     if (!down) { if (e.pointerType === 'mouse') { clearTimeout(handTimer); setFocus(idxAt(e.clientX)); } return; }
-    if (Math.abs(e.clientX - down.x) > 6) moved = true;
+    if (Math.abs(e.clientX - down.x) > 16) moved = true;
     if (down.y - e.clientY > 60 && handFocus >= 0) { const id = fan.children[handFocus].dataset.id; down = null; play(id); setTimeout(() => setFocus(-1), 120); return; }
     setFocus(idxAt(e.clientX));
   });
   const up = (e) => {
     if (!down) return; const was = down; down = null;
-    if (!moved && was.i >= 0) { const id = fan.children[was.i].dataset.id; play(id); handTimer = setTimeout(() => setFocus(-1), 250); return; }
+    if ((!moved || idxAt(e.clientX) === was.i && Math.abs(e.clientX - was.x) < 30) && was.i >= 0) { const id = fan.children[was.i].dataset.id; play(id); handTimer = setTimeout(() => setFocus(-1), 250); return; }
     handTimer = setTimeout(() => setFocus(-1), 1400);
   };
   fan.addEventListener('pointerup', up); fan.addEventListener('pointercancel', up);
@@ -443,6 +443,7 @@ function ensureBowl() {
   bowl.canShake = canShake;
   bowl.onShakeStart = () => { F.busy = true; F.rollsLeft--; F.rolled = true; F.dice.forEach((d) => { if (!d.kept && !d.used) d.v = null; }); renderAll(); };
   bowl.onSettle = (res) => { for (const [id, v] of Object.entries(res)) F.dice[+id].v = v; F.busy = false; buzz(6); renderAll(); };
+  window.__g = { get F() { return F; }, bowl };
   bowl.onTapDie = (id, state) => (state === 'kept' ? unkeep(id) : keep(id));
 }
 function startBattle() {

@@ -7,7 +7,7 @@ export const FACES = ['blade', 'blade', 'fire', 'fire', 'seal', 'eye']; // +x -x
 const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((v) => new THREE.Vector3(...v));
 // Table image table.webp (1536x540): velvet floor centre (770,260) px, half-width 570 px; notches at y=366
 const IMG = { w: 1536, h: 770, cx: 770, cy: 262, a: 570, notchY: 366, notchX: [384, 582, 766, 950, 1144] };
-const HW = 4.0, HD = 0.98;   // floor half-width / half-depth (world)
+const HW = 4.0, HD = 1.22;   // floor half-width / half-depth (world)
 const PPU = IMG.a / HW;
 const ELEV = Math.PI / 6;    // 30 degrees
 const VIEW = IMG.w / PPU;
@@ -15,7 +15,7 @@ const CX = (IMG.cx - IMG.w / 2) / PPU, CZ = 0;
 const DIE = 0.92, HALF = DIE / 2;
 const KEEP_S = 0.82;
 const NOTCH = IMG.notchX.map((x) => { const yc = 0.12 + HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((IMG.notchY - IMG.cy) / PPU + yc * Math.cos(ELEV)) / Math.sin(ELEV)); });
-const EX = 0.62;            // canvas extends this fraction of the bowl height above it, so flying dice are never cut
+const EX = 0.95;            // canvas extends this fraction of the bowl height above it, so flying dice are never cut
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class Bowl {
@@ -46,14 +46,14 @@ export class Bowl {
     this._loop = this._loop.bind(this); requestAnimationFrame(this._loop);
   }
   _physics() {
-    const w = this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -42, 0) });
+    const w = this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -34, 0) });
     w.solver.iterations = 14; w.allowSleep = true;
-    w.defaultContactMaterial.friction = 0.25; w.defaultContactMaterial.restitution = 0.45;
+    w.defaultContactMaterial.friction = 0.2; w.defaultContactMaterial.restitution = 0.5;
     const g = new CANNON.Body({ mass: 0, shape: new CANNON.Plane() }); g.quaternion.setFromEuler(-Math.PI / 2, 0, 0); w.addBody(g);
     const box = (x, y, z, hx, hy, hz) => { const b = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(hx, hy, hz)) }); b.position.set(x, y, z); w.addBody(b); };
     box(CX - HW - 0.5, 3, CZ, 0.5, 4, HD + 1); box(CX + HW + 0.5, 3, CZ, 0.5, 4, HD + 1);
     box(CX, 3, CZ - HD - 0.5, HW + 1, 4, 0.5); box(CX, 3, CZ + HD + 0.5, HW + 1, 4, 0.5);
-    const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(HW + 2, 0.5, HD + 2)) }); lid.position.set(CX, 3.4, CZ); w.addBody(lid);
+    const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(HW + 2, 0.5, HD + 2)) }); lid.position.set(CX, 5.2, CZ); w.addBody(lid);
   }
   setCount(n) {
     this.dice.forEach((d) => { this.scene.remove(d.mesh); this._out(d); });
@@ -101,16 +101,24 @@ export class Bowl {
   _tap(e) { const r = this.renderer.domElement.getBoundingClientRect(); const id = this.pick(e.clientX - r.left, e.clientY - r.top); if (id != null && this.onTapDie) this.onTapDie(id, this.dice[id].state); }
   _startShake() { this.rolling = 'shake'; this.onShakeStart && this.onShakeStart(); for (const d of this.free()) { d.value = null; d.body.wakeUp(); d.body.velocity.y += 10; d.body.angularVelocity.set((Math.random() - .5) * 30, (Math.random() - .5) * 30, (Math.random() - .5) * 30); } }
   _push(vx, vz) {
-    const cap = 40; vx = Math.max(-cap, Math.min(cap, vx)); vz = Math.max(-cap, Math.min(cap, vz));
+    const cap = 30; vx = Math.max(-cap, Math.min(cap, vx)); vz = Math.max(-cap, Math.min(cap, vz));
     for (const d of this.free()) { const b = d.body; b.wakeUp(); b.velocity.x = b.velocity.x * 0.55 + vx * 0.55; b.velocity.z = b.velocity.z * 0.55 + vz * 0.55; if (b.position.y < 1.4) b.velocity.y += 5 + Math.random() * 5; b.angularVelocity.x += (Math.random() - .5) * 18 + vz * 0.4; b.angularVelocity.z += (Math.random() - .5) * 18 - vx * 0.4; b.angularVelocity.y += (Math.random() - .5) * 10; }
   }
   _throw(v) {
-    const k = 30, vx = Math.max(-30, Math.min(30, (v.x || 0) * k)), vz = Math.max(-30, Math.min(30, (v.y || 0) * k));
-    for (const d of this.free()) { const b = d.body; b.wakeUp(); b.velocity.set(vx + (Math.random() - .5) * 10, 9 + Math.random() * 7, vz + (Math.random() - .5) * 10); b.angularVelocity.set((Math.random() - .5) * 50 + vz * 0.8, (Math.random() - .5) * 30, (Math.random() - .5) * 50 - vx * 0.8); }
+    // fling along the swipe: always fast enough to tumble the whole length of the tray
+    let vx = (v.x || 0) * 30, vz = (v.y || 0) * 30; const sp = Math.hypot(vx, vz);
+    if (sp < 12) { const a = sp > 0.5 ? Math.atan2(vz, vx) : (Math.random() < 0.5 ? 0 : Math.PI); vx = Math.cos(a) * 14; vz = Math.sin(a) * 4; }
+    vx = Math.max(-24, Math.min(24, vx)); vz = Math.max(-8, Math.min(8, vz));
+    for (const d of this.free()) { const b = d.body; b.wakeUp(); b.velocity.set(vx * (0.8 + Math.random() * 0.4), 7 + Math.random() * 6, vz + (Math.random() - .5) * 4); b.angularVelocity.set((Math.random() - .5) * 60, (Math.random() - .5) * 40, (Math.random() - .5) * 60); }
     this.rolling = 'settle'; this.rollStart = this.time;
   }
-  // button roll: random toss
-  autoRoll() { this._startShake(); const a = Math.random() * 6.28; this._throw({ x: Math.cos(a) * 0.9, y: Math.sin(a) * 0.9 }); }
+  // button roll: scoop the dice up on one side and toss them across the tray
+  autoRoll() {
+    this.rolling = 'shake'; this.onShakeStart && this.onShakeStart();
+    const fr = this.free(), dir = Math.random() < 0.5 ? 1 : -1;
+    fr.forEach((d, k) => { const b = d.body; d.value = null; b.wakeUp(); b.position.set(CX - dir * (HW - 1.2) + (Math.random() - .5) * 0.8, 1.6 + k * 0.55, CZ + (k / Math.max(1, fr.length - 1) - 0.5) * (HD * 1.4)); b.quaternion.setFromEuler(Math.random() * 6.28, Math.random() * 6.28, Math.random() * 6.28); this._out(d); this._in(d); });
+    this._throw({ x: dir * (0.55 + Math.random() * 0.25), y: (Math.random() - .5) * 0.2 });
+  }
   _face(d) { let best = 0, by = -2; AXES.forEach((a, i) => { const y = a.clone().applyQuaternion(d.mesh.quaternion).y; if (y > by) { by = y; best = i; } }); return best; }
   _settle() {
     if (this.rolling !== 'settle') return;
