@@ -17,26 +17,41 @@ export function effects(cid, lv = 1) {
   const c = CT.cards[cid]; if (!c) return []
   return c.eff.map(([op, v]) => [op, SCALE.has(op) ? Math.round(v * (1 + 0.12 * (lv - 1))) : v])
 }
-export const cname = cid => { const c = CT.cards[cid]; return c ? c.en : cid }
+export const cname = cid => { const c = CT.cards[cid]; return c ? (getLang() === 'ru' ? c.ru || c.en : c.en) : cid }
 export const ename = mid => { const e = CT.enemies[mid]; return e ? e.en : mid }
 export const effText = (cid, lv) => effects(cid, lv).map(([op, n]) => t('e_' + op, { n })).join('. ')
 
 const UI2 = n => art('ui2/' + n)
-// collection-style card (frame B cut from the reference): opts {lv, n, locked, isNew, inDeck, up}
+// collection-style card, frame cut from reference r2: opts {lv, n, locked, isNew, inDeck, up}
+const RA = n => `/art/r/${n}?v=${AV}`
+const ICO = {
+  sw: '<path d="M20 3l1 1-9.5 9.5 1.5 1.5-1.5 1.5-1.8-1.8L6 18.4V20H4v-2h1.6l3.7-3.7-1.8-1.8L9 11l1.5 1.5L20 3z"/>',
+  sh: '<path d="M12 2l8 3v6c0 5-3.4 9.3-8 11-4.6-1.7-8-6-8-11V5z"/>',
+  he: '<path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z"/>',
+  sk: SUIT_GLYPH.k,
+  ma: '<path d="M12 2l6 9-6 11-6-11z"/>',
+  ca: '<path d="M7 3h10a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm5 5l-3 4 3 4 3-4z"/>',
+  di: '<path fill-rule="evenodd" d="M5 3h14a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2zm3 3a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm-4 4.5a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zM8 15a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3zm8 0a1.5 1.5 0 1 0 0 3 1.5 1.5 0 0 0 0-3z"/>',
+  st: '<path d="M12 2l2.2 6.8H21l-5.5 4 2.1 6.7L12 15.4l-5.6 4.1 2.1-6.7-5.5-4h6.8z"/>',
+}
+const OPI = { dmg: 'sw', pierce: 'sw', aoe: 'sw', exec: 'sw', fate: 'sw', atkplus: 'sw', boost: 'sw', arm: 'sh', teamarm: 'sh', heal: 'he', life: 'he', poison: 'sk', poisonall: 'sk', weak: 'sk', self: 'sk', mana: 'ma', draw: 'ca', dice: 'di', reroll: 'di', cleanse: 'st' }
+const svgI = k => `<svg viewBox="0 0 24 24"><g fill="currentColor">${ICO[k]}</g></svg>`
 export function cardHTML(cid, o = {}) {
   const c = CT.cards[cid]; if (!c) return ''
   const lv = o.lv || 1
-  return `<div class="card cb r-${c.r} s-${c.suit}${o.locked ? ' locked' : ''}" data-c="${cid}">
-    <div class="cb-art"><img src="${art('cards/' + cid + '.webp')}" alt="" loading="lazy" onerror="this.remove()"></div>
-    <div class="cb-name">${cname(cid)}</div>
-    <img class="cb-frame" src="${UI2('cardB_' + c.r + '.png')}" alt="">
-    <div class="cb-cost"><b>${c.cost}</b></div>
-    <div class="cb-suit">${suitIcon(c.suit)}</div>
-    <div class="cb-rar">${t('r_' + c.r)}</div>
-    <div class="cb-eff">${o.locked ? '' : effText(cid, lv)}</div>
-    ${o.locked ? '<div class="c-lock"></div>' : `<div class="cb-lv">${lv}</div>`}
-    ${o.n != null && !o.locked ? `<div class="cb-n">x${o.n}</div>` : ''}
-    ${o.isNew ? `<div class="cb-new">${t('new')}</div>` : ''}
+  const st = o.locked ? '' : effects(cid, lv).slice(0, 3).map(([op, n]) => `<span title="${t('e_' + op, { n })}">${svgI(OPI[op] || 'st')}<b>${typeof n === 'number' && op !== 'life' && op !== 'cleanse' && op !== 'boost' ? (op === 'mana' || op === 'draw' || op === 'dice' || op === 'reroll' || op === 'atkplus' ? '+' : '') + n : ''}</b></span>`).join('')
+  return `<div class="card rc r-${c.r} s-${c.suit}${o.locked ? ' locked' : ''}" data-c="${cid}">
+    <div class="rc-art"><img src="${art('cards/' + cid + '.webp')}" alt="" loading="lazy" onerror="this.remove()"></div>
+    <div class="rc-name"><b>${cname(cid)}</b></div>
+    <img class="rc-frame" src="${RA('card_' + c.r + '.webp')}" alt="">
+    <img class="rc-suit" src="${RA('suit_' + c.suit + '.webp')}" alt="">
+    <b class="rc-cost">${c.cost}</b>
+    <b class="rc-rar">${t('r_' + c.r)}</b>
+    ${o.n != null && !o.locked ? `<b class="rc-n">x${o.n}</b>` : ''}
+    <div class="rc-st">${st}</div>
+    ${lv > 1 && !o.locked ? `<b class="rc-lv">${lv}</b>` : ''}
+    ${o.isNew ? (getLang() === 'ru' ? `<img class="rc-new" src="${RA('tag_new.webp')}" alt="">` : `<b class="rc-newt">${t('new')}</b>`) : ''}
+    ${o.locked ? '<div class="c-lock"></div>' : ''}
     ${o.inDeck ? `<div class="c-deck"></div>` : ''}
     ${o.up ? `<div class="c-up"></div>` : ''}
   </div>`
