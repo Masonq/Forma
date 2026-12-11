@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=14';
+import { Bowl } from './table3d.js?v=16';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -372,21 +372,54 @@ function cardFace(id, have) {
   const sub = played ? 'сыграна' : can ? (cardSub(id) || (c.dmg ? `урон ${val}` : '')) : F.rolled || F.rollsLeft ? (ch ? `шанс ${ch}%` : 'не собрать') : (cardSub(id) || '');
   return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${val}</div><img class="art" src="assets/${c.art}.webp" alt=""><span class="stars">${'★'.repeat(lv(id))}</span><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${sub}</div>`;
 }
-function renderHand() {
-  const fan = $('#fan'), ids = deckIds(), have = counts(), n = ids.length;
-  if (fan.children.length !== n || fan.dataset.sig !== ids.join()) {
-    fan.innerHTML = ''; fan.dataset.sig = ids.join();
-    ids.forEach((id) => { const el = document.createElement('div'); el.dataset.id = id; el.addEventListener('click', () => play(id)); el.addEventListener('pointerenter', () => { hoverCard = id; renderDice(); }); el.addEventListener('pointerleave', () => { hoverCard = null; renderDice(); }); fan.appendChild(el); });
-  }
-  const W = (fan.clientWidth || 360) - 20, cw = Math.min(W * 0.26, 106), step = Math.min(cw * 0.78, (W - cw * 1.75) / Math.max(1, n - 1)), ang = Math.min(5, 24 / Math.max(1, n - 1));
-  [...fan.children].forEach((el, i) => {
-    const id = el.dataset.id, can = canPlay(id), played = F.played.includes(id), mid = (n - 1) / 2, k = i - mid;
-    el.className = `card r-${CARDS[id].rar}` + (can ? ' can' : '') + (played ? ' played' : '') + (!can && !played ? ' no' : '');
-    el.innerHTML = cardFace(id, have);
-    const lift = can ? -16 : played ? 10 : 0, drop = Math.abs(k) * Math.abs(k) * 2.2;
-    el.style.transform = `translateX(calc(-50% + ${k * step}px)) translateY(${drop + lift}px) rotate(${k * ang}deg)`;
-    el.style.zIndex = can ? 20 + i : i;
+let handFocus = -1, handTimer = 0;
+function layoutHand() {
+  const fan = $('#fan'), els = [...fan.children], n = els.length; if (!n) return;
+  const W = (fan.clientWidth || 360) - 16, cw = els[0].offsetWidth || Math.min(W * 0.26, 106);
+  const step = Math.min(cw * 0.72, (W - cw) / Math.max(1, n - 1)), gap = handFocus >= 0 ? Math.max(0, cw * 0.95 - step) : 0;
+  els.forEach((el, i) => {
+    const k = i - (n - 1) / 2, f = handFocus;
+    let x = k * step, y = Math.abs(k) * Math.abs(k) * 1.6, rot = k * 2.2, sc = 1, z = i;
+    if (f >= 0) { if (i < f) x -= gap * 0.55; if (i > f) x += gap * 0.55; }
+    if (i === f) { y -= cw * 0.42; rot = 0; sc = 1.16; z = 50; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
+    const id = el.dataset.id; if (canPlay(id) && i !== f) { y -= 12; z += 20; }
+    if (F.played.includes(id)) y += 14;
+    el.style.transform = `translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc})`;
+    el.style.zIndex = z; el.classList.toggle('focus', i === f);
   });
+}
+function renderHand() {
+  const fan = $('#fan'), ids = deckIds(), have = counts();
+  if (fan.dataset.sig !== ids.join()) {
+    fan.innerHTML = ''; fan.dataset.sig = ids.join();
+    ids.forEach((id) => { const el = document.createElement('div'); el.dataset.id = id; fan.appendChild(el); });
+    if (!fan.dataset.bound) { fan.dataset.bound = 1; bindHand(fan); }
+  }
+  [...fan.children].forEach((el) => {
+    const id = el.dataset.id, can = canPlay(id), played = F.played.includes(id);
+    el.className = `card r-${CARDS[id].rar}` + (can ? ' can' : '') + (played ? ' played' : '') + (!can && !played ? ' no' : '') + (el.classList.contains('focus') ? ' focus' : '');
+    el.innerHTML = cardFace(id, have);
+  });
+  layoutHand();
+}
+function bindHand(fan) {
+  let down = null, moved = false;
+  const idxAt = (x) => { const els = [...fan.children]; let best = -1, bd = 1e9; els.forEach((el, i) => { const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, d = Math.abs(cx - x); if (d < bd) { bd = d; best = i; } }); return best; };
+  const setFocus = (i) => { if (i === handFocus) return; handFocus = i; buzz(3); layoutHand(); hoverCard = i >= 0 ? fan.children[i].dataset.id : null; renderDice(); };
+  fan.addEventListener('pointerdown', (e) => { if (!F) return; fan.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, i: idxAt(e.clientX) }; moved = false; clearTimeout(handTimer); setFocus(down.i); });
+  fan.addEventListener('pointermove', (e) => {
+    if (!down) { if (e.pointerType === 'mouse') { clearTimeout(handTimer); setFocus(idxAt(e.clientX)); } return; }
+    if (Math.abs(e.clientX - down.x) > 6) moved = true;
+    if (down.y - e.clientY > 60 && handFocus >= 0) { const id = fan.children[handFocus].dataset.id; down = null; play(id); setTimeout(() => setFocus(-1), 120); return; }
+    setFocus(idxAt(e.clientX));
+  });
+  const up = (e) => {
+    if (!down) return; const was = down; down = null;
+    if (!moved && was.i >= 0) { const id = fan.children[was.i].dataset.id; play(id); handTimer = setTimeout(() => setFocus(-1), 250); return; }
+    handTimer = setTimeout(() => setFocus(-1), 1400);
+  };
+  fan.addEventListener('pointerup', up); fan.addEventListener('pointercancel', up);
+  fan.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !down) { handTimer = setTimeout(() => setFocus(-1), 200); } });
 }
 function renderButtons() {
   const free = F.dice.some((d) => !d.kept && !d.used);
@@ -412,7 +445,7 @@ function ensureBowl() {
 }
 function startBattle() {
   F = { dhp: D.hp, dsh: 0, dweak: 0, php: HUNTER.hp, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3 };
-  hoverCard = null; $('#fan').innerHTML = '';
+  hoverCard = null; handFocus = -1; $('#fan').innerHTML = ''; $('#fan').dataset.sig = '';
   const art = $('#demonArt'); art.className = 'demon-art'; art.src = `assets/${D.id}.webp`;
   show('s-battle'); ensureBowl(); bowl.resize(); newTurn();
 }
@@ -532,7 +565,7 @@ $('#b-undo').addEventListener('click', undo);
 const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p>Совет: ${D.tip}</p><p style="font-size:12.5px">Проведи пальцем по столу — кубики перемешаются, отпусти — они покатятся. Тап по кубику откладывает его. Бросков до ${maxRolls()}, после первой сыгранной карты бросать нельзя. На кубиках: клинок ×2, пламя ×2, печать, око. Каждый сыгранный кубик наполняет Чашу душ: 8 кубиков — удар ${MILL_DMG} сквозь щит.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
 $('#b-info').addEventListener('click', ruleInfo); $('#rule').addEventListener('click', ruleInfo);
 $('#b-pause').addEventListener('click', () => { if (F.over) return; modal('<h2>Пауза</h2><p>Бой подождёт.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Продолжить</span></button><button class="gbtn danger" data-a="lair"><span class="lbl">Сдаться</span></button></div>'); });
-addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) renderHand(); });
+addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) layoutHand(); });
 document.addEventListener('keydown', (e) => {
   if (!$('#s-battle').classList.contains('on') || !F) return;
   if (e.code === 'Space') { e.preventDefault(); roll(); } else if (e.key === 'Enter') endTurn(); else if (e.key === 'z') undo();
