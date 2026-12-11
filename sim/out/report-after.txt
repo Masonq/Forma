@@ -1,0 +1,37 @@
+
+== new: 1 deck(s), avg card level 1.00 — slash1 whirl1 fireball1 ward1 cut1
+demon       win%  turns(win)  hpLost  cup/fight  3★%
+baal        83.9         6.0    41.1       2.08    3
+agares      65.7         5.4    43.1       2.00    0
+amon        54.3         4.9    46.0       1.72    0
+belphegor   34.2         7.5    48.3       2.30    0
+
+== mid: 24 deck(s), avg card level 2.31
+demon       win%  turns(win)  hpLost  cup/fight  3★%
+baal        98.8         5.7    27.9       2.08   32
+agares      97.4         5.4    30.3       1.97   28
+amon        90.3         5.2    36.6       1.87   13
+belphegor   90.3         7.4    38.1       2.55    9
+
+== strong: 24 deck(s), avg card level 3.82
+demon       win%  turns(win)  hpLost  cup/fight  3★%
+baal       100.0         4.6    19.4       1.66   79
+agares     100.0         4.3    21.8       1.49   61
+amon        99.7         4.3    26.0       1.50   49
+belphegor   99.1         5.9    30.3       2.04   29
+
+card usage in mid+strong career decks (deck share across 2×24 decks; played per turn when in deck; damage per play):
+slash      in  69% of decks, played  32% of turns, 7.4 dmg/play
+whirl      in  48% of decks, played  20% of turns, 16.1 dmg/play
+fireball   in  88% of decks, played  26% of turns, 18.8 dmg/play
+ward       in  29% of decks, played  12% of turns
+cut        in  40% of decks, played  20% of turns
+chains     in  29% of decks, played  15% of turns
+bleed      in  63% of decks, played  27% of turns, 9.8 dmg/play
+brand      in  75% of decks, played  29% of turns, 9.5 dmg/play
+wall       in  46% of decks, played  16% of turns
+censer     in  54% of decks, played  36% of turns, 6.1 dmg/play
+eclipse    in  13% of decks, played  11% of turns
+inferno    in  29% of decks, played  19% of turns, 36.8 dmg/play
+relic      in  10% of decks, played  28% of turns, 20.1 dmg/play
+judgment   in   8% of decks, played  21% of turns, 44.3 dmg/play

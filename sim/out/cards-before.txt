@@ -1,0 +1,23 @@
+level 1, 2000 fights per demon; columns: baal agares amon belphegor
+start deck           100 100 100  93  avg 98.3
++ chains             100 100 100  98  avg 99.4
++ bleed              100 100 100  99  avg 99.7
++ brand              100 100 100 100  avg 99.9
++ wall               100 100 100  95  avg 98.6
++ censer             100 100 100 100  avg 99.9
++ eclipse            100 100 100  96  avg 99.0
++ inferno            100 100 100  97  avg 99.3
++ relic              100 100 100 100  avg 99.9
++ judgment           100 100 100  98  avg 99.5
+-- starting deck without one card (5 → 4 cards):
+- slash              100 100  94  83  avg 94.2
+- whirl              100 100  98  85  avg 95.7
+- fireball           100 100  97  63  avg 89.9
+- ward               100 100  99  78  avg 94.4
+- cut                100 100 100  92  avg 97.9
+-- per-level: start deck with ONE card raised to level 3:
+^ slash              100 100 100  98  avg 99.4
+^ whirl              100 100 100  99  avg 99.6
+^ fireball           100 100 100  99  avg 99.6
+^ ward               100 100 100  96  avg 98.9
+^ cut                100 100  99  95  avg 98.5

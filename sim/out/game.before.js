@@ -1,0 +1,665 @@
+import { Bowl } from './table3d.js?v=71';
+import { Ambient } from './ambient.js?v=71';
+{
+'use strict';
+const $ = (s, r = document) => r.querySelector(s);
+let speed = 1;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms / speed));
+const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+const rnd = (n) => Math.floor(Math.random() * n);
+const pickW = (w) => { let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return i; return w.length - 1; };
+const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; };
+
+/* ================= DATA ================= */
+const SYM = ['blade', 'fire', 'seal', 'eye'];
+const FACES = ['blade', 'blade', 'fire', 'fire', 'seal', 'eye'];
+const GLYPH = {
+  blade: '<path d="M18 3l3 3-11 11-3 1 1-3z" fill="#F6D58A"/><path d="M6 15l3 3-3 3-3-3z" fill="#C48A2C"/>',
+  fire: '<path d="M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z" fill="#FF8A3A"/><path d="M12 12c1 2 3 3 3 5a3 3 0 01-6 0c0-1 1-2 1-3 1 1 2 0 2-2z" fill="#FFD27A"/>',
+  seal: '<circle cx="12" cy="12" r="9" fill="none" stroke="#8FD3FF" stroke-width="2"/><path d="M12 5l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#8FD3FF"/>',
+  eye: '<path d="M2 12c3-5 7-7 10-7s7 2 10 7c-3 5-7 7-10 7s-7-2-10-7z" fill="none" stroke="#E2AE4C" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#E2AE4C"/>',
+};
+const glyph = (s, ok) => `<svg viewBox="0 0 24 24" class="${ok ? 'ok' : ''}">${GLYPH[s]}</svg>`;
+const RARS = ['common', 'rare', 'epic', 'legend'];
+const RAR = { common: 'Обычная', rare: 'Редкая', epic: 'Эпическая', legend: 'Легендарная' };
+const CARDS = {
+  slash:    { name: 'Рассечь', kind: 'strike', rar: 'common', art: 'c_slash', req: { blade: 2 }, dmg: 6, up: { dmg: 2 } },
+  whirl:    { name: 'Вихрь клинков', kind: 'strike', rar: 'common', art: 'c_whirl', req: { blade: 3 }, dmg: 15, up: { dmg: 3 } },
+  fireball: { name: 'Адский огонь', kind: 'strike', rar: 'common', art: 'c_fireball', req: { fire: 3 }, dmg: 18, up: { dmg: 4 } },
+  ward:     { name: 'Печать', kind: 'trick', rar: 'common', art: 'c_ward', req: { seal: 2 }, block: 7, up: { block: 3 } },
+  cut:      { name: 'Подрез', kind: 'trick', rar: 'common', art: 'c_cut', req: { blade: 1, eye: 1 }, next: 5, up: { next: 2 } },
+  chains:   { name: 'Цепи ока', kind: 'trick', rar: 'rare', art: 'c_chains', req: { eye: 2 }, weaken: 5, up: { weaken: 2 } },
+  bleed:    { name: 'Кровопуск', kind: 'strike', rar: 'rare', art: 'c_bleed', req: { blade: 2, eye: 1 }, dmg: 9, heal: 4, up: { dmg: 2, heal: 1 } },
+  brand:    { name: 'Клеймо', kind: 'strike', rar: 'rare', art: 'c_brand', req: { fire: 2 }, dmg: 8, pierce: true, up: { dmg: 2 } },
+  wall:     { name: 'Стена печатей', kind: 'trick', rar: 'rare', art: 'c_wall', req: { seal: 3 }, block: 16, up: { block: 4 } },
+  censer:   { name: 'Кадило', kind: 'strike', rar: 'epic', art: 'c_censer', req: { fire: 1, seal: 1 }, dmg: 6, block: 5, up: { dmg: 2, block: 2 } },
+  eclipse:  { name: 'Затмение', kind: 'trick', rar: 'epic', art: 'c_eclipse', req: { eye: 3 }, weaken: 12, up: { weaken: 3 } },
+  inferno:  { name: 'Пекло', kind: 'strike', rar: 'epic', art: 'c_inferno', req: { fire: 4 }, dmg: 34, up: { dmg: 6 } },
+  relic:    { name: 'Святыня', kind: 'strike', rar: 'legend', art: 'c_relic', req: { blade: 1, fire: 1, seal: 1, eye: 1 }, dmg: 22, block: 8, cleanse: true, up: { dmg: 5, block: 3 } },
+  judgment: { name: 'Судный час', kind: 'strike', rar: 'legend', art: 'c_judgment', req: { blade: 4 }, dmg: 42, up: { dmg: 8 } },
+};
+const CARD_ORDER = Object.keys(CARDS);
+const START = ['slash', 'whirl', 'fireball', 'ward', 'cut'];
+const MAX_LV = 5;
+const NEED = { common: [2, 4, 8, 16], rare: [1, 2, 4, 8], epic: [1, 1, 2, 4], legend: [1, 1, 1, 2] };
+const COST = [20, 60, 150, 400];
+const CHESTS = {
+  bone:   { name: 'Костяной', img: 'ch_bone', min: 15, souls: [20, 40], cards: 3, odds: [85, 15, 0, 0], sure: null, next: 'iron' },
+  iron:   { name: 'Железный', img: 'ch_iron', min: 60, souls: [50, 90], cards: 6, odds: [72, 24, 4, 0], sure: null, next: 'gold' },
+  gold:   { name: 'Золотой', img: 'ch_gold', min: 180, souls: [150, 250], cards: 12, odds: [60, 30, 9, 1], sure: 'rare', next: 'hell' },
+  hell:   { name: 'Адский', img: 'ch_hell', min: 360, souls: [350, 450], cards: 22, odds: [50, 32, 15, 3], sure: 'epic', next: 'prince' },
+  prince: { name: 'Княжеский', img: 'ch_prince', min: 600, souls: [700, 900], cards: 30, odds: [0, 0, 0, 100], sure: 'legend', next: null },
+};
+const CH_ORDER = ['bone', 'iron', 'gold', 'hell', 'prince'];
+const DROP = { 1: [70, 25, 5, 0, 0], 2: [45, 40, 13, 2, 0], 3: [20, 45, 27, 7, 1] };
+const SPIN_UP = { bone: 0.2, iron: 0.14, gold: 0.08, hell: 0.035, prince: 0 };
+const SHOP = [{ t: 'iron', brim: 40 }, { t: 'gold', brim: 120 }, { t: 'hell', brim: 300 }, { t: 'prince', brim: 800 }];
+const HUNTER = { name: 'Послушник', hp: 50 };
+const MILL_MAX = 8, MILL_DMG = 12;
+const DEMONS = [
+  { id: 'baal', name: 'Баал', gen: 'Баала', sub: 'Король Востока · 1-й дух', hp: 60, best: 6,
+    moves: [[{ t: 'atk', v: 7 }], [{ t: 'atk', v: 4, n: 2 }], [{ t: 'atk', v: 10 }]],
+    rule: 'Невидимка', text: 'В чётные ходы (2-й, 4-й, 6-й…) я невидим: все твои удары по мне наносят вдвое меньше урона.', strip: 'Чётный ход: я невидим — урон ×0,5', tip: 'В чётные ходы ставь щит «Печатью» и готовь «Подрез», а в нечётные бей самыми сильными картами.' },
+  { id: 'agares', name: 'Агарес', gen: 'Агареса', sub: 'Герцог · 2-й дух', hp: 72, best: 7,
+    moves: [[{ t: 'atk', v: 7 }], [{ t: 'shield', v: 8 }, { t: 'atk', v: 5 }], [{ t: 'atk', v: 11 }]],
+    rule: 'Дрожь земли', text: 'Каждый 3-й ход (3-й, 6-й, 9-й…) земля дрожит: у тебя только 2 броска вместо 3.', strip: 'Ходы 3, 6, 9…: земля дрожит — 2 броска', tip: 'В такой ход сразу после первого броска откладывай все нужные кубики.' },
+  { id: 'amon', name: 'Амон', gen: 'Амона', sub: 'Маркиз · 7-й дух', hp: 68, best: 6,
+    moves: [[{ t: 'atk', v: 6 }], [{ t: 'atk', v: 12 }], [{ t: 'atk', v: 4, n: 2 }]],
+    rule: 'Огненная пасть', text: 'Если за ход ты не сыграешь ни одной карты «Удар», я тебя подожгу. Огонь жжёт 4 хода подряд: −4, −3, −2 и −1 здоровья (всего −10).', strip: 'Ход без «Удара» — подожжёт', tip: 'Каждый ход играй хотя бы одну карту «Удар». Если уже горишь — огонь тушит легендарная карта «Святыня» из сундуков.' },
+  { id: 'belphegor', name: 'Бельфегор', gen: 'Бельфегора', sub: 'Князь Лени', hp: 96, best: 10, prince: true,
+    moves: [[{ t: 'atk', v: 8 }], [{ t: 'atk', v: 13 }], [{ t: 'sleep', v: 16 }]],
+    rule: 'Лень', text: 'У тебя всегда только 2 броска вместо 3. Каждый 3-й ход я сплю под щитом 16 — он поглощает твой урон.', strip: 'Лень: 2 броска вместо 3', tip: 'Откладывай нужные кубики уже после первого броска. Пока я сплю, бей «Клеймом» — оно проходит сквозь щит.' },
+];
+let D = DEMONS[0];
+
+/* ================= META (saved) ================= */
+const KEY = 'kk_meta_v1';
+function fresh() { const cards = {}; START.forEach((id) => (cards[id] = { lv: 1, n: 0 })); return { souls: 0, brim: 30, keys: 1, chests: [null, null, null, null], cards, prog: 0, stars: {}, wins: 0 }; }
+let M;
+try { M = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { M = fresh(); }
+M = Object.assign(fresh(), M);
+if (!Array.isArray(M.deck)) M.deck = null;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} };
+const owned = (id) => !!M.cards[id];
+// card level shown as dots on the top of the value ribbon
+const lvDots = (id) => { const L = M.cards[id] ? M.cards[id].lv : 1; let s = ''; for (let i = 1; i <= MAX_LV; i++) s += `<b${i <= L ? ' class="on"' : ''}></b>`; return `<span class="lvd">${s}</span>`; };
+// battle deck: at most DECK_MAX cards go into a fight
+const DECK_MAX = 6;
+function fixDeck() { M.deck = (Array.isArray(M.deck) ? M.deck : CARD_ORDER.filter(owned)).filter((id, i, a) => owned(id) && a.indexOf(id) === i).slice(0, DECK_MAX); if (!M.deck.length) M.deck = START.filter(owned).slice(0, DECK_MAX); }
+const inDeck = (id) => M.deck.includes(id);
+function toggleDeck(id) {
+  if (inDeck(id)) { if (M.deck.length <= 1) return toast('В колоде должна остаться хотя бы одна карта'); M.deck = M.deck.filter((x) => x !== id); }
+  else { if (M.deck.length >= DECK_MAX) return toast(`В колоде максимум ${DECK_MAX} карт — сначала убери одну`); M.deck.push(id); }
+  save(); buzz(8); return true;
+}
+const lv = (id) => (M.cards[id] ? M.cards[id].lv : 1);
+const st = (id, k) => (CARDS[id][k] || 0) + ((CARDS[id].up || {})[k] || 0) * (lv(id) - 1);
+const needN = (id) => NEED[CARDS[id].rar][lv(id) - 1];
+const canUp = (id) => owned(id) && lv(id) < MAX_LV && M.cards[id].n >= needN(id) && M.souls >= COST[lv(id) - 1];
+function giveChest(t) { const i = M.chests.findIndex((c) => !c); if (i < 0) { const s = Math.round(CHESTS[t].souls[1] * 0.6); M.souls += s; save(); return { lost: true, souls: s }; } M.chests[i] = { t, u: null }; save(); return { slot: i }; }
+const unlocking = () => M.chests.some((c) => c && c.u && c.u > Date.now());
+const speedCost = (c) => { const left = c.u ? Math.max(0, c.u - Date.now()) / 6e4 : CHESTS[c.t].min; return Math.max(1, Math.ceil(left / 10)); };
+const canMerge = (i) => { const c = M.chests[i]; return c && !c.u && CHESTS[c.t].next ? M.chests.findIndex((o, j) => j !== i && o && !o.u && o.t === c.t) : -1; };
+function openChest(i, how) {
+  const c = M.chests[i]; if (!c) return null;
+  if (how === 'key') { if (M.keys < 1) return null; M.keys--; }
+  else if (how === 'brim') { const g = speedCost(c); if (M.brim < g) return null; M.brim -= g; }
+  else if (how === 'paid') {}
+  else if (!(c.u && c.u <= Date.now())) return null;
+  const path = [c.t]; for (let q = 0; q < 3; q++) { const t = path[path.length - 1]; path.push(CHESTS[t].next && Math.random() < SPIN_UP[t] ? CHESTS[t].next : t); }
+  const T = path[3], C = CHESTS[T];
+  const loot = { t: T, from: c.t, path, souls: C.souls[0] + rnd(C.souls[1] - C.souls[0] + 1), cards: {}, fresh: [], conv: 0 };
+  // copies only go to cards that can still grow; a rarity with every card at maximum hands its share to the next rarity down
+  const room = (k) => { const c = M.cards[k] || { lv: 1, n: -1 }; let r = -c.n; for (let j = c.lv; j < MAX_LV; j++) r += NEED[CARDS[k].rar][j - 1]; return r - (loot.cards[k] || 0); };
+  const by = (r0) => { for (let i = RARS.indexOf(r0); i >= 0; i--) { const p = CARD_ORDER.filter((k) => CARDS[k].rar === RARS[i] && room(k) > 0); if (p.length) return p; } return []; };
+  // a stack never overflows a card: what does not fit goes to another card that can still grow, and only then to souls
+  const add = (k, n) => { while (n > 0) { if (!k) { const v = n * 60; loot.conv += v; M.souls += v; return; } const take = Math.min(n, Math.max(0, room(k))); if (take) { loot.cards[k] = (loot.cards[k] || 0) + take; n -= take; } if (n > 0) { const p = by(CARDS[k].rar); k = p.length ? p[rnd(p.length)] : null; } } };
+  let left = C.cards;
+  if (C.sure) { const pool = by(C.sure), k = pool.length ? pool[rnd(pool.length)] : null, n = Math.max(1, Math.round(C.cards * { rare: 0.3, epic: 0.12, legend: 0.06 }[C.sure])); add(k, n); left -= n; }
+  const stacks = Math.min(left, T === 'bone' ? 2 : T === 'iron' ? 3 : 4);
+  for (let s = 0; s < stacks && left > 0; s++) { const r = RARS[pickW(C.odds)], pool = by(r), k = pool.length ? pool[rnd(pool.length)] : null, n = s === stacks - 1 ? left : Math.max(1, Math.round(left * (0.35 + Math.random() * 0.3))); add(k, n); left -= n; }
+  for (const [k, n] of Object.entries(loot.cards)) {
+    if (!M.cards[k]) { M.cards[k] = { lv: 1, n: n - 1 }; loot.fresh.push(k); if (M.deck && M.deck.length < DECK_MAX) M.deck.push(k); } else M.cards[k].n += n;
+    let room = 0; for (let j = M.cards[k].lv; j < MAX_LV; j++) room += NEED[CARDS[k].rar][j - 1];
+    const ex = Math.max(0, M.cards[k].n - room); if (ex) { M.cards[k].n -= ex; const v = ex * [5, 15, 60, 200][RARS.indexOf(CARDS[k].rar)]; loot.conv += v; M.souls += v; (loot.over = loot.over || {})[k] = ex; }
+  }
+  M.souls += loot.souls; M.chests[i] = null; save();
+  return loot;
+}
+
+/* ================= common UI ================= */
+function show(id) { document.querySelectorAll('.screen').forEach((s) => s.classList.toggle('on', s.id === id)); }
+let toastT;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.classList.add('on'); clearTimeout(toastT); toastT = setTimeout(() => el.classList.remove('on'), 2000); }
+function modal(html) { $('#mbox').innerHTML = html; $('#modal').classList.add('on'); }
+function closeModal() { $('#modal').classList.remove('on'); }
+const fmtLeft = (ms) => { const m = Math.ceil(ms / 6e4); return m >= 60 ? `${Math.floor(m / 60)} ч ${m % 60 ? (m % 60) + ' мин' : ''}`.trim() : `${m} мин`; };
+function resBar() {
+  $('#souls').textContent = M.souls; $('#brim').textContent = M.brim; $('#keys').textContent = M.keys;
+  document.querySelectorAll('.soulsv').forEach((e) => (e.textContent = M.souls)); document.querySelectorAll('.brimv').forEach((e) => (e.textContent = M.brim));
+}
+
+/* ================= card view ================= */
+function cardMain(id) {
+  const c = CARDS[id];
+  if (c.dmg) return { v: st(id, 'dmg'), cls: '' };
+  if (c.block) return { v: st(id, 'block'), cls: 'b' };
+  if (c.next) return { v: '+' + st(id, 'next'), cls: 't' };
+  if (c.weaken) return { v: '−' + st(id, 'weaken'), cls: 't' };
+  return { v: '', cls: '' };
+}
+function cardSub(id) {
+  const c = CARDS[id], p = [];
+  if (c.block) p.push(`+${st(id, 'block')} щита`);
+  if (c.heal) p.push(`+${st(id, 'heal')} HP`);
+  if (c.next) p.push(`след. удар +${st(id, 'next')}`);
+  if (c.weaken) p.push(`удар демона −${st(id, 'weaken')}`);
+  if (c.pierce) p.push('сквозь щит');
+  if (c.cleanse) p.push('гасит огонь');
+  return p.join(' · ');
+}
+function cardHTML(id, o = {}) {
+  const c = CARDS[id], m = cardMain(id), have = o.have || {};
+  const req = []; Object.entries(c.req).forEach(([s, n]) => { for (let i = 0; i < n; i++) req.push(glyph(s, (have[s] || 0) > i)); });
+  return `<div class="val ${m.cls} num">${lvDots(id)}${o.val ?? m.v}</div><img class="art" src="assets/${c.art}.webp" alt=""><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${o.sub ?? cardSub(id)}</div>`;
+}
+
+/* ================= loading ================= */
+const ASSETS = ['bg_lair', 'bg_battle', 'baal', 'agares', 'amon', 'belphegor', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
+  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'altar_front', 'ui_round', 'hall_baal', 'hall_agares', 'hall_amon', 'hall_belphegor', 'baal2', 'agares2', 'amon2', 'belphegor2', ...CH_ORDER.map((t) => CHESTS[t].img), ...CARD_ORDER.map((k) => CARDS[k].art)].map((n) => `assets/${n}.webp`);
+const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Тасуем карты…', 'Демоны занимают места…'];
+async function boot() {
+  let done = 0; const fill = $('#lfill'), hint = $('#lhint'), t0 = performance.now();
+  await Promise.all(ASSETS.map((src) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = () => { done++; fill.style.width = (done / ASSETS.length * 100) + '%'; hint.textContent = HINTS[Math.min(3, Math.floor(done / ASSETS.length * 4))]; res(); }; i.src = src; })));
+  await wait(Math.max(0, 800 - (performance.now() - t0)));
+  openLair();
+}
+
+/* ================= LAIR ================= */
+let selIdx = 0;
+const prog = () => Math.min(DEMONS.length, M.prog);
+function openLair() { selIdx = Math.min(prog(), DEMONS.length - 1); renderLair(); show('s-lair'); }
+function renderLair() {
+  resBar();
+  $('#lvlbl').textContent = `Охотник · побед ${M.wins}`;
+  const p = prog(), box = $('#path'); box.innerHTML = '';
+  $('#circprog').textContent = `${p} / ${DEMONS.length}`;
+  DEMONS.forEach((d, i) => {
+    const open = i <= p, n = document.createElement('button');
+    n.className = 'node' + (d.prince ? ' prince' : '') + (open ? ' open' : '') + (i === Math.min(p, DEMONS.length - 1) ? ' cur' : '') + (i === selIdx ? ' sel' : '');
+    const s = M.stars[d.id] || 0;
+    n.innerHTML = `<div class="md" style="background-image:url(assets/${d.id}.webp)"></div><svg class="lk" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V7a5 5 0 0110 0v3h1v11H6V10zm2 0h6V7a3 3 0 00-6 0z"/></svg><small>${d.name}</small><span class="st">${i < p ? '★'.repeat(s) + '<i>' + '★'.repeat(3 - s) + '</i>' : ''}</span>`;
+    n.addEventListener('click', () => { if (!open) return toast('Сначала победи ' + DEMONS[i - 1].gen); selIdx = i; buzz(5); renderLair(); });
+    box.appendChild(n);
+  });
+  const d = DEMONS[selIdx];
+  $('#lairdemon').src = `assets/${d.id}.webp`;
+  $('#lcirc').textContent = `Круг I · Лень`;
+  $('#lname').textContent = d.name + (d.prince ? ' · князь' : '');
+  $('#ldesc').textContent = d.text;
+  renderChests();
+}
+let chestSig = '';
+function renderChests(force) {
+  const row = $('#chests'); if (!row) return;
+  const sig = M.chests.map((c, i) => c ? `${c.t}:${c.u ? (c.u <= Date.now() ? 'R' : fmtLeft(c.u - Date.now())) : 'N'}:${canMerge(i) >= 0}` : '-').join('|');
+  if (!force && sig === chestSig && row.children.length) return; chestSig = sig;
+  row.innerHTML = M.chests.map((c, i) => {
+    if (!c) return `<button class="cs empty" data-i="${i}"><span>Пусто</span><small>побеждай</small></button>`;
+    const C = CHESTS[c.t], ready = c.u && c.u <= Date.now(), going = c.u && !ready, mg = canMerge(i) >= 0;
+    return `<button class="cs ${ready ? 'ready' : going ? 'going' : ''}" data-i="${i}">${mg ? '<span class="mg">×2</span>' : ''}<img src="assets/${C.img}.webp" alt=""><b>${ready ? 'Открыть!' : going ? fmtLeft(c.u - Date.now()) : C.name}</b><small>${ready ? C.name : going ? 'открывается' : fmtLeft(C.min * 6e4)}</small></button>`;
+  }).join('');
+  row.querySelectorAll('.cs:not(.empty)').forEach((b) => b.addEventListener('click', () => { buzz(6); chestModal(+b.dataset.i); }));
+  row.querySelectorAll('.cs.empty').forEach((b) => b.addEventListener('click', () => toast('Побеждай демонов — сундуки появятся здесь')));
+}
+setInterval(() => { if ($('#s-lair').classList.contains('on')) renderChests(); }, 10000);
+function chestModal(i) {
+  const c = M.chests[i]; if (!c) return;
+  const C = CHESTS[c.t], ready = c.u && c.u <= Date.now(), going = c.u && !ready, j = canMerge(i), busy = unlocking();
+  const od = C.odds.map((o, k) => o ? `${RAR[RARS[k]]} ${o}%` : '').filter(Boolean).join(' · ');
+  let btns = '';
+  if (ready) btns = `<button class="gbtn primary" id="chOpen"><span class="lbl">Открыть</span></button>`;
+  else {
+    if (!going && !busy) btns += `<button class="gbtn secondary" id="chTime"><span class="lbl sm">Таймер · ${fmtLeft(C.min * 6e4)}</span></button>`;
+    btns += `<button class="gbtn primary" id="chKey"${M.keys < 1 ? ' disabled' : ''}><span class="lbl sm">Ключ · ${M.keys} шт.</span></button>`;
+    btns += `<button class="gbtn secondary" id="chBrim"${M.brim < speedCost(c) ? ' disabled' : ''}><span class="lbl sm">Сера · ${speedCost(c)}</span></button>`;
+    if (j >= 0) btns += `<button class="gbtn secondary" id="chMerge"><span class="lbl sm">Слить два → ${CHESTS[C.next].name}</span></button>`;
+  }
+  modal(`<div class="chestbox" style="height:150px"><img src="assets/${C.img}.webp" alt="" style="max-height:140px"></div><h2>${C.name} сундук</h2>
+    <div class="chest-meta"><span><b>${C.cards}</b> карт</span><span><b>${C.souls[0]}–${C.souls[1]}</b> душ</span></div>
+    <p style="font-size:12px">${od}${C.sure ? ` · точно ${RAR[C.sure].toLowerCase()}` : ''}</p>
+    ${going ? `<p>Откроется через <b>${fmtLeft(c.u - Date.now())}</b></p>` : (!ready && busy ? '<p>Сейчас открывается другой сундук — дождись его или открой этот ключом.</p>' : '')}
+    ${!ready && !j >= 0 && C.next && j < 0 ? `<p style="font-size:12px">Получи второй такой же — сможешь слить их в ${CHESTS[C.next].name.toLowerCase()}.</p>` : ''}
+    <div class="mrow">${btns}<button class="gbtn secondary" id="chClose"><span class="lbl sm">Закрыть</span></button></div>`);
+  const bind = (id, f) => { const b = document.getElementById(id); if (b) b.addEventListener('click', f); };
+  bind('chClose', () => { closeModal(); renderChests(true); });
+  bind('chTime', () => { c.u = Date.now() + C.min * 6e4; save(); toast(`Сундук откроется через ${fmtLeft(C.min * 6e4)}`); closeModal(); renderChests(true); });
+  const go = (how) => { const loot = openChest(i, how); if (!loot) return toast('Не хватает'); closeModal(); resBar(); renderChests(true); chestFx(loot); };
+  bind('chOpen', () => go('timer')); bind('chKey', () => go('key')); bind('chBrim', () => go('brim'));
+  bind('chMerge', () => { const k = canMerge(i); if (k < 0) return; M.chests[i] = { t: C.next, u: null }; M.chests[k] = null; save(); buzz([20, 40]); closeModal(); renderChests(true); toast(`Слияние! Теперь это ${CHESTS[C.next].name.toLowerCase()} сундук`); });
+}
+async function chestFx(loot) {
+  const o = $('#opener');
+  o.innerHTML = `<div class="ct" id="opT">${CHESTS[loot.from].name} сундук</div><img class="big" id="opImg" src="assets/${CHESTS[loot.from].img}.webp" alt=""><div class="tap" id="opTap">Встряхиваем…</div>`;
+  o.classList.add('on');
+  const img = $('#opImg');
+  for (let q = 1; q <= 3; q++) {
+    await wait(550); img.classList.remove('shk', 'up'); void img.offsetWidth;
+    if (loot.path[q] !== loot.path[q - 1]) { img.src = `assets/${CHESTS[loot.path[q]].img}.webp`; img.classList.add('up'); $('#opT').textContent = `${CHESTS[loot.path[q]].name} сундук!`; buzz([30, 30, 60]); }
+    else { img.classList.add('shk'); buzz(15); }
+  }
+  await wait(700);
+  const items = [`<div class="it"><div class="res1"><img src="assets/ic_soul.webp" alt="">+${loot.souls + loot.conv}</div><b>душ</b>${loot.conv ? `<span class="conv">из них ${loot.conv} — за лишние копии</span>` : ''}</div>`];
+  for (const [k, n] of Object.entries(loot.cards).sort((a, b) => RARS.indexOf(CARDS[b[0]].rar) - RARS.indexOf(CARDS[a[0]].rar))) {
+    items.push(`<div class="it" style="animation-delay:${items.length * 0.12}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k, { sub: RAR[CARDS[k].rar] })}</div><b>×${n}</b>${loot.fresh.includes(k) ? '<span class="new">НОВАЯ</span>' : ''}${loot.over && loot.over[k] ? `<span class="conv">${loot.over[k] === n ? 'уже максимум' : `${loot.over[k]} лишних`} → в души</span>` : ''}</div>`);
+  }
+  o.innerHTML = `<div class="ct">${CHESTS[loot.t].name} сундук</div><div class="loot">${items.join('')}</div><div class="row"><button class="gbtn primary" id="opOk"><span class="lbl">Забрать</span></button>${CARD_ORDER.some(canUp) ? '<button class="gbtn secondary" id="opCards"><span class="lbl sm">К картам — можно улучшить</span></button>' : ''}</div>`;
+  buzz([20, 40, 60]);
+  $('#opOk').addEventListener('click', () => { o.classList.remove('on'); renderLair(); });
+  const oc = $('#opCards'); if (oc) oc.addEventListener('click', () => { o.classList.remove('on'); openCards(); });
+}
+$('#b-play').addEventListener('click', () => { buzz(10); openPrep(DEMONS[selIdx]); });
+document.querySelectorAll('.nav button').forEach((b) => b.addEventListener('click', () => {
+  const t = b.dataset.tab; buzz(5);
+  if (t === 'cards') openCards(); else if (t === 'shop') openShop(); else if (t !== 'lair') toast('Откроется в следующих обновлениях');
+}));
+document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', openLair));
+
+/* ================= CARDS ================= */
+function openCards() { renderCards(); show('s-cards'); }
+function renderCards() {
+  resBar(); fixDeck(); $('#c-dlbl').innerHTML = `Колода <b class="num">${M.deck.length}/${DECK_MAX}</b> — эти карты идут в бой`;
+  $('#cgrid').innerHTML = CARD_ORDER.map((id) => {
+    const c = CARDS[id];
+    if (!owned(id)) return `<div class="cell"><div class="card r-${c.rar} locked">${cardHTML(id, { sub: '' })}</div><small style="font-size:11px;color:var(--ink3)">${RAR[c.rar]} · из сундука</small></div>`;
+    const L = lv(id), max = L >= MAX_LV, need = max ? 0 : needN(id), n = M.cards[id].n;
+    const bar = max ? `<div class="cbar full"><i style="width:100%"></i><em>Максимум</em></div>` : `<div class="cbar ${n >= need ? 'full' : ''}"><i style="width:${Math.min(100, n / need * 100)}%"></i><em>${n} / ${need}</em></div>`;
+    const btn = max ? '' : `<button class="upbtn" data-up="${id}"${canUp(id) ? '' : ' disabled'}>Улучшить <img src="assets/ic_soul.webp" alt="">${COST[L - 1]}</button>`;
+    const dk = `<button class="dkbtn${inDeck(id) ? ' on' : ''}" data-dk="${id}">${inDeck(id) ? '✓ В колоде' : '+ В колоду'}</button>`;
+    return `<div class="cell"><div class="card r-${c.rar}${inDeck(id) ? ' indeck' : ''}">${cardHTML(id)}</div>${dk}${bar}${btn}</div>`;
+  }).join('');
+  $('#cgrid').querySelectorAll('[data-dk]').forEach((b) => b.addEventListener('click', () => { if (toggleDeck(b.dataset.dk)) renderCards(); }));
+  $('#cgrid').querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', () => {
+    const id = b.dataset.up; if (!canUp(id)) return;
+    M.souls -= COST[lv(id) - 1]; M.cards[id].n -= needN(id); M.cards[id].lv++; save(); buzz([20, 40]); toast(`${CARDS[id].name}: уровень ${'★'.repeat(lv(id))}`); renderCards();
+  }));
+}
+
+/* ================= SHOP ================= */
+function openShop() { renderShop(); show('s-shop'); }
+function renderShop() {
+  resBar();
+  $('#sgrid').innerHTML = SHOP.map((o) => { const C = CHESTS[o.t]; return `<button class="sitem plaque" data-t="${o.t}"><img class="big" src="assets/${C.img}.webp" alt=""><b>${C.name}</b><small>${C.cards} карт · ${C.souls[0]}–${C.souls[1]} душ</small><span class="upbtn"${M.brim < o.brim ? ' style="opacity:.45"' : ''}><img src="assets/ic_brim.webp" alt="">${o.brim}</span></button>`; }).join('');
+  $('#sgrid').querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
+    const o = SHOP.find((x) => x.t === b.dataset.t); if (M.brim < o.brim) return toast('Не хватает серы — она даётся за победы');
+    M.brim -= o.brim; M.chests[4] = { t: o.t, u: null }; const loot = openChest(4, 'paid'); M.chests.length = 4; save(); resBar(); renderShop(); chestFx(loot);
+  }));
+}
+
+/* ================= PREP ================= */
+function openPrep(d) {
+  D = d;
+  $('#p-stage').textContent = `Круг I · ${d.prince ? 'Князь' : 'Демон ' + (DEMONS.indexOf(d) + 1) + '/' + DEMONS.length}`;
+  $('#p-art').src = `assets/${d.id}.webp`; $('#p-name').textContent = d.name; $('#p-sub').textContent = d.sub;
+  $('#p-rname').textContent = d.rule; $('#p-rtext').textContent = d.text; $('#p-tip').textContent = 'Совет: ' + d.tip;
+  $('#p-hp').textContent = `HP ${d.hp}`;
+  const mx = Math.max(...d.moves.flat().filter((x) => x.t === 'atk').map((x) => x.v * (x.n || 1)));
+  $('#p-atk').textContent = `Удар до ${mx}`;
+  const s = M.stars[d.id] || 0; $('#p-stars').innerHTML = `<span style="color:var(--gold2);letter-spacing:2px">${'★'.repeat(s)}</span><span style="color:#3a2c1c;letter-spacing:2px">${'★'.repeat(3 - s)}</span>`;
+  renderPrepDeck();
+  show('s-prep');
+}
+function renderPrepDeck() {
+  fixDeck();
+  $('#p-dlbl').innerHTML = `Колода <b class="num">${M.deck.length}/${DECK_MAX}</b> <span>· тап по карте — взять или убрать</span>`;
+  const sl = $('#p-set').scrollLeft, ord = [...CARD_ORDER.filter(inDeck), ...CARD_ORDER.filter((id) => owned(id) && !inDeck(id))];
+  $('#p-set').innerHTML = ord.map((id) => `<div class="card r-${CARDS[id].rar}${inDeck(id) ? ' indeck' : ' out'}" data-d="${id}">${cardHTML(id, { sub: '' })}</div>`).join('');
+  $('#p-set').querySelectorAll('[data-d]').forEach((el) => el.addEventListener('click', () => { if (toggleDeck(el.dataset.d)) renderPrepDeck(); }));
+  $('#p-set').scrollLeft = sl;
+}
+$('#p-back').addEventListener('click', openLair);
+$('#p-start').addEventListener('click', () => { buzz(10); startBattle(); });
+
+/* ================= BATTLE ================= */
+let F = null, hoverCard = null, bowl = null;
+const maxRolls = () => (D.id === 'belphegor' || (D.id === 'agares' && F.turn % 3 === 0)) ? 2 : 3;
+const invisible = () => D.id === 'baal' && F.turn % 2 === 0;
+const moveOf = (k) => D.moves[k % D.moves.length];
+const deckIds = () => { fixDeck(); return CARD_ORDER.filter(inDeck); };
+function counts() { const c = { blade: 0, fire: 0, seal: 0, eye: 0 }; F.dice.forEach((d) => { if (!d.used && d.v) c[d.v]++; }); return c; }
+function canPlay(id) { if (!F.rolled || F.over || F.busy || F.played.includes(id)) return false; const c = counts(); return Object.entries(CARDS[id].req).every(([s, n]) => c[s] >= n); }
+function strikeDmg(id) { let d = st(id, 'dmg') + F.next; if (invisible()) d = Math.round(d * 0.5); return d; }
+function pickDice(id) { const req = { ...CARDS[id].req }, out = []; const order = [...F.dice].filter((d) => !d.used && d.v).sort((a, b) => b.kept - a.kept); for (const d of order) if (req[d.v] > 0) { req[d.v]--; out.push(d); } return out; }
+function chance(id) {
+  if (F.played.includes(id)) return 0;
+  if (canPlay(id)) return 100;
+  if (F.played.length || F.rollsLeft <= 0) return 0;
+  const need = Object.entries(CARDS[id].req), n = 5, T = 300; let ok = 0;
+  for (let t = 0; t < T; t++) {
+    const v = F.dice.map((d) => (F.rolled ? d.v : FACES[rnd(6)]));
+    let r = F.rolled ? F.rollsLeft : F.rollsLeft - 1;
+    for (;;) {
+      const keep = new Array(n).fill(false); let done = true;
+      for (const [s, cnt] of need) { let c = 0; for (let i = 0; i < n && c < cnt; i++) if (!keep[i] && v[i] === s) { keep[i] = true; c++; } if (c < cnt) done = false; }
+      if (done) { ok++; break; }
+      if (r-- <= 0) break;
+      for (let i = 0; i < n; i++) if (!keep[i]) v[i] = FACES[rnd(6)];
+    }
+  }
+  return Math.round(ok / T * 100);
+}
+const ICON = {
+  atk: '<svg viewBox="0 0 24 24" fill="#ff7a66"><path d="M5 3l3 9-3 9 4-3 3-6-3-6zM11 3l3 9-3 9 4-3 3-6-3-6z" opacity=".9"/></svg>',
+  shield: '<svg viewBox="0 0 24 24" fill="#8FD3FF"><path d="M12 2l8 3v6c0 5.5-3.8 9.6-8 11-4.2-1.4-8-5.5-8-11V5z"/></svg>',
+  fire: '<svg viewBox="0 0 24 24" fill="#ff9b4a"><path d="M12 2c1 4 5 6 5 11a5 5 0 01-10 0c0-2 1-3.5 2-4.5 0 2 1 3 2 3 0-3-1-6 1-9.5z"/></svg>',
+  unknown: '<svg viewBox="0 0 24 24" fill="none" stroke="#BFAE8C" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 015 .4c0 1.8-2.5 2.1-2.5 3.8M12 17h.01"/></svg>',
+};
+const atkVal = (x) => Math.max(0, x.v - F.dweak);
+const moveText = (m) => m.map((x) => x.t === 'atk' ? `Удар ${atkVal(x)}${x.n ? '×' + x.n : ''}` : x.t === 'shield' ? `Щит ${x.v}` : `Сон, щит ${x.v}`).join(' + ');
+function incoming() { let t = 0; moveOf(F.mi).forEach((x) => { if (x.t === 'atk') t += atkVal(x) * (x.n || 1); }); return t; }
+function renderTop() {
+  $('#d-name').textContent = D.name; $('#d-hpn').textContent = `${Math.max(0, F.dhp)} / ${D.hp}`;
+  const seg = $('#dseg'), N = Math.ceil(D.hp / 10);
+  if (seg.children.length !== N) seg.innerHTML = '<i></i>'.repeat(N);
+  [...seg.children].forEach((el, i) => { const lo = i * 10, hi = Math.min(D.hp, lo + 10), v = Math.max(0, Math.min(hi, F.dhp) - lo), p = v / (hi - lo) * 100; el.className = v <= 0 ? 'off' : p < 100 ? 'part' : ''; el.style.setProperty('--p', p + '%'); });
+  const m = moveOf(F.mi);
+  $('#intent').innerHTML = invisible() ? `<div class="it">${ICON.unknown}<small>невидим</small></div>` : m.map((x) => x.t === 'atk' ? `<div class="it atk">${ICON.atk}<b>${atkVal(x)}${x.n ? '×' + x.n : ''}</b><small>удар</small></div>` : `<div class="it def">${ICON.shield}<b>${x.v}</b><small>${x.t === 'sleep' ? 'сон' : 'щит'}</small></div>`).join('');
+  $('#nextint').textContent = 'далее: ' + moveText(moveOf(F.mi + 1)).toLowerCase();
+  $('#dstat').innerHTML = (F.dsh ? `<span>${ICON.shield}${F.dsh}</span>` : '') + (F.dweak ? `<span class="w">−${F.dweak} к удару</span>` : '');
+  $('#ruletxt').textContent = invisible() ? 'урон ×0,5' : (D.id === 'agares' && F.turn % 3 === 0) ? '2 броска' : (D.id === 'amon' && F.burn) ? `горишь ${F.burn}` : D.id === 'belphegor' ? '2 броска' : '';
+  $('#rule').classList.toggle('on', invisible() || (D.id === 'agares' && F.turn % 3 === 0) || (D.id === 'amon' && F.burn > 0) || D.id === 'belphegor');
+  $('#demonArt').classList.toggle('ghost', invisible());
+}
+function renderMe() {
+  $('#php').textContent = Math.max(0, F.php);
+  $('#hpLiq').style.setProperty('--p', Math.max(0, F.php) / HUNTER.hp * 100 + '%'); $('#gHp').classList.toggle('low', F.php <= HUNTER.hp * 0.3);
+  const after = Math.max(0, F.php - Math.max(0, incoming() - F.block));
+  $('#pphp').textContent = ''; $('#hpLiq').style.setProperty('--a', (after < F.php && !F.over ? after : Math.max(0, F.php)) / HUNTER.hp * 100 + '%');
+  $('#pblock').innerHTML = F.block ? `${ICON.shield}${F.block}` : '';
+  $('#pns').innerHTML = F.next ? `${ICON.atk}+${F.next}` : '';
+  $('#pburn').innerHTML = F.burn ? `${ICON.fire}${F.burn}` : '';
+  [...$('#chalice').children].forEach((c, i) => { const on = i < F.mill; if (on && !c.classList.contains('on')) { c.classList.remove('lit'); void c.offsetWidth; c.classList.add('lit'); } c.classList.toggle('on', on); });
+  $('#phpmax').textContent = ' / ' + HUNTER.hp;
+  $('#chalice').classList.toggle('full', F.mill >= MILL_MAX);
+  $('#vign').classList.toggle('low', F.php > 0 && F.php < HUNTER.hp * 0.25);
+}
+function renderDice() {
+  // the selected card lights up the dice it would use, even before it is complete — so you can see what to keep
+  const need = hoverCard && F.rolled && !F.played.includes(hoverCard) ? pickDice(hoverCard).map((d) => d.id) : [];
+  bowl && bowl.setGlow(need);
+  const first = (M.wins || 0) === 0 && F.turn <= 2;
+  $('#thint').textContent = !first || F.busy ? '' : !F.rolled ? 'Зажми стол пальцем, потряси и отпусти' : F.played.length ? '' : F.rollsLeft > 0 ? 'Тап по кубику — отложить' : '';
+}
+function cardFace(id, have) {
+  const c = CARDS[id], m = cardMain(id), played = F.played.includes(id), can = canPlay(id);
+  const req = []; const used = { ...have }; Object.entries(c.req).forEach(([s, n]) => { for (let i = 0; i < n; i++) req.push(glyph(s, (have[s] || 0) > i)); });
+  const val = c.dmg ? strikeDmg(id) : m.v;
+  const ch = played ? 0 : chance(id);
+  const sub = played ? 'сыграна' : can ? (cardSub(id) || (c.dmg ? `урон ${val}` : '')) : F.rolled || F.rollsLeft ? (ch ? `шанс ${ch}%` : 'не собрать') : (cardSub(id) || '');
+  return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${lvDots(id)}${val}</div><img class="art" src="assets/${c.art}.webp" alt=""><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${sub}</div>`;
+}
+let handFocus = -1, handTimer = 0;
+// Hall layout: the hall picture is scaled to the screen width; the shared altar is placed so that its foot ends just above the cards.
+// Everything on the altar (dice canvas, buttons, kept-dice sockets) is positioned in hall-picture coordinates.
+const HALL = { w: 864, h: 1536, altarTop: 806, altarFoot: 1385, uiTop: 1098, rim: [1026, 1084], band: [760, 1050] };
+function layoutHall() {
+  const scr = $('#s-battle'), W = scr.clientWidth, H = scr.clientHeight; if (!W || !H) return;
+  const cardsH = Math.max(128, Math.min(176, H * 0.2)), s = W / HALL.w, t = H - cardsH - HALL.altarFoot * s;
+  const cov = scr.querySelector('.cover');
+  cov.style.backgroundImage = `url(assets/hall_${D.id}.webp?v=3)`; cov.style.backgroundSize = `${W}px ${HALL.h * s}px`; cov.style.backgroundPosition = `0 ${t}px`;
+  const fl = $('#floor'); fl.style.top = (t + (HALL.altarFoot - 60) * s) + 'px';
+  const af = $('#altarFront'); af.style.top = (t + HALL.altarTop * s) + 'px'; af.style.width = W + 'px';
+  const bw = scr.querySelector('.bowlwrap'); Object.assign(bw.style, { top: (t + HALL.band[0] * s) + 'px', height: ((HALL.band[1] - HALL.band[0]) * s) + 'px' });
+  const rimY = t + HALL.altarTop * s;
+  const ov = $('#altarOv'); Object.assign(ov.style, { top: (t + HALL.altarTop * s) + 'px', height: (634 * s) + 'px' });
+  $('#fan').style.height = cardsH + 'px';
+  // the demon stands behind the altar: his lower part is hidden by it
+  const art = $('#demonArt'), top = 92, dh = (rimY - top) / 0.8; Object.assign(art.style, { top: top + 'px', height: dh + 'px' });
+  window.__amb && window.__amb.setHall(D.id, s, t);
+  bowl && bowl.resize();
+}
+addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) { layoutHall(); layoutHand(); } });
+function fitTable() {}
+function layoutHand() {
+  fitTable();
+  const fan = $('#fan'), els = [...fan.children], n = els.length; if (!n) return;
+  const W = (fan.clientWidth || 360) - 16, cw = els[0].offsetWidth || Math.min(W * 0.26, 106);
+  const step = Math.min(cw * 0.72, (W - cw) / Math.max(1, n - 1)), gap = handFocus >= 0 ? Math.max(0, cw * 0.95 - step) : 0;
+  // While rolls remain the fan keeps its order and playable cards only light up.
+  // Out of rolls (or after the first card): playable cards move to the middle, keeping their side
+  // (a single card on the left half goes to the left-middle slot, on the right half to the right-middle), the rest shrink aside.
+  const can = els.map((el) => canPlay(el.dataset.id)), c0 = (n - 1) / 2, k = can.filter(Boolean).length;
+  const final = F && F.rolled && (F.rollsLeft <= 0 || F.played.length > 0) && k > 0;
+  const slot = [];
+  if (!final) els.forEach((el, i) => (slot[i] = i));
+  else {
+    const mean = els.reduce((s, el, i) => s + (can[i] ? i : 0), 0) / k, right = mean > c0;
+    const centre = [...Array(n).keys()].sort((a, b) => Math.abs(a - c0) - Math.abs(b - c0) || (right ? b - a : a - b));
+    const mid = centre.slice(0, k).sort((a, b) => a - b), side = centre.slice(k).sort((a, b) => a - b);
+    let mi = 0, si = 0; els.forEach((el, i) => { slot[i] = can[i] ? mid[mi++] : side[si++]; });
+  }
+  const fs = handFocus >= 0 ? slot[handFocus] : -1;
+  // a smooth, slower glide when the order changes (after a throw), quick response while browsing
+  if (els.some((el, i) => el.dataset.slot !== undefined && +el.dataset.slot !== slot[i])) { fan.classList.add('reorder'); clearTimeout(fan._ro); fan._ro = setTimeout(() => fan.classList.remove('reorder'), 650); }
+  els.forEach((el, i) => (el.dataset.slot = slot[i]));
+  els.forEach((el, i) => {
+    const s = slot[i], kk = s - c0;
+    let x = kk * step, y = Math.abs(kk) * Math.abs(kk) * 1.6, rot = kk * 2.2, sc = 1, z = 10 + s;  // plain fan order: each card lies over the one to its left
+    if (fs >= 0) { if (s < fs) x -= gap * 0.55; if (s > fs) x += gap * 0.55; }
+    if (i === handFocus) { y -= cw * 0.42; rot = 0; sc = 1.16; z = 60; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
+    else if (can[i] && final) { y -= 10; z += 20; }
+    else if (final) { sc = 0.84; y += 16; x *= 1.04; }
+    el.classList.toggle('dimmed', final && !can[i] && i !== handFocus);
+    el.classList.toggle('blink', can[i] && !final);
+    el.style.transform = `translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc})`;
+    el.style.zIndex = String(Math.round(z)); el.classList.toggle('focus', i === handFocus);
+  });
+}
+function renderHand() {
+  const fan = $('#fan'), ids = deckIds().filter((id) => !F.played.includes(id)), have = counts();
+  if (fan.dataset.sig !== ids.join()) {
+    fan.innerHTML = ''; fan.dataset.sig = ids.join(); handFocus = -1; hoverCard = null;
+    ids.forEach((id) => { const el = document.createElement('div'); el.dataset.id = id; fan.appendChild(el); });
+    if (!fan.dataset.bound) { fan.dataset.bound = 1; bindHand(fan); }
+  }
+  [...fan.children].forEach((el) => {
+    const id = el.dataset.id, can = canPlay(id), played = F.played.includes(id);
+    el.className = `card r-${CARDS[id].rar}` + (can ? ' can' : '') + (played ? ' played' : '') + (!can && !played ? ' no' : '') + (el.classList.contains('focus') ? ' focus' : '');
+    el.innerHTML = cardFace(id, have);
+  });
+  layoutHand();
+}
+function bindHand(fan) {
+  let down = null, moved = false, pinned = -1;
+  const idxAt = (x) => { const els = [...fan.children]; let best = -1, bd = 1e9; els.forEach((el, i) => { const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, d = Math.abs(cx - x); if (d < bd) { bd = d; best = i; } }); return best; };
+  const setFocus = (i) => { if (i === handFocus) return; handFocus = i; buzz(3); layoutHand(); hoverCard = i >= 0 ? fan.children[i].dataset.id : null; renderDice(); };
+  fan.addEventListener('pointerdown', (e) => { if (!F) return; fan.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, i: idxAt(e.clientX) }; down.sel = pinned >= 0 && pinned === down.i && handFocus === down.i; moved = false; clearTimeout(handTimer); setFocus(down.i); });
+  fan.addEventListener('pointermove', (e) => {
+    if (!down) { if (e.pointerType === 'mouse' && !(pinned >= 0 && handFocus === pinned)) { clearTimeout(handTimer); setFocus(idxAt(e.clientX)); } return; }
+    if (Math.abs(e.clientX - down.x) > 16) moved = true;
+    if (down.y - e.clientY > 60 && handFocus >= 0) { const id = fan.children[handFocus].dataset.id; down = null; play(id); setTimeout(() => setFocus(-1), 120); return; }
+    setFocus(idxAt(e.clientX));
+  });
+  const up = (e) => {
+    if (!down) return; const was = down; down = null;
+    if ((!moved || idxAt(e.clientX) === was.i && Math.abs(e.clientX - was.x) < 30) && was.i >= 0) {
+      const id = fan.children[was.i].dataset.id;
+      if (canPlay(id)) { pinned = -1; play(id); handTimer = setTimeout(() => setFocus(-1), 250); return; }
+      // not complete yet: the card stays selected and its dice stay lit, so you can keep them; tap it again to put it back
+      if (was.sel) { pinned = -1; setFocus(-1); } else { pinned = was.i; if (!F.rolled) toast('Сначала брось кубики'); }
+      return;
+    }
+    // browsing: the card under the finger stays selected
+    if (handFocus >= 0 && !F.rolled) handTimer = setTimeout(() => setFocus(-1), 1400);
+  };
+  fan.addEventListener('pointerup', up); fan.addEventListener('pointercancel', up);
+  fan.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !down) { handTimer = setTimeout(() => setFocus(-1), 200); } });
+}
+function renderButtons() {
+  const free = F.dice.some((d) => !d.kept && !d.used);
+  const canR = !F.over && !F.busy && F.rollsLeft > 0 && !F.played.length && free;
+  $('#b-roll').disabled = !canR;
+  $('#rolllbl').textContent = !F.rolled ? 'Бросить' : F.rollsLeft ? 'Ещё раз' : 'Всё';
+  [...$('#rolls').children].forEach((d, i) => { d.style.display = i < F.maxRolls ? '' : 'none'; d.classList.toggle('off', i >= F.rollsLeft); });
+  $('#b-end').disabled = F.over || F.busy || !F.rolled;
+  $('#endlbl').textContent = F.played.length ? 'Конец хода' : 'Пропустить';
+  $('#b-roll').classList.toggle('glow', canR && !F.rolled);
+  $('#b-undo').disabled = F.over || F.busy || !F.hist.length;
+}
+function renderAll() { renderTop(); renderMe(); renderDice(); renderHand(); renderButtons(); }
+function canShake() { return F && !F.over && !F.busy && F.rollsLeft > 0 && !F.played.length && F.dice.some((d) => !d.kept && !d.used); }
+function ensureBowl() {
+  if (bowl) return;
+  bowl = new Bowl($('#bowl'), { faceUrl: 'assets/', onClack: (k) => buzz(Math.round(4 + k * 10)) });
+  bowl.setCount(5);
+  bowl.canShake = canShake;
+  bowl.onPower = () => { buzz([10, 20, 10]); const el = document.createElement('div'); el.className = 'powerpop'; el.textContent = 'Полная сила'; $('#bowl').appendChild(el); setTimeout(() => el.remove(), 900); };
+  bowl.onHoldStart = () => { F.busy = true; renderButtons(); };
+  bowl.onHoldCancel = () => { F.busy = false; renderAll(); };
+  bowl.onShakeStart = () => { F.busy = true; F.rollsLeft--; F.rolled = true; F.dice.forEach((d) => { if (!d.kept && !d.used) d.v = null; }); renderAll(); };
+  bowl.onSettle = (res) => { for (const [id, v] of Object.entries(res)) F.dice[+id].v = v; F.busy = false; buzz(6); renderAll(); };
+  window.__g = { get F() { return F; }, bowl, play, endTurn, renderAll, pick: (i) => { D = DEMONS[i]; } };
+  bowl.onTapDie = (id, state) => (state === 'kept' ? unkeep(id) : keep(id));
+}
+function startBattle() {
+  F = { dhp: D.hp, dsh: 0, dweak: 0, php: HUNTER.hp, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3 };
+  hoverCard = null; handFocus = -1; $('#fan').innerHTML = ''; $('#fan').dataset.sig = '';
+  const art = $('#demonArt'); art.className = 'demon-art'; art.src = `assets/${D.id}2.webp?v=2`;
+  show('s-battle'); ensureBowl(); if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt')); layoutHall(); newTurn();
+}
+async function newTurn() {
+  F.turn++; F.order = []; F.played = []; F.rolled = false; F.next = 0; F.block = 0; F.hist = []; F.strikes = 0;
+  F.maxRolls = maxRolls(); F.rollsLeft = F.maxRolls;
+  F.dice = Array.from({ length: 5 }, (_, i) => ({ id: i, v: null, kept: false, used: false }));
+  bowl.hideAll(); bowl.fill([0, 1, 2, 3, 4]);
+  if (F.turn > 30) return finish(false, 'Рассвет. Демон ушёл с первыми лучами.');
+  renderAll();
+  if (F.burn > 0) {
+    F.busy = true; renderButtons(); const b = F.burn; F.php -= b; F.lostHp += b; F.burn--; pop(`−${b}`, 'Горение', 'red', 'me'); renderAll(); await sleep(700); F.busy = false;
+    if (F.php <= 0) return finish(false, 'Огонь Амона догорел вместе с тобой.');
+    renderAll();
+  }
+}
+function keep(id) {
+  const d = F.dice[id]; if (!d || F.busy || F.over || !F.rolled || F.played.length || F.rollsLeft === 0 || !d.v || d.used || d.kept) return;
+    F.order = (F.order || []).filter((x) => F.dice[x].kept); d.kept = true; F.order.push(id); bowl.take(id, F.order.length - 1); buzz(8); renderAll();
+}
+function unkeep(id) {
+  const d = F.dice[id]; if (!d || F.busy || F.over || !d.kept || d.used || F.played.length || F.rollsLeft === 0) return;
+  d.kept = false; F.order = (F.order || []).filter((x) => x !== id); bowl.give(id); bowl.reslot(F.order); buzz(8); renderAll();
+}
+function roll() { if (!canShake()) return; bowl.autoRoll(); }
+const snap = () => JSON.stringify({ order: F.order, dhp: F.dhp, dsh: F.dsh, dweak: F.dweak, php: F.php, block: F.block, next: F.next, mill: F.mill, dice: F.dice, played: F.played, dmgDone: F.dmgDone, strikes: F.strikes, burn: F.burn });
+function pop(text, sub, cls, where) {
+  const el = document.createElement('div'); el.className = 'dmgpop' + (cls ? ' ' + cls : ''); el.innerHTML = text + (sub ? `<small>${sub}</small>` : '');
+  el.style.top = where === 'me' ? '48%' : '18%'; $('#s-battle').appendChild(el); setTimeout(() => el.remove(), 1000);
+}
+function hitDemon(dmg, pierce) {
+  let abs = 0; if (!pierce && F.dsh) { abs = Math.min(F.dsh, dmg); F.dsh -= abs; }
+  const real = Math.min(F.dhp, dmg - abs); F.dhp -= real; F.dmgDone += real;
+  const art = $('#demonArt'); art.classList.remove('hit'); void art.offsetWidth; art.classList.add('hit');
+  return { real, abs };
+}
+function shake() { const g = $('#bgrid'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); }
+// a played card leaves the hand: it flies up towards the demon and fades out
+function flyCard(id) {
+  const el = [...$('#fan').children].find((e) => e.dataset.id === id); if (!el) return;
+  const r = el.getBoundingClientRect(), cl = el.cloneNode(true);
+  cl.className = el.className.replace(/\b(no|focus)\b/g, '') + ' flyout';
+  Object.assign(cl.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', transform: 'none', margin: 0, zIndex: 90, pointerEvents: 'none' });
+  document.body.appendChild(cl);
+  requestAnimationFrame(() => { cl.style.transform = `translate(${(innerWidth / 2 - r.left - r.width / 2).toFixed(0)}px, ${(-Math.min(260, r.top * 0.55)).toFixed(0)}px) scale(.55) rotate(-4deg)`; cl.style.opacity = '0'; });
+  setTimeout(() => cl.remove(), 600);
+}
+async function play(id) {
+  if (!F || F.busy) return;
+  if (!canPlay(id)) { if (F.played.includes(id)) return; toast(!F.rolled ? 'Сначала брось кости — проведи пальцем по столу' : 'Не хватает символов для этой карты'); return; }
+  F.hist.push(snap());
+  const c = CARDS[id], used = pickDice(id); used.forEach((d) => { d.used = true; bowl.spend(d.id); });
+  flyCard(id); F.played.push(id); buzz([15, 20, 30]);
+  if (c.dmg) { const dmg = strikeDmg(id); F.next = 0; F.strikes++; const r = hitDemon(dmg, c.pierce); pop(r.real, c.name + (r.abs ? ` · щит −${r.abs}` : '') + (invisible() ? ' · ×0,5' : '')); if (dmg >= 25) shake(); }
+  if (c.block) F.block += st(id, 'block');
+  if (c.heal) F.php = Math.min(HUNTER.hp, F.php + st(id, 'heal'));
+  if (c.next) F.next += st(id, 'next');
+  if (c.weaken) F.dweak += st(id, 'weaken');
+  if (c.cleanse) F.burn = 0;
+  if (!c.dmg) pop(c.block ? `🛡 ${st(id, 'block')}` : c.next ? `⚔ +${st(id, 'next')}` : `−${st(id, 'weaken')}`, c.name, 'blue', 'me');
+  F.mill = Math.min(MILL_MAX, F.mill + used.length);
+  hoverCard = null; renderAll();
+  if (F.dhp <= 0) return win();
+  if (F.mill >= MILL_MAX) {
+    F.busy = true; renderButtons(); await sleep(450); F.mill = 0; const r = hitDemon(MILL_DMG, true); pop(r.real, 'Чаша душ', 'gold'); F.busy = false; F.hist = []; renderAll();
+    if (F.dhp <= 0) return win();
+  }
+}
+function undo() {
+  if (!F.hist.length || F.busy || F.over) return;
+  const before = F.dice.map((d) => d.used);
+  Object.assign(F, JSON.parse(F.hist.pop()));
+  F.dice.forEach((d, i) => { if (before[i] && !d.used) { if (d.kept) bowl.take(d.id, Math.max(0, (F.order || []).indexOf(d.id))); else bowl.give(d.id); } });
+  buzz(8); renderAll();
+}
+async function endTurn() {
+  if (F.busy || F.over || !F.rolled) return;
+  F.busy = true; F.hist = []; renderButtons();
+  if (D.id === 'amon' && F.strikes === 0) { F.burn += 4; pop('🔥 Горение 4', 'ход без удара', 'red', 'me'); renderMe(); await sleep(650); }
+  F.dsh = 0;
+  const m = moveOf(F.mi); F.mi++;
+  for (const x of m) {
+    if (x.t === 'atk') {
+      for (let k = 0; k < (x.n || 1); k++) {
+        const v = atkVal(x), abs = Math.min(F.block, v); F.block -= abs; const real = v - abs; F.php -= real; F.lostHp += real;
+        shake(); buzz(30); pop(real ? `−${real}` : '0', 'Удар' + (abs ? ` · щит −${abs}` : ''), 'red', 'me'); renderMe(); await sleep(650);
+        if (F.php <= 0) return finish(false, `${D.name} забирает твою душу. Попробуй ещё раз — кости переменчивы.`);
+      }
+    } else { F.dsh += x.v; pop(`🛡 ${x.v}`, x.t === 'sleep' ? 'Бельфегор засыпает' : 'Щит демона', 'blue'); renderTop(); await sleep(650); }
+  }
+  F.dweak = 0; F.busy = false; newTurn();
+}
+async function win() { F.over = true; F.busy = true; renderButtons(); $('#demonArt').classList.add('dead'); await sleep(950); finish(true); }
+function finish(won, text) {
+  F.over = true; F.busy = false; renderButtons();
+  const idx = DEMONS.indexOf(D);
+  const souls = won ? (D.prince ? 100 : 30) + Math.max(0, D.best - F.turn) * 5 : Math.round(F.dmgDone / 4);
+  const brim = won ? (D.prince ? 20 : 5) : 0;
+  M.souls += souls; M.brim += brim;
+  const stars = won ? 1 + (F.lostHp <= HUNTER.hp * 0.5 ? 1 : 0) + (F.turn <= D.best ? 1 : 0) : 0;
+  let chest = null, cres = null;
+  if (won) {
+    M.wins++; M.stars[D.id] = Math.max(M.stars[D.id] || 0, stars); if (M.prog <= idx) M.prog = idx + 1;
+    chest = M.wins === 1 ? 'iron' : CH_ORDER[pickW(DROP[stars])];
+    if (D.prince && CH_ORDER.indexOf(chest) < 2) chest = 'gold';
+    cres = giveChest(chest);
+  }
+  save();
+  if (won) {
+    modal(`<div class="stars">${'★'.repeat(stars)}<i>${'★'.repeat(3 - stars)}</i></div><h2>Победа</h2><p>${D.name} повержен за ${F.turn} ${plural(F.turn, 'ход', 'хода', 'ходов')}.${idx === DEMONS.length - 1 ? ' Круг Лени пройден!' : ''}</p>
+      <div class="rew num"><img src="assets/ic_soul.webp" alt="">+${souls}<img src="assets/ic_brim.webp" alt="" style="margin-left:10px">+${brim}</div>
+      <div class="chestbox" style="height:130px"><img src="assets/${CHESTS[chest].img}.webp" alt="" style="max-height:120px"></div>
+      <p>${cres.lost ? `Все ячейки заняты — сундук превращён в ${cres.souls} душ` : `${CHESTS[chest].name} сундук — ждёт тебя в логове`}</p>
+      <p style="font-size:12px">★ победа · ★ потерял не больше половины HP · ★ не дольше ${D.best} ходов</p>
+      <div class="mrow"><button class="gbtn primary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
+  } else {
+    modal(`<h2 class="lose">Поражение</h2><p>${text}</p><div class="rew num"><img src="assets/ic_soul.webp" alt="">+${souls}</div><div class="mrow"><button class="gbtn primary" data-a="again"><span class="lbl">Ещё раз</span></button><button class="gbtn secondary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
+  }
+}
+$('#mbox').addEventListener('click', (e) => {
+  const b = e.target.closest('[data-a]'); if (!b) return; closeModal();
+  if (b.dataset.a === 'again') startBattle(); else if (b.dataset.a === 'resume') {} else openLair();
+});
+$('#b-roll').addEventListener('click', roll);
+$('#b-end').addEventListener('click', endTurn);
+$('#b-undo').addEventListener('click', undo);
+const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p><b>Как играть:</b> ${D.tip}</p><ul class="mrules"><li>Зажми пальцем стол — кубики поднимутся в руку. Потряси и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его в ячейку, он не перебрасывается.</li><li>До ${maxRolls()} бросков за ход. После первой сыгранной карты бросать уже нельзя.</li><li>Грани кубика: клинок ×2, пламя ×2, печать, око.</li><li>Каждый потраченный кубик наполняет Чашу душ. 8 кубиков — бесплатный удар ${MILL_DMG} сквозь щит.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
+const globeInfo = (hp) => modal(hp ? `<h2>Здоровье</h2><p>Сколько ударов ты ещё выдержишь. Число справа красным — сколько останется после удара демона в конце хода.</p><ul class="mrules"><li>Синий щит над шаром — блок: он поглощает урон этого хода.</li><li>Здоровье на 0 — бой проигран.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>` : `<h2>Чаша душ</h2><p>Каждый кубик, потраченный на сыгранную карту, отдаёт чаше одну душу.</p><ul class="mrules"><li>Набралось ${MILL_MAX} душ — чаша сама бьёт демона на ${MILL_DMG} урона, сквозь любой щит, и снова пустеет.</li><li>Души копятся между ходами, ничего тратить не нужно.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
+$('#gHp').addEventListener('click', () => globeInfo(true)); $('#chalice').addEventListener('click', () => globeInfo(false));
+$('#b-info').addEventListener('click', ruleInfo); $('#rule').addEventListener('click', ruleInfo);
+$('#b-pause').addEventListener('click', () => { if (F.over) return; modal('<h2>Пауза</h2><p>Бой подождёт.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Продолжить</span></button><button class="gbtn danger" data-a="lair"><span class="lbl">Сдаться</span></button></div>'); });
+addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) layoutHand(); });
+document.addEventListener('keydown', (e) => {
+  if (!$('#s-battle').classList.contains('on') || !F) return;
+  if (e.code === 'Space') { e.preventDefault(); roll(); } else if (e.key === 'Enter') endTurn(); else if (e.key === 'z') undo();
+});
+boot();
+}
