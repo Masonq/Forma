@@ -556,3 +556,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .fan .card.focus.no{filter:brightness(.92)}
 .fan .card.focus .sub{color:var(--ink)}
 @media (prefers-reduced-motion:reduce){.fan .card{transition:none}}
+
+/* compact boss HP + full table under the cards */
+.d-row{align-items:center;gap:10px}
+.d-row b{font-size:clamp(20px,5.8vmin,25px)}
+.dhp{position:relative;flex:0 0 46%;height:16px;margin-left:auto}
+.dhp .seg{position:absolute;inset:0;height:auto;margin:0;border-radius:8px;overflow:hidden;gap:1px;padding:1px;border:1px solid rgba(226,174,76,.55);background:rgba(10,6,4,.8)}
+.dhp .seg i{border-radius:0}
+.dhp span{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--sans)!important;font-size:11px!important;font-weight:800;color:#fff;text-shadow:0 1px 2px #000,0 0 3px #000}
+.table3d{aspect-ratio:1536/770}
+.fan{position:relative;z-index:5}
+#s-battle .cover::after{content:"";position:absolute;left:0;right:0;bottom:0;height:34%;background:linear-gradient(180deg,rgba(20,12,8,0),#140c08 40%,#0c0705)}
+.hudrow .chalice .cl{background:rgba(10,7,5,.7);padding:1px 5px;border-radius:8px}

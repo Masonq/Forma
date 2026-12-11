@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=16';
+import { Bowl } from './table3d.js?v=18';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -333,7 +333,7 @@ function incoming() { let t = 0; moveOf(F.mi).forEach((x) => { if (x.t === 'atk'
 function renderTop() {
   $('#stagelbl').textContent = `Круг I · ${DEMONS.indexOf(D) + 1}/${DEMONS.length}`;
   $('#turnlbl').textContent = `Ход ${F.turn}`;
-  $('#d-name').textContent = D.name; $('#d-hpn').textContent = Math.max(0, F.dhp);
+  $('#d-name').textContent = D.name; $('#d-hpn').textContent = `${Math.max(0, F.dhp)} / ${D.hp}`;
   const seg = $('#dseg'), N = Math.ceil(D.hp / 10);
   if (seg.children.length !== N) seg.innerHTML = '<i></i>'.repeat(N);
   [...seg.children].forEach((el, i) => { const lo = i * 10, hi = Math.min(D.hp, lo + 10), v = Math.max(0, Math.min(hi, F.dhp) - lo), p = v / (hi - lo) * 100; el.className = v <= 0 ? 'off' : p < 100 ? 'part' : ''; el.style.setProperty('--p', p + '%'); });
@@ -373,7 +373,9 @@ function cardFace(id, have) {
   return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${val}</div><img class="art" src="assets/${c.art}.webp" alt=""><span class="stars">${'★'.repeat(lv(id))}</span><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${sub}</div>`;
 }
 let handFocus = -1, handTimer = 0;
+function fitTable() { const t = $('#bowl'), fan = $('#fan'); if (!t || !fan) return; fan.style.marginTop = -(t.clientHeight * (1 - 420 / 770)) + 'px'; }
 function layoutHand() {
+  fitTable();
   const fan = $('#fan'), els = [...fan.children], n = els.length; if (!n) return;
   const W = (fan.clientWidth || 360) - 16, cw = els[0].offsetWidth || Math.min(W * 0.26, 106);
   const step = Math.min(cw * 0.72, (W - cw) / Math.max(1, n - 1)), gap = handFocus >= 0 ? Math.max(0, cw * 0.95 - step) : 0;
