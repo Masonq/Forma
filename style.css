@@ -714,11 +714,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 .altar-ui{position:absolute;left:0;right:0;z-index:6;container-type:inline-size;pointer-events:none}
 .altar-ui>*{position:absolute;top:50%;transform:translate(-50%,-50%);pointer-events:auto}
-.altar-ui .me-orb{left:11.5%}
-.altar-ui #b-undo{left:30%}
+.altar-ui #b-undo{left:31.5%}
 .altar-ui .rollbtn{left:50%}
-.altar-ui #b-end{left:70%}
-.altar-ui .chalice{left:88.5%}
+.altar-ui #b-end{left:68.5%}
 /* player: portrait inside a health ring */
 .me-orb{width:17cqw;display:flex;flex-direction:column;align-items:center}
 .hring{--p:100%;position:relative;width:17cqw;height:17cqw;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#7fc35a var(--p),rgba(30,20,14,.95) 0);box-shadow:0 0 0 1.5px #c9953f,0 0 0 3.5px rgba(0,0,0,.85),0 5px 12px rgba(0,0,0,.8);transition:background .3s}
@@ -750,3 +748,49 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #altarUi .cring img{width:calc(100% - 8px);height:calc(100% - 8px);padding:12%}
 #altarUi .chalice .cl{margin-top:-9px;position:relative;padding:1px 8px;border-radius:9px;font-family:var(--serif);font-size:15px;font-weight:700;color:#f4e6c6;line-height:1.15;background:linear-gradient(180deg,#2a1c10,#0e0906);box-shadow:inset 0 0 0 1px rgba(201,149,63,.7),0 2px 5px rgba(0,0,0,.8)}
 #s-battle .rulechip:has(#ruletxt:empty){visibility:hidden}
+
+/* v65: health and soul globes set in gothic sockets at the ends of the altar; floor under the cards; threat emblem beside the demon */
+#s-battle .floor{position:absolute;left:0;right:0;bottom:0;z-index:0;background:#060403 center top/cover no-repeat url(assets/floor.webp?v=1);-webkit-mask:linear-gradient(180deg,transparent,#000 40px);mask:linear-gradient(180deg,transparent,#000 40px)}
+#s-battle .fan{z-index:9}
+.altar-ui .globe{width:25cqw;height:29cqw;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.altar-ui .globe.hp{left:12.5%}
+.altar-ui .globe.soul{left:87.5%}
+.globe .frame{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;filter:drop-shadow(0 5px 8px rgba(0,0,0,.8))}
+.globe .liq{--p:100%;position:absolute;left:50%;top:42.6%;width:51%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;overflow:hidden;background:radial-gradient(circle at 50% 40%,#1c0e0b,#050302 75%)}
+.globe .liq i{position:absolute;left:-10%;right:-10%;bottom:0;height:var(--p);transition:height .6s cubic-bezier(.3,1.3,.5,1);background:radial-gradient(ellipse 60% 18% at 50% 0,rgba(255,170,150,.55),transparent 70%) top/100% 40px no-repeat,linear-gradient(180deg,#d8322a,#8e0f0c 55%,#3d0403)}
+.globe .liq::after{content:'';position:absolute;inset:0;border-radius:50%;background:radial-gradient(ellipse 38% 26% at 36% 26%,rgba(255,255,255,.5),transparent 70%),radial-gradient(circle at 50% 50%,transparent 58%,rgba(0,0,0,.55) 100%);pointer-events:none}
+.globe .liq i::before{content:'';position:absolute;left:0;right:0;top:-6px;height:12px;border-radius:50%;background:rgba(255,120,100,.35);animation:wave 3.2s ease-in-out infinite}
+@keyframes wave{0%,100%{transform:translateX(-6%) scaleY(.8)}50%{transform:translateX(6%) scaleY(1.2)}}
+.globe.low .liq i{animation:lowpulse 1s ease-in-out infinite alternate}
+@keyframes lowpulse{to{filter:brightness(1.45)}}
+.globe.soul .liq i{background:radial-gradient(ellipse 60% 18% at 50% 0,rgba(190,255,240,.6),transparent 70%) top/100% 40px no-repeat,linear-gradient(180deg,#5fe6cf,#178a86 55%,#063236)}
+.globe.soul .liq i::before{background:rgba(160,255,235,.35)}
+.globe.soul .liq{background:radial-gradient(circle at 50% 40%,#0c1a1a,#020606 75%)}
+.globe.soul.full .liq{animation:soulfull 1s ease-in-out infinite alternate}
+@keyframes soulfull{to{box-shadow:0 0 18px 4px rgba(120,255,225,.8)}}
+.globe .gval{position:absolute;left:50%;top:89.5%;transform:translate(-50%,-50%);display:flex;align-items:baseline;gap:3px;font-family:var(--serif);font-size:15px;font-weight:700;color:#f4e6c6;text-shadow:0 1px 2px #000,0 0 4px #000;white-space:nowrap;line-height:1}
+.globe .gval b{font-weight:700}
+.globe .gval em{font-style:normal;font-size:12px;font-weight:800;color:#ff7a66}
+.globe .gval em:empty{display:none}
+#altarUi .globe .me-tags{bottom:calc(100% - 4px);left:2px}
+/* threat emblem: to the right of the demon, under the top buttons */
+#s-battle .intent-row{display:block;position:relative;min-height:0;margin-top:6px}
+#s-battle .threat{position:absolute;right:2px;top:-2px;align-items:flex-end;gap:2px;z-index:5}
+#s-battle .intent{gap:4px}
+#s-battle .intent .it{width:62px;height:80px;border-radius:0;background:center/100% 100% no-repeat url(assets/ui_intent.png?v=1);box-shadow:none;justify-content:flex-start;padding-top:20px}
+#s-battle .intent .it::before{content:'';position:absolute;left:50%;top:46.3%;width:53%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;z-index:-1;background:radial-gradient(circle at 50% 38%,#6a1a12,#1a0504 75%);box-shadow:0 0 16px rgba(220,60,40,.55)}
+#s-battle .intent .it.def::before{background:radial-gradient(circle at 50% 38%,#1c3e58,#050c14 75%);box-shadow:0 0 16px rgba(143,211,255,.45)}
+#s-battle .intent .it{isolation:isolate}
+#s-battle .intent .it svg{width:11px;height:11px;margin:0}
+#s-battle .intent .it b{font-size:18px}
+#s-battle .intent .it small{font-size:8px}
+#s-battle .next{font-size:11px;padding:2px 8px;margin-right:2px}
+#s-battle .rulechip{position:absolute;left:0;top:0}
+#s-battle .dstat{position:absolute;right:76px;top:6px}
+#s-battle .intent .it{width:72px;height:93px;padding:0}
+#s-battle .intent .it>*{position:absolute;left:50%;transform:translateX(-50%)}
+#s-battle .intent .it svg{top:27%;width:12px;height:12px}
+#s-battle .intent .it b{top:35%;font-size:23px}
+#s-battle .intent .it small{display:none}
+#s-battle .next{margin-top:-2px}
+#s-battle .dstat{right:84px}

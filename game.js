@@ -1,5 +1,5 @@
-import { Bowl } from './table3d.js?v=64';
-import { Ambient } from './ambient.js?v=64';
+import { Bowl } from './table3d.js?v=65';
+import { Ambient } from './ambient.js?v=65';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -373,7 +373,7 @@ function renderTop() {
 }
 function renderMe() {
   $('#php').textContent = Math.max(0, F.php);
-  $('#hring').style.setProperty('--p', Math.max(0, F.php) / HUNTER.hp * 100 + '%'); $('#hring').classList.toggle('low', F.php <= HUNTER.hp * 0.3);
+  $('#hpLiq').style.setProperty('--p', Math.max(0, F.php) / HUNTER.hp * 100 + '%'); $('#gHp').classList.toggle('low', F.php <= HUNTER.hp * 0.3);
   const after = Math.max(0, F.php - Math.max(0, incoming() - F.block));
   $('#pphp').textContent = after < F.php && !F.over ? `→${after}` : '';
   $('#pblock').innerHTML = F.block ? `${ICON.shield}${F.block}` : '';
@@ -408,6 +408,7 @@ function layoutHall() {
   const cardsH = Math.max(128, Math.min(176, H * 0.2)), s = W / HALL.w, t = H - cardsH - HALL.altarFoot * s;
   const cov = scr.querySelector('.cover');
   cov.style.backgroundImage = `url(assets/hall_${D.id}.webp?v=3)`; cov.style.backgroundSize = `${W}px ${HALL.h * s}px`; cov.style.backgroundPosition = `0 ${t}px`;
+  const fl = $('#floor'); fl.style.top = (t + (HALL.altarFoot - 60) * s) + 'px';
   const af = $('#altarFront'); af.style.top = (t + HALL.altarTop * s) + 'px'; af.style.width = W + 'px';
   const bw = scr.querySelector('.bowlwrap'); Object.assign(bw.style, { top: (t + HALL.band[0] * s) + 'px', height: ((HALL.band[1] - HALL.band[0]) * s) + 'px' });
   const rimY = t + HALL.altarTop * s;
@@ -518,13 +519,13 @@ function ensureBowl() {
   bowl.onHoldCancel = () => { F.busy = false; renderAll(); };
   bowl.onShakeStart = () => { F.busy = true; F.rollsLeft--; F.rolled = true; F.dice.forEach((d) => { if (!d.kept && !d.used) d.v = null; }); renderAll(); };
   bowl.onSettle = (res) => { for (const [id, v] of Object.entries(res)) F.dice[+id].v = v; F.busy = false; buzz(6); renderAll(); };
-  window.__g = { get F() { return F; }, bowl, play, endTurn, renderAll };
+  window.__g = { get F() { return F; }, bowl, play, endTurn, renderAll, pick: (i) => { D = DEMONS[i]; } };
   bowl.onTapDie = (id, state) => (state === 'kept' ? unkeep(id) : keep(id));
 }
 function startBattle() {
   F = { dhp: D.hp, dsh: 0, dweak: 0, php: HUNTER.hp, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3 };
   hoverCard = null; handFocus = -1; $('#fan').innerHTML = ''; $('#fan').dataset.sig = '';
-  const art = $('#demonArt'); art.className = 'demon-art'; art.src = `assets/${D.id}2.webp`;
+  const art = $('#demonArt'); art.className = 'demon-art'; art.src = `assets/${D.id}2.webp?v=2`;
   show('s-battle'); ensureBowl(); if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt')); layoutHall(); newTurn();
 }
 async function newTurn() {
@@ -651,6 +652,8 @@ $('#b-roll').addEventListener('click', roll);
 $('#b-end').addEventListener('click', endTurn);
 $('#b-undo').addEventListener('click', undo);
 const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p><b>Как играть:</b> ${D.tip}</p><ul class="mrules"><li>Зажми пальцем стол — кубики поднимутся в руку. Потряси и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его в ячейку, он не перебрасывается.</li><li>До ${maxRolls()} бросков за ход. После первой сыгранной карты бросать уже нельзя.</li><li>Грани кубика: клинок ×2, пламя ×2, печать, око.</li><li>Каждый потраченный кубик наполняет Чашу душ. 8 кубиков — бесплатный удар ${MILL_DMG} сквозь щит.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
+const globeInfo = (hp) => modal(hp ? `<h2>Здоровье</h2><p>Сколько ударов ты ещё выдержишь. Число справа красным — сколько останется после удара демона в конце хода.</p><ul class="mrules"><li>Синий щит над шаром — блок: он поглощает урон этого хода.</li><li>Здоровье на 0 — бой проигран.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>` : `<h2>Чаша душ</h2><p>Каждый кубик, потраченный на сыгранную карту, отдаёт чаше одну душу.</p><ul class="mrules"><li>Набралось ${MILL_MAX} душ — чаша сама бьёт демона на ${MILL_DMG} урона, сквозь любой щит, и снова пустеет.</li><li>Души копятся между ходами, ничего тратить не нужно.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
+$('#gHp').addEventListener('click', () => globeInfo(true)); $('#chalice').addEventListener('click', () => globeInfo(false));
 $('#b-info').addEventListener('click', ruleInfo); $('#rule').addEventListener('click', ruleInfo);
 $('#b-pause').addEventListener('click', () => { if (F.over) return; modal('<h2>Пауза</h2><p>Бой подождёт.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Продолжить</span></button><button class="gbtn danger" data-a="lair"><span class="lbl">Сдаться</span></button></div>'); });
 addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) layoutHand(); });
