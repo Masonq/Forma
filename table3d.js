@@ -24,6 +24,7 @@ const RIM_Y = 0.22;   // height of the rim surface (world)
 const NOTCH = RIM.map(([x, y]) => { const yt = RIM_Y + 0.18 * DIE * KEEP_S, yc = yt - HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((y - IMG.cy) / PPU + RIM_Y * Math.cos(ELEV)) / Math.sin(ELEV)); });
 const EX = 1.9;             // canvas extends this fraction of the bowl height above it, so flying dice are never cut
 const UP = new THREE.Vector3(0, 1, 0);
+const RIM_CLIP = [new THREE.Plane(new THREE.Vector3(0, 1, 0), -0.22)];   // a kept die shows only what sticks out of its socket
 const HOLD_Y = 3.0;        // height the dice hover at while held in the hand
 
 export class Bowl {
@@ -31,7 +32,7 @@ export class Bowl {
     this.el = el; this.onClack = onClack || (() => {});
     const r = this.renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
     r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.toneMappingExposure = 1.05;
-    r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setClearColor(0, 0);
+    r.shadowMap.enabled = true; r.localClippingEnabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setClearColor(0, 0);
     el.appendChild(r.domElement); el.style.touchAction = 'none'; r.domElement.style.pointerEvents = 'none';
     this.scene = new THREE.Scene();
     const D = 20;
@@ -44,8 +45,6 @@ export class Bowl {
     const sc = new THREE.Mesh(new THREE.PlaneGeometry(FA * 2 + 1, FB * 2 + 1), new THREE.ShadowMaterial({ opacity: 0.45 }));
     sc.rotation.x = -Math.PI / 2; sc.position.set(CX, 0.002, CZ); sc.receiveShadow = true; this.scene.add(sc);
     this._physics();
-    { const zf = NOTCH[0].z + HALF * KEEP_S + 0.01, occ = new THREE.Mesh(new THREE.BoxGeometry(VIEW * 2, 6, 4), new THREE.MeshBasicMaterial({ colorWrite: false }));
-      occ.position.set(CX, RIM_Y - 3, zf + 2); occ.renderOrder = -1; this.scene.add(occ); }
     const L = new THREE.TextureLoader();
     this.tex = {}; this.mask = {};
     // glow masks: only the carved symbol lights up, not the whole bone face
@@ -97,7 +96,7 @@ export class Bowl {
   // put dice that are not kept/used into the bowl (start of a turn)
   fill(ids) {
     ids.forEach((id, k) => {
-      const d = this.dice[id]; d.state = 'bowl'; d.value = null; d.mesh.visible = true; d.mesh.scale.setScalar(1);
+      const d = this.dice[id]; d.state = 'bowl'; d.value = null; d.mesh.visible = true; d.mesh.scale.setScalar(1); this._clip(d, false);
       const x = CX + (k - (ids.length - 1) / 2) * (DIE * 1.5);
       d.body.position.set(x, HALF + 0.01, CZ + (Math.random() - 0.5) * 0.2); d.body.velocity.setZero(); d.body.angularVelocity.setZero();
       const fu = Math.floor(Math.random() * 6); const q = new THREE.Quaternion().setFromAxisAngle(UP, Math.random() * 6.28).multiply(new THREE.Quaternion().setFromUnitVectors(AXES[fu], UP)); d.body.quaternion.set(q.x, q.y, q.z, q.w); this._in(d); d.body.wakeUp();
@@ -266,15 +265,16 @@ export class Bowl {
   }
   _resync(d) { d.body.position.copy(d.mesh.position); d.body.quaternion.copy(d.mesh.quaternion); d.body.velocity.setZero(); d.body.angularVelocity.setZero(); if (d.state === 'bowl') this._in(d); }
   upQuat(d) { const fi = this._face(d); return new THREE.Quaternion().setFromUnitVectors(AXES[fi], UP); }
-  take(id, slot) { const d = this.dice[id]; this._out(d); d.state = 'kept'; d.slot = slot; this.tween(d.mesh, NOTCH[slot], this.upQuat(d), 0.28, null, 0.9, KEEP_S); }
+  take(id, slot) { const d = this.dice[id]; this._out(d); d.state = 'kept'; d.slot = slot; this.tween(d.mesh, NOTCH[slot], this.upQuat(d), 0.28, () => d.state === 'kept' && this._clip(d, true), 0.9, KEEP_S); }
   reslot(order) { order.forEach((id, i) => { const d = this.dice[id]; if (d.slot !== i) { d.slot = i; this.tween(d.mesh, NOTCH[i], d.mesh.quaternion.clone(), 0.2, null, 0.3); } }); }
+  _clip(d, on) { for (const m of d.mats) { m.clippingPlanes = on ? RIM_CLIP : null; m.needsUpdate = true; } }
   give(id) {
-    const d = this.dice[id]; d.state = 'bowl'; d.mesh.visible = true;
+    const d = this.dice[id]; d.state = 'bowl'; d.mesh.visible = true; this._clip(d, false);
     let p; for (let t = 0; t < 40; t++) { const z = CZ + (Math.random() * 2 - 1) * (HD - HALF * 1.1); p = new THREE.Vector3(CX + (Math.random() * 2 - 1) * (xLim(z) - DIE), HALF, z); if (this.free().every((o) => o === d || o.mesh.position.distanceTo(p) > DIE * 1.45)) break; }
     const fi = d.faces.indexOf(d.value); const q = new THREE.Quaternion().setFromAxisAngle(UP, Math.random() * 6.28).multiply(new THREE.Quaternion().setFromUnitVectors(AXES[fi >= 0 ? fi : 2], UP));
     d.slot = -1; this.tween(d.mesh, p, q, 0.3, () => this._resync(d), 0.9, 1);
   }
-  spend(id) { const d = this.dice[id]; { this._out(d); const p = d.mesh.position.clone(); p.y += 2; this.tween(d.mesh, p, d.mesh.quaternion.clone(), 0.3, () => { d.mesh.visible = false; }, 0, 0.05); } d.state = 'used'; }
+  spend(id) { const d = this.dice[id]; { this._out(d); this._clip(d, false); const p = d.mesh.position.clone(); p.y += 2; this.tween(d.mesh, p, d.mesh.quaternion.clone(), 0.3, () => { d.mesh.visible = false; }, 0, 0.05); } d.state = 'used'; }
   setGlow(ids) { this.glow = new Set(ids); }
   tween(obj, pos, quat, dur, done, arc = 0, s1 = null) { this.tweens = this.tweens.filter((t) => t.obj !== obj); this.tweens.push({ obj, p0: obj.position.clone(), p1: pos.clone(), q0: obj.quaternion.clone(), q1: quat.clone(), s0: obj.scale.x, s1: s1 ?? obj.scale.x, t: 0, dur, done, arc }); }
   pick(x, y) {
