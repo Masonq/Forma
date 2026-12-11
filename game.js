@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=87';
-import { Ambient } from './ambient.js?v=87';
-import { Fx, COL } from './fx.js?v=87';
+import { Bowl } from './table3d.js?v=88';
+import { Ambient } from './ambient.js?v=88';
+import { Fx, COL } from './fx.js?v=88';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -253,7 +253,7 @@ const ICO = {
   shop: '<svg viewBox="0 0 24 24"><path d="M8.6 2.8h6.8l-1.9 3.6h-3z"/><path d="M9.8 7.4h4.4c4.2 2.4 6.6 6.2 6.6 9.6 0 3-2.8 4.4-8.8 4.4S3.2 20 3.2 17c0-3.4 2.4-7.2 6.6-9.6z"/><path d="M12 11v6.6M10 12.6c0-.9.9-1.4 2-1.4s2 .5 2 1.3-1 1.3-2 1.5-2 .6-2 1.5.9 1.4 2 1.4 2-.5 2-1.4" fill="none" stroke="#1b120b" stroke-width="1.3" stroke-linecap="round"/></svg>',
   cards: '<svg viewBox="0 0 24 24"><rect x="9.3" y="3.2" width="10.6" height="15" rx="1.8" transform="rotate(12 14.6 10.7)"/><rect x="4" y="5.2" width="10.6" height="15" rx="1.8" transform="rotate(-7 9.3 12.7)" stroke="#1b120b" stroke-width="1.1"/><path d="M9.3 9.6l1.6 3-1.6 3-1.6-3z" fill="#1b120b" transform="rotate(-7 9.3 12.7)"/></svg>',
   fight: '<svg viewBox="0 0 24 24"><path d="M21 2.6l-.6 3.8-9.9 9.9-1.9-1.9 9.9-9.9z"/><path d="M5.3 13.3l1.3-1.3 5.5 5.5-1.3 1.3z"/><path d="M6.4 17.2l.9.9-3 3a.7.7 0 01-1-1z"/><path d="M3 2.6l3.8.6 9.9 9.9-1.9 1.9-9.9-9.9z"/><path d="M18.7 13.3L17.4 12l-5.5 5.5 1.3 1.3z"/><path d="M17.6 17.2l-.9.9 3 3a.7.7 0 001-1z"/></svg>',
-  book: '<svg viewBox="0 0 24 24"><path d="M2.4 5.2c3.3-1.4 6.6-1.1 9.6 1v13.6c-3-2.1-6.3-2.4-9.6-1zM21.6 5.2c-3.3-1.4-6.6-1.1-9.6 1v13.6c3-2.1 6.3-2.4 9.6-1z"/><circle cx="16.6" cy="12" r="2.3" fill="none" stroke="#1b120b" stroke-width="1.1"/><circle cx="7.4" cy="12" r="2.3" fill="none" stroke="#1b120b" stroke-width="1.1"/></svg>',
+  book: '<svg viewBox="0 0 24 24"><path d="M6 2.8h12.6c.8 0 1.4.6 1.4 1.4v14.6H7a1.7 1.7 0 000 3.4h13v.2H7a3 3 0 01-3-3V4.8a2 2 0 012-2z"/><circle cx="12.4" cy="10.4" r="3.6" fill="none" stroke="#1b120b" stroke-width="1.2"/><path d="M12.4 7.6l.8 1.9 2 .2-1.5 1.3.5 2-1.8-1.1-1.8 1.1.5-2-1.5-1.3 2-.2z" fill="#1b120b"/></svg>',
   friends: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.7"/><path d="M2.3 20c.4-4 3.1-6.1 6.7-6.1s6.3 2.1 6.7 6.1z"/><circle cx="16.8" cy="7.6" r="3"/><path d="M16.3 12.7c3.3-.2 5.5 1.8 5.9 5.6h-4.6c-.2-2.3-.6-4-1.3-5.6z"/></svg>',
   swords: '<svg class="i-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M21 2.6l-.6 3.8-9.9 9.9-1.9-1.9 9.9-9.9zM5.3 13.3l1.3-1.3 5.5 5.5-1.3 1.3zM6.4 17.2l.9.9-3 3a.7.7 0 01-1-1zM3 2.6l3.8.6 9.9 9.9-1.9 1.9-9.9-9.9zM18.7 13.3L17.4 12l-5.5 5.5 1.3 1.3zM17.6 17.2l-.9.9 3 3a.7.7 0 001-1z"/></svg>',
   clock: '<svg class="i-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3 2"/></svg>',
@@ -371,7 +371,7 @@ $('#promo').addEventListener('click', () => { buzz(6); modal(`<div class="evimg 
 // profile, news, menu
 function profileModal() {
   const h = hunterLv();
-  const rows = DEMONS.map((d, i) => { const open = i < prog(), b = M.best && M.best[d.id]; return `<div class="pf-r${open ? '' : ' off'}"><span class="md" style="background-image:url(assets/${d.id}.webp)"></span><b>${d.name}</b>${open ? starsRow(M.stars[d.id] || 0) : `<span class="pf-l">${UI.lock}</span>`}<em class="num">${open && b ? `${b} ${plural(b, 'ход', 'хода', 'ходов')}` : '—'}</em></div>`; }).join('');
+  const rows = DEMONS.map((d, i) => { const open = i <= unlocked(), won = i < prog(), b = M.best && M.best[d.id]; return `<div class="pf-r${open ? '' : ' off'}"><span class="md" style="background-image:url(assets/${d.id}.webp)"></span><b>${d.name}</b>${open ? starsRow(M.stars[d.id] || 0) : `<span class="pf-l">${UI.lock}</span>`}<em class="num">${won && b ? `${b} ${plural(b, 'ход', 'хода', 'ходов')}` : won ? 'повержен' : open ? 'не повержен' : '—'}</em></div>`; }).join('');
   modal(`<div class="pf-head"><span class="pava"></span><span class="pf-crown">${ICO.crown}<b class="num">${h.L}</b></span></div><h2>Послушник</h2><p class="small">Охотник ${h.L}-го уровня · здоровье в бою ${HUNTER.hp} HP</p><div class="pf-xp"><div class="xpbar"><i style="width:${(h.x / h.need * 100).toFixed(1)}%"></i></div><em class="num">${h.x} / ${h.need} опыта</em></div><div class="pf-stats"><span><b class="num">${M.wins}</b>${plural(M.wins, 'победа', 'победы', 'побед')}</span><span><b class="num">${sumStars()}</b>${plural(sumStars(), 'звезда', 'звезды', 'звёзд')}</span><span><b class="num">${pathLv()}</b>путь круга</span></div><div class="pf-best"><div class="pf-cap">Круг I · Лень — лучшие бои</div>${rows}</div><p class="small">Опыт даётся за каждый бой, за победу — больше. Каждый уровень охотника: +2 к здоровью.</p><div class="mrow">${mClose}</div>`);
 }
 function newsModal() {
