@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=86';
-import { Ambient } from './ambient.js?v=86';
-import { Fx, COL } from './fx.js?v=86';
+import { Bowl } from './table3d.js?v=87';
+import { Ambient } from './ambient.js?v=87';
+import { Fx, COL } from './fx.js?v=87';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -474,11 +474,11 @@ function fitNames() {
   document.querySelectorAll('#fan .card .nm').forEach((el) => {
     el.style.fontSize = ''; const w = el.clientWidth; if (!w) return;
     let f = parseFloat(getComputedStyle(el).fontSize);
-    while (f > 9 && [...el.children].some((s) => s.offsetWidth > w)) { f -= 0.5; el.style.fontSize = f + 'px'; }
+    while (f > 10.5 && [...el.children].some((s) => s.offsetWidth > w)) { f -= 0.5; el.style.fontSize = f + 'px'; }
   });
 }
 function layoutHand() {
-  clearTimeout(layoutHand.t); layoutHand.t = setTimeout(fitNames, 420); requestAnimationFrame(fitNames);
+  requestAnimationFrame(fitNames);   // card width does not change while the fan moves, so one pass is enough
   fitTable();
   const fan = $('#fan'), els = [...fan.children], n = els.length; if (!n) return;
   fan.classList.toggle('n6', n >= 6);   // a full hand of 6 uses slimmer cards so each one shows more
@@ -519,7 +519,7 @@ function layoutHand() {
     let a = g.l, b = g.r;
     geo.forEach((o, j) => { if (j === i || o.z <= g.z) return; if (o.l > g.l && o.l < b) b = o.l; if (o.r < g.r && o.r > a && o.l <= g.l) a = o.r; });
     const L = (a - g.l) / g.sc, Wv = (b - a) / g.sc, el = els[i], full = Wv >= cw - 2 || Wv < 34;
-    el.style.setProperty('--l', '0px'); el.style.setProperty('--w', cw.toFixed(1) + 'px');   // card content stays centred on the card el.classList.toggle('open', full);
+    el.style.setProperty('--l', '0px'); el.style.setProperty('--w', cw.toFixed(1) + 'px'); el.classList.toggle('open', full);   // card content stays centred on the card
   });
 }
 function renderHand() {
@@ -636,7 +636,7 @@ function unkeep(id) {
   d.kept = false; F.order = (F.order || []).filter((x) => x !== id); bowl.give(id); bowl.reslot(F.order); buzz(8); renderAll();
 }
 function roll() { if (!canShake()) return; bowl.autoRoll(); }
-const snap = () => JSON.stringify({ order: F.order, dhp: F.dhp, dsh: F.dsh, dweak: F.dweak, php: F.php, block: F.block, next: F.next, mill: F.mill, dice: F.dice, played: F.played, dmgDone: F.dmgDone, strikes: F.strikes, burn: F.burn });
+const snap = () => JSON.stringify({ order: F.order, dhp: F.dhp, dsh: F.dsh, dweak: F.dweak, php: F.php, block: F.block, next: F.next, mill: F.mill, dice: F.dice, played: F.played, dmgDone: F.dmgDone, strikes: F.strikes, burn: F.burn, fb: !!F.fb });
 /* ================= HIT EFFECTS =================
    Game state changes at once (as before); what the player sees lags behind it by the flight of the card:
    the demon's health bar and the soul candles show V's values until the blow lands. */
