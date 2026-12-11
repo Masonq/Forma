@@ -1291,3 +1291,10 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 @keyframes fightglow{50%{filter:drop-shadow(0 6px 14px rgba(0,0,0,.7)) drop-shadow(0 0 22px rgba(255,70,30,.5))}}
 .gbtn[disabled]{filter:grayscale(.85) brightness(.55)}
 .gbtn.fight .lbl{white-space:nowrap;padding:0 14%;font-size:clamp(20px,6.2vmin,26px)}
+/* v86: the lair card keeps one height for every demon (the demon above no longer jumps), names on one line */
+.lc-name span{min-height:calc(3 * 1.35em);line-height:1.35}
+.lc-name b{white-space:nowrap}
+.node .md{margin:4px 0}
+.node.prince .md{margin:0}
+@media (max-height:700px){.node .md{margin:3px 0}.node.prince .md{margin:0}}
+#path .node{padding-top:0}
