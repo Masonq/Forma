@@ -654,3 +654,17 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .act-sm{font-size:14px;gap:5px}.act-sm svg{width:14px;height:14px}
 @media (max-width:370px){.act-sm{width:134px;font-size:12.5px}.act-sm svg{display:none}}
 @media (max-height:700px){.act-sm{font-size:12.5px}}
+
+/* v48: oval ritual bowl with the buttons set into it; cards at the bottom */
+.bowlwrap{position:relative;flex:none;z-index:3;margin:0 -10px}
+.bowlwrap .table3d{width:100%;margin:0;aspect-ratio:1792/768;background:center/100% 100% no-repeat url(assets/bowl3.webp)}
+.b-actions.v2.ontray{position:absolute;inset:0;height:auto;margin:0;padding:0;display:block;pointer-events:none;z-index:7}
+.ontray>button{position:absolute;pointer-events:auto;transform:translate(-50%,-50%)}
+.ontray>button:active{transform:translate(-50%,-50%) scale(.94)}
+.ontray .rollbtn{left:49.4%;top:63.3%;width:17.5%;height:auto;aspect-ratio:268/320;margin:0;padding-top:4%}
+.ontray .rollbtn .rl{font-size:clamp(11px,3.2vw,14px)}
+.ontray .act-sm{top:64%;width:27%;height:auto;aspect-ratio:600/172;font-size:clamp(11px,3.2vw,13.5px);gap:4px}
+.ontray .act-sm svg{width:12px;height:12px}
+.ontray #b-undo{left:23%}
+.ontray #b-end{left:76.5%}
+@media (max-width:370px){.ontray .act-sm svg{display:none}}

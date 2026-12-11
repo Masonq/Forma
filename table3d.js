@@ -5,20 +5,21 @@ import * as CANNON from './lib/cannon-es.js';
 
 export const FACES = ['blade', 'blade', 'fire', 'fire', 'seal', 'eye']; // +x -x +y -y +z -z
 const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((v) => new THREE.Vector3(...v));
-// Table image table.webp (1536x540): velvet floor centre (770,260) px, half-width 570 px; notches at y=366
-const IMG = { w: 1536, h: 770, cx: 768, cy: 285, a: 570, notchY: 372, notchX: [384, 582, 766, 950, 1144] };
-const HW = 4.0, HD = 0.835; // deeper than a tumbling die's widest diagonal (1.6), or a die can wedge between the walls and hang in the air  // HW: scale (velvet half-width in world units); HD: velvet floor half-depth
-// the velvet floor is a trapezoid in the painting: narrower at the back wall than at the front rim
-const WB = 3.85, WF = 4.1;
-const xLim = (z) => WB + (Math.max(-HD, Math.min(HD, z - CZ_)) + HD) / (2 * HD) * (WF - WB);
+// Bowl image bowl3.webp (1792x768): oval velvet floor centred at (886,250) px; floor half-width 600 px <-> 4 world units
+const IMG = { w: 1792, h: 768, cx: 886, cy: 250, a: 600 };
+const HW = 4.0;
 const PPU = IMG.a / HW;
 const ELEV = Math.PI / 6;    // 30 degrees
 const VIEW = IMG.w / PPU;
-const CX = (IMG.cx - IMG.w / 2) / PPU, CZ = -0.115, CZ_ = -0.115;  // back wall at -0.95, front at +0.72
+const CX = (IMG.cx - IMG.w / 2) / PPU, CZ = 0, CZ_ = 0;
+// the floor is an ellipse: half-width FA, half-depth FB (80 px on screen at 30 deg). Deeper than a tumbling die's diagonal (1.6).
+const FA = 4.0, FB = 80 / (Math.sin(ELEV) * PPU), HD = FB, WB = FA * 0.94, WF = FA;
+const xLim = (z) => FA * Math.sqrt(Math.max(0.02, 1 - Math.pow((z - CZ_) / FB, 2)));
 const DIE = 0.92, HALF = DIE / 2;
-const KEEP_S = 0.84;
-// a kept die sits down in its socket: the centre of its bottom face projects onto the socket centre on the rim, a bit below the rim surface
-const NOTCH = IMG.notchX.map((x) => { const yb = -0.12, yc = yb + HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((IMG.notchY - IMG.cy) / PPU + yb * Math.cos(ELEV)) / Math.sin(ELEV)); });
+const KEEP_S = 0.72;
+// kept dice stand on the far rim of the bowl, along its curve (image points of the rim band), filled from the middle outwards
+const RIM = [[886, 108], [710, 111], [1062, 111], [534, 121], [1238, 121]];
+const NOTCH = RIM.map(([x, y]) => { const yb = 0.45, yc = yb + HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((y - IMG.cy) / PPU + yb * Math.cos(ELEV)) / Math.sin(ELEV)); });
 const EX = 1.75;            // canvas extends this fraction of the bowl height above it, so flying dice are never cut
 const UP = new THREE.Vector3(0, 1, 0);
 const HOLD_Y = 3.0;        // height the dice hover at while held in the hand
@@ -38,7 +39,7 @@ export class Bowl {
     const key = new THREE.DirectionalLight(0xfff0d8, 2.0); key.position.set(-4, 14, 10); key.castShadow = true;
     key.shadow.mapSize.set(1024, 1024); Object.assign(key.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: 1, far: 40 }); key.shadow.bias = -0.0008; this.scene.add(key);
     this.warm = new THREE.PointLight(0xff9a4a, 18, 14, 1.6); this.warm.position.set(-3.5, 3, 6); this.scene.add(this.warm);
-    const sc = new THREE.Mesh(new THREE.PlaneGeometry(WF * 2 + 1, HD * 2 + 1), new THREE.ShadowMaterial({ opacity: 0.45 }));
+    const sc = new THREE.Mesh(new THREE.PlaneGeometry(FA * 2 + 1, FB * 2 + 1), new THREE.ShadowMaterial({ opacity: 0.45 }));
     sc.rotation.x = -Math.PI / 2; sc.position.set(CX, 0.002, CZ); sc.receiveShadow = true; this.scene.add(sc);
     this._physics();
     const L = new THREE.TextureLoader();
@@ -67,10 +68,14 @@ export class Bowl {
     w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mFloor, { friction: 0.5, restitution: 0.3 }));
     const g = this.ground = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: this.mFloor }); g.quaternion.setFromEuler(-Math.PI / 2, 0, 0); w.addBody(g);
     const box = (x, y, z, hx, hy, hz, ry = 0) => { const b = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(hx, hy, hz)), material: this.mWall }); b.position.set(x, y, z); if (ry) b.quaternion.setFromEuler(0, ry, 0); w.addBody(b); };
-    const T = 1.5, ang = Math.atan2(WF - WB, 2 * HD), mid = (WB + WF) / 2, len = Math.hypot(2 * HD, WF - WB) / 2 + 1.2;
-    box(CX - mid - T * Math.cos(ang), 6, CZ, T, 6, len, -ang); box(CX + mid + T * Math.cos(ang), 6, CZ, T, 6, len, ang);
-    box(CX, 6, CZ - HD - T, WF + 1, 6, T); box(CX, 6, CZ + HD + T, WF + 1, 6, T);
-    const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(WF + 2, 0.5, HD + 2)) }); lid.position.set(CX, 12.5, CZ); w.addBody(lid);
+    const T = 1.5, N = 40;
+    for (let k = 0; k < N; k++) {
+      const t = (k + 0.5) / N * Math.PI * 2, px = FA * Math.cos(t), pz = FB * Math.sin(t);
+      let nx = Math.cos(t) / FA, nz = Math.sin(t) / FB; const nl = Math.hypot(nx, nz); nx /= nl; nz /= nl;
+      const t2 = (k + 1) / N * Math.PI * 2, t1 = k / N * Math.PI * 2, L = Math.hypot(FA * (Math.cos(t2) - Math.cos(t1)), FB * (Math.sin(t2) - Math.sin(t1))) / 2 + 0.12;
+      box(CX + px + nx * T, 6, CZ + pz + nz * T, T, 6, L, Math.atan2(-nz, nx));
+    }
+    const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(FA + 3, 0.5, FB + 3)) }); lid.position.set(CX, 12.5, CZ); w.addBody(lid);
     // hand: spring-damper forces every physics sub-step, so contacts between dice are always resolved (no dice merging)
     w.addEventListener('preStep', () => this._holdForces());
   }
@@ -240,17 +245,20 @@ export class Bowl {
     // Upright every die where it lies. The tray is one die deep, so dice resting on or against each other are spread
     // left/right by the smallest amount that frees them (no jumping across the tray).
     const res = {}, GAP = DIE * 1.04;
-    const it = fr.map((d) => { const fi = d.upIdx != null ? d.upIdx : this._face(d), p = d.mesh.position.clone(); p.y = HALF; p.z = Math.max(CZ - HD + HALF * 1.05, Math.min(CZ + HD - HALF * 1.05, p.z)); return { d, fi, p, x0: p.x }; });
-    const L = xLim(CZ) - HALF * 1.3; it.sort((a, b) => a.p.x - b.p.x);
-    for (let pass = 0; pass < 40; pass++) {
+    const it = fr.map((d) => { const fi = d.upIdx != null ? d.upIdx : this._face(d), p = d.mesh.position.clone(); p.y = HALF; p.z = Math.max(CZ - HD + HALF * 1.05, Math.min(CZ + HD - HALF * 1.05, p.z)); return { d, fi, p, x0: p.x, z0: p.z }; });
+    const inside = (p) => { p.z = Math.max(CZ - FB + HALF * 1.05, Math.min(CZ + FB - HALF * 1.05, p.z)); const L = xLim(p.z) - HALF * 1.35; p.x = Math.max(CX - L, Math.min(CX + L, p.x)); };
+    for (let pass = 0; pass < 60; pass++) {
       let moved = false;
-      for (let k = 0; k + 1 < it.length; k++) { const a = it[k], b = it[k + 1], ov = GAP - (b.p.x - a.p.x); if (ov > 0.001) { a.p.x -= ov / 2; b.p.x += ov / 2; moved = true; } }
-      for (const o of it) o.p.x = Math.max(CX - L, Math.min(CX + L, o.p.x));
+      for (let a = 0; a < it.length; a++) for (let b = a + 1; b < it.length; b++) {
+        const A = it[a].p, B = it[b].p; let dx = B.x - A.x, dz = B.z - A.z, dd = Math.hypot(dx, dz);
+        if (dd < GAP) { if (dd < 1e-4) { dx = 1; dz = 0; dd = 1; } const k = (GAP - dd) / 2 / dd; A.x -= dx * k; A.z -= dz * k; B.x += dx * k; B.z += dz * k; moved = true; }
+      }
+      for (const o of it) inside(o.p);
       if (!moved) break;
     }
     for (const o of it) {
       const { d, fi, p } = o, cur = AXES[fi].clone().applyQuaternion(d.mesh.quaternion);
-      this.lastMove = Math.max(this.lastMove || 0, Math.abs(p.x - o.x0));
+      this.lastMove = Math.max(this.lastMove || 0, Math.hypot(p.x - o.x0, p.z - o.z0));
       if (cur.y < 0.985 || d.mesh.position.distanceTo(p) > 0.05) { const q = new THREE.Quaternion().setFromUnitVectors(cur, UP).multiply(d.mesh.quaternion.clone()); this._out(d); this.tween(d.mesh, p, q, 0.24, () => this._resync(d), d.mesh.position.y > HALF + 0.3 ? 0.35 : 0); }
       d.value = d.faces[fi]; res[d.id] = d.value;
     }
