@@ -586,7 +586,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .p-deck .card{position:relative;cursor:pointer;transition:opacity .15s,filter .15s,transform .15s}
 .p-deck .card.out{opacity:.38;filter:grayscale(.75)}
 .p-deck .card.indeck{box-shadow:0 0 0 2px var(--gold2),0 0 12px rgba(226,174,76,.45)}
-.card.indeck::after{content:'✓';position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;border-radius:50%;background:var(--gold2);color:#1a0f06;font:800 11px/18px var(--sans);text-align:center;box-shadow:0 1px 4px #000}
+.card.indeck::after{content:'✓';position:absolute;right:-5px;top:-5px;width:18px;height:18px;border-radius:50%;background:var(--gold2);color:#1a0f06;font:800 11px/18px var(--sans);text-align:center;box-shadow:0 1px 4px #000}
 .p-deck .card.out:active,.p-deck .card.indeck:active{transform:scale(.95)}
 .dkbtn{display:block;width:100%;margin:6px 0 4px;height:28px;border-radius:14px;border:1px solid rgba(226,174,76,.45);background:rgba(10,6,4,.6);color:var(--ink2);font:700 12px var(--sans)}
 .dkbtn.on{background:linear-gradient(180deg,#e7b65a,#a8742a);color:#1a0f06;border-color:#f3d28a}
