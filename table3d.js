@@ -140,7 +140,7 @@ export class Bowl {
       this.tweens = this.tweens.filter((t) => t.obj !== d.mesh); this._resync(d); this._in(d); d.body.wakeUp();
       d.body.velocity.set((Math.random() - .5) * 3, 9 + Math.random() * 3, (Math.random() - .5) * 2);
       d.orb = { r: k === 0 ? 0 : 0.62, ph: k / Math.max(1, n - 1) * 6.283, w: 1.6 + Math.random() * 1.2, h: (k % 3) * 0.32, bw: 5 + Math.random() * 3 };
-      d.spin = new THREE.Vector3((Math.random() - .5) * 2, (Math.random() - .5) * 2, (Math.random() - .5) * 2).normalize().multiplyScalar(16 + Math.random() * 8);
+      d.spin = new THREE.Vector3((Math.random() - .5) * 2, (Math.random() - .5) * 2, (Math.random() - .5) * 2).normalize().multiplyScalar(30 + Math.random() * 10);
     });
     const p = target || this._worldAt(cx, cy); p.y = Math.max(p.y, 2.2);
     this._hold = { p, s: [{ p: p.clone(), t: performance.now() }], lifted: !!target, y0: p.y };
@@ -153,6 +153,7 @@ export class Bowl {
   }
   _aim(cx, cy) {
     if (!this._hold) return; const p = this._worldAt(cx, cy), t = performance.now();
+    { const H = this._hold, q0 = H.p, l = H.s[H.s.length - 1], dt = Math.max(0.008, (t - l.t) / 1000); H.v = H.v || new THREE.Vector3(); H.v.lerp(new THREE.Vector3((p.x - q0.x) / dt, (p.y - q0.y) / dt, 0), 0.5); }
     const q = this._hold.p; this._hold.power = (this._hold.power || 0) + Math.hypot(p.x - q.x, p.y - q.y) * 90; if (this._hold.power > 900 && !this._hold.full) { this._hold.full = true; this.onPower && this.onPower(); }
     this._hold.p = p; if (p.y > 3.3) this._hold.lifted = true; this._hold.s.push({ p: p.clone(), t }); while (this._hold.s.length > 2 && t - this._hold.s[0].t > 110) this._hold.s.shift();
   }
@@ -166,8 +167,10 @@ export class Bowl {
       b.force.x += (tx - b.position.x) * 160 - b.velocity.x * 16;
       b.force.y += (ty - b.position.y) * 160 - b.velocity.y * 16 + g;
       b.force.z += (tz - b.position.z) * 160 - b.velocity.z * 16;
-      const sx = b.velocity.z * 1.4 + d.spin.x, sz = -b.velocity.x * 1.4 + d.spin.z;
-      b.torque.x += (sx - b.angularVelocity.x) * 2.2; b.torque.y += (d.spin.y - b.angularVelocity.y) * 2.2; b.torque.z += (sz - b.angularVelocity.z) * 2.2;
+      // "blender": every die spins hard all the time; moving the finger sets the direction it rolls (sideways -> roll around z, up/down -> around x)
+      const hv = h.v || { x: 0, y: 0 }, mv = Math.min(1, Math.hypot(hv.x, hv.y) / 12);
+      let sx = d.spin.x - hv.y * 4.5, sy = d.spin.y, sz = d.spin.z - hv.x * 4.5; const m = Math.hypot(sx, sy, sz), cap = 38 + mv * 30; if (m > cap) { sx *= cap / m; sy *= cap / m; sz *= cap / m; }
+      b.torque.x += (sx - b.angularVelocity.x) * 14; b.torque.y += (sy - b.angularVelocity.y) * 14; b.torque.z += (sz - b.angularVelocity.z) * 14;
     }
   }
   // release: the dice drop out of the hand almost where they are, keeping some of the swing, and land in the tray
@@ -185,7 +188,7 @@ export class Bowl {
       const toC = (CX - b.position.x) * 1.1 + spread, toZ = (CZ + 0.15 - b.position.z) * 3;
       b.velocity.set(hx + toC + (Math.random() - .5) * 3, -5 - down - Math.random() * 3, toZ + 2 + (Math.random() - .5) * 2);
       const sg = () => (Math.random() < 0.5 ? -1 : 1), S = 16 + pw * 12;
-      b.angularVelocity.set(sg() * (S + Math.random() * 10), sg() * (4 + Math.random() * 8), sg() * (S + Math.random() * 10));
+      const w0 = b.angularVelocity; b.angularVelocity.set(w0.x * 0.7 + sg() * (S * 0.5 + Math.random() * 6), w0.y * 0.5 + sg() * (2 + Math.random() * 5), w0.z * 0.7 + sg() * (S * 0.5 + Math.random() * 6));  // keeps the spin it had in the hand
     }
     // flash of rings around the falling dice, like in the reference
     fr.slice(0, 3).forEach((d, k) => setTimeout(() => this._ring(d.body.position.x, d.body.position.z, 0.9, d.body.position.y, k % 2 ? 0x8fe6ff : 0xffc860), k * 40));
@@ -200,13 +203,13 @@ export class Bowl {
     const snap = B.map((b) => ({ p: b.position.clone(), q: b.quaternion.clone(), v: b.velocity.clone(), a: b.angularVelocity.clone(), s: b.sleepState, t: b.timeLastSleepy }));
     const t0 = w.time, n0 = w.stepnumber; this._sim = true;
     const still = () => B.every((b) => b.sleepState === CANNON.Body.SLEEPING || (b.velocity.length() < 0.18 && b.angularVelocity.length() < 0.3));
-    let n = 0; while (n < 330) { w.step(1 / 120); n++; if (n > 42 && still()) break; }
+    let n = 0; while (n < 600) { w.step(1 / 120); n++; if (n > 42 && still()) break; }
     const up = B.map((b) => { const q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); let best = 0, by = -2; AXES.forEach((ax, i) => { const y = ax.clone().applyQuaternion(q).y; if (y > by) { by = y; best = i; } }); return best; });
     B.forEach((b, i) => { const o = snap[i]; b.position.copy(o.p); b.quaternion.copy(o.q); b.velocity.copy(o.v); b.angularVelocity.copy(o.a); b.sleepState = o.s; b.timeLastSleepy = o.t; b.force.setZero(); b.torque.setZero(); });
     w.time = t0; w.stepnumber = n0; this._sim = false;
     this.settleAt = n0 + n;
     fr.forEach((d, i) => {
-      const want = FACES[Math.floor(Math.random() * FACES.length)], u = up[i]; d.want = want;
+      const want = FACES[Math.floor(Math.random() * FACES.length)], u = up[i]; d.want = want; d.upIdx = u;
       if (d.faces[u] !== want) { const j = d.faces.findIndex((f, k) => f === want && k !== u); [d.faces[u], d.faces[j]] = [d.faces[j], d.faces[u]]; [d.mats[u], d.mats[j]] = [d.mats[j], d.mats[u]]; d.mesh.material = d.mats.slice(); }
     });
   }
@@ -220,7 +223,7 @@ export class Bowl {
     const A = this._auto; if (!A || !this._hold) { this._auto = null; return; } const el = this.time - A.t0, up = Math.min(1, el / 0.18);
     // like a hand: up, a wide swing across the tray and back, then let go above the middle
     const sw = Math.sin(el / 0.9 * Math.PI * 1.5);
-    this._hold.p.set(CX + A.dir * 2.4 * sw, 2.2 + up * 2.2 + Math.abs(Math.sin(el * 9)) * 0.35, CZ);
+    const np = new THREE.Vector3(CX + A.dir * 2.4 * sw, 2.2 + up * 2.2 + Math.abs(Math.sin(el * 9)) * 0.35, CZ); this._hold.v = np.clone().sub(this._hold.p).multiplyScalar(60); this._hold.p.copy(np);
     if (el > 0.45 && !this._hold.full) { this._hold.full = true; this._hold.power = 900; this.onPower && this.onPower(); }
     if (el > 0.9) { this._auto = null; this._release(new THREE.Vector3(-A.dir * 6, -4, 0)); }
   }
@@ -236,7 +239,7 @@ export class Bowl {
     // Upright every die where it lies. The tray is one die deep, so dice resting on or against each other are spread
     // left/right by the smallest amount that frees them (no jumping across the tray).
     const res = {}, GAP = DIE * 1.04;
-    const it = fr.map((d) => { const fi = this._face(d), p = d.mesh.position.clone(); p.y = HALF; p.z = Math.max(CZ - HD + HALF * 1.05, Math.min(CZ + HD - HALF * 1.05, p.z)); return { d, fi, p, x0: p.x }; });
+    const it = fr.map((d) => { const fi = d.upIdx != null ? d.upIdx : this._face(d), p = d.mesh.position.clone(); p.y = HALF; p.z = Math.max(CZ - HD + HALF * 1.05, Math.min(CZ + HD - HALF * 1.05, p.z)); return { d, fi, p, x0: p.x }; });
     const L = xLim(CZ) - HALF * 1.3; it.sort((a, b) => a.p.x - b.p.x);
     for (let pass = 0; pass < 40; pass++) {
       let moved = false;
