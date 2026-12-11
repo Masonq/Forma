@@ -327,6 +327,8 @@ export class Bowl {
   }
   spend(id) { const d = this.dice[id]; { this._out(d); this._clip(d, false); const p = d.mesh.position.clone(); p.y += 2; this.tween(d.mesh, p, d.mesh.quaternion.clone(), 0.3, () => { d.mesh.visible = false; }, 0, 0.05); } d.state = 'used'; }
   setGlow(ids) { this.glow = new Set(ids); }
+  // where a die is on the page (viewport px), for effects that start from it
+  screenPos(id) { const d = this.dice[id]; if (!d) return null; const r = this.renderer.domElement.getBoundingClientRect(), v = d.mesh.position.clone().project(this.camera); return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height }; }
   tween(obj, pos, quat, dur, done, arc = 0, s1 = null) { this.tweens = this.tweens.filter((t) => t.obj !== obj); const mv = pos.clone().sub(obj.position); mv.y = 0; const roll = mv.length() > 0.45 && arc === 0 ? new THREE.Vector3(mv.z, 0, -mv.x).normalize() : null;
     this.tweens.push({ obj, p0: obj.position.clone(), p1: pos.clone(), q0: obj.quaternion.clone(), q1: quat.clone(), s0: obj.scale.x, s1: s1 ?? obj.scale.x, t: 0, dur, done, arc, roll }); }
   pick(x, y) {

@@ -1,5 +1,6 @@
-import { Bowl } from './table3d.js?v=71';
-import { Ambient } from './ambient.js?v=71';
+import { Bowl } from './table3d.js?v=72';
+import { Ambient } from './ambient.js?v=72';
+import { Fx, COL } from './fx.js?v=72';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -359,10 +360,10 @@ const atkVal = (x) => Math.max(0, x.v - F.dweak);
 const moveText = (m) => m.map((x) => x.t === 'atk' ? `Удар ${atkVal(x)}${x.n ? '×' + x.n : ''}` : x.t === 'shield' ? `Щит ${x.v}` : `Сон, щит ${x.v}`).join(' + ');
 function incoming() { let t = 0; moveOf(F.mi).forEach((x) => { if (x.t === 'atk') t += atkVal(x) * (x.n || 1); }); return t; }
 function renderTop() {
-  $('#d-name').textContent = D.name; $('#d-hpn').textContent = `${Math.max(0, F.dhp)} / ${D.hp}`;
+  const dhp = shownDhp(); $('#d-name').textContent = D.name; $('#d-hpn').textContent = `${dhp} / ${D.hp}`;
   const seg = $('#dseg'), N = Math.ceil(D.hp / 10);
   if (seg.children.length !== N) seg.innerHTML = '<i></i>'.repeat(N);
-  [...seg.children].forEach((el, i) => { const lo = i * 10, hi = Math.min(D.hp, lo + 10), v = Math.max(0, Math.min(hi, F.dhp) - lo), p = v / (hi - lo) * 100; el.className = v <= 0 ? 'off' : p < 100 ? 'part' : ''; el.style.setProperty('--p', p + '%'); });
+  [...seg.children].forEach((el, i) => { const lo = i * 10, hi = Math.min(D.hp, lo + 10), v = Math.max(0, Math.min(hi, dhp) - lo), p = v / (hi - lo) * 100; el.className = v <= 0 ? 'off' : p < 100 ? 'part' : ''; el.style.setProperty('--p', p + '%'); });
   const m = moveOf(F.mi);
   $('#intent').innerHTML = invisible() ? `<div class="it">${ICON.unknown}<small>невидим</small></div>` : m.map((x) => x.t === 'atk' ? `<div class="it atk">${ICON.atk}<b>${atkVal(x)}${x.n ? '×' + x.n : ''}</b><small>удар</small></div>` : `<div class="it def">${ICON.shield}<b>${x.v}</b><small>${x.t === 'sleep' ? 'сон' : 'щит'}</small></div>`).join('');
   $('#nextint').textContent = 'далее: ' + moveText(moveOf(F.mi + 1)).toLowerCase();
@@ -375,13 +376,12 @@ function renderMe() {
   $('#php').textContent = Math.max(0, F.php);
   $('#hpLiq').style.setProperty('--p', Math.max(0, F.php) / HUNTER.hp * 100 + '%'); $('#gHp').classList.toggle('low', F.php <= HUNTER.hp * 0.3);
   const after = Math.max(0, F.php - Math.max(0, incoming() - F.block));
-  $('#pphp').textContent = ''; $('#hpLiq').style.setProperty('--a', (after < F.php && !F.over ? after : Math.max(0, F.php)) / HUNTER.hp * 100 + '%');
+  $('#pphp').textContent = ''; $('#hpLiq').style.setProperty('--a', (after < F.php && !F.over && !F.atk ? after : Math.max(0, F.php)) / HUNTER.hp * 100 + '%');
   $('#pblock').innerHTML = F.block ? `${ICON.shield}${F.block}` : '';
   $('#pns').innerHTML = F.next ? `${ICON.atk}+${F.next}` : '';
   $('#pburn').innerHTML = F.burn ? `${ICON.fire}${F.burn}` : '';
-  [...$('#chalice').children].forEach((c, i) => { const on = i < F.mill; if (on && !c.classList.contains('on')) { c.classList.remove('lit'); void c.offsetWidth; c.classList.add('lit'); } c.classList.toggle('on', on); });
+  renderCandles();
   $('#phpmax').textContent = ' / ' + HUNTER.hp;
-  $('#chalice').classList.toggle('full', F.mill >= MILL_MAX);
   $('#vign').classList.toggle('low', F.php > 0 && F.php < HUNTER.hp * 0.25);
 }
 function renderDice() {
@@ -417,6 +417,7 @@ function layoutHall() {
   // the demon stands behind the altar: his lower part is hidden by it
   const art = $('#demonArt'), top = 92, dh = (rimY - top) / 0.8; Object.assign(art.style, { top: top + 'px', height: dh + 'px' });
   window.__amb && window.__amb.setHall(D.id, s, t);
+  fx && fx.syncArt();
   bowl && bowl.resize();
 }
 addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) { layoutHall(); layoutHand(); } });
@@ -519,14 +520,15 @@ function ensureBowl() {
   bowl.onHoldCancel = () => { F.busy = false; renderAll(); };
   bowl.onShakeStart = () => { F.busy = true; F.rollsLeft--; F.rolled = true; F.dice.forEach((d) => { if (!d.kept && !d.used) d.v = null; }); renderAll(); };
   bowl.onSettle = (res) => { for (const [id, v] of Object.entries(res)) F.dice[+id].v = v; F.busy = false; buzz(6); renderAll(); };
-  window.__g = { get F() { return F; }, bowl, play, endTurn, renderAll, pick: (i) => { D = DEMONS[i]; } };
+  window.__g = { get F() { return F; }, bowl, play, endTurn, renderAll, pick: (i) => { D = DEMONS[i]; }, get fx() { return fx; }, V };
   bowl.onTapDie = (id, state) => (state === 'kept' ? unkeep(id) : keep(id));
 }
 function startBattle() {
   F = { dhp: D.hp, dsh: 0, dweak: 0, php: HUNTER.hp, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3 };
   hoverCard = null; handFocus = -1; $('#fan').innerHTML = ''; $('#fan').dataset.sig = '';
   const art = $('#demonArt'); art.className = 'demon-art'; art.src = `assets/${D.id}2.webp?v=2`;
-  show('s-battle'); ensureBowl(); if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt')); layoutHall(); newTurn();
+  show('s-battle'); ensureBowl(); if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt'));
+  if (!fx) fx = new Fx($('#s-battle'), art); resetFx(); layoutHall(); newTurn();
 }
 async function newTurn() {
   F.turn++; F.order = []; F.played = []; F.rolled = false; F.next = 0; F.block = 0; F.hist = []; F.strikes = 0;
@@ -536,7 +538,7 @@ async function newTurn() {
   if (F.turn > 30) return finish(false, 'Рассвет. Демон ушёл с первыми лучами.');
   renderAll();
   if (F.burn > 0) {
-    F.busy = true; renderButtons(); const b = F.burn; F.php -= b; F.lostHp += b; F.burn--; pop(`−${b}`, 'Горение', 'red', 'me'); renderAll(); await sleep(700); F.busy = false;
+    F.busy = true; renderButtons(); const b = F.burn, before = Math.max(0, F.php); F.php -= b; F.lostHp += b; F.burn--; burnFx(`−${b}`, 'Горение'); fx.trail($('#hpLiq'), before / HUNTER.hp, Math.max(0, F.php) / HUNTER.hp); renderAll(); await sleep(700); F.busy = false;
     if (F.php <= 0) return finish(false, 'Огонь Амона догорел вместе с тобой.');
     renderAll();
   }
@@ -551,45 +553,188 @@ function unkeep(id) {
 }
 function roll() { if (!canShake()) return; bowl.autoRoll(); }
 const snap = () => JSON.stringify({ order: F.order, dhp: F.dhp, dsh: F.dsh, dweak: F.dweak, php: F.php, block: F.block, next: F.next, mill: F.mill, dice: F.dice, played: F.played, dmgDone: F.dmgDone, strikes: F.strikes, burn: F.burn });
-function pop(text, sub, cls, where) {
-  const el = document.createElement('div'); el.className = 'dmgpop' + (cls ? ' ' + cls : ''); el.innerHTML = text + (sub ? `<small>${sub}</small>` : '');
-  el.style.top = where === 'me' ? '48%' : '18%'; $('#s-battle').appendChild(el); setTimeout(() => el.remove(), 1000);
+/* ================= HIT EFFECTS =================
+   Game state changes at once (as before); what the player sees lags behind it by the flight of the card:
+   the demon's health bar and the soul candles show V's values until the blow lands. */
+let fx = null;
+const V = { pend: [], gen: 0, mill: null, after: 0, wisps: 0, flare: false, soul: null, lit8: false };
+const FLAV = { slash: 'blade', whirl: 'blade', judgment: 'blade', bleed: 'blade', cut: 'buff', fireball: 'fire', inferno: 'fire', brand: 'fire', censer: 'fire', relic: 'holy', ward: 'shield', wall: 'shield', chains: 'eye', eclipse: 'eye' };
+const FSPR = { blade: 'gold', fire: 'fire', holy: 'gold', eye: 'violet', shield: 'blue', buff: 'gold' };
+const DSPR = { blade: 'gold', fire: 'fire', seal: 'blue', eye: 'violet' };
+const shownDhp = () => Math.max(0, Math.min(D.hp, F.dhp + V.pend.reduce((a, h) => a + h.real, 0)));
+const unpend = (h) => { const i = V.pend.indexOf(h); if (i >= 0) V.pend.splice(i, 1); };
+function resetFx() { fx && fx.cancelFlights(); V.gen++; V.pend = []; V.mill = null; V.after = 0; V.wisps = 0; V.flare = false; V.soul = null; V.lit8 = false; }
+function renderCandles() {
+  const n = V.mill ?? F.mill;
+  [...$('#chalice').children].forEach((c, i) => { const on = i < n; if (on && !c.classList.contains('on')) { c.classList.remove('lit'); void c.offsetWidth; c.classList.add('lit'); } c.classList.toggle('on', on); });
+  $('#chalice').classList.toggle('full', n >= MILL_MAX);
+}
+function settleCandles() { if (!V.wisps && !V.flare) { V.mill = null; renderCandles(); } }
+const barPt = () => { const r = fx.rel($('#hpLiq')); return { x: r.cx, y: r.cy, r }; };
+const numAbove = () => { const r = fx.rel($('#gHp')); return r.y - 34; };
+// the used dice flare up, and a soul wisp flies from each to its candle on the altar rim
+function diceFx(used, from, lightN) {
+  const gen = V.gen, cs = [...$('#chalice').children];
+  if (V.mill === null) V.mill = from;
+  used.forEach((d, i) => {
+    const sp = bowl.screenPos(d.id); if (!sp) return; const p = fx.relPt(sp.x, sp.y), spr = DSPR[d.v] || 'gold';
+    fx.glow(p.x, p.y, 34, spr, 340, i * 30); fx.ring(p.x, p.y, 8, 34, 2, COL[spr], 340, i * 30, 0.6);
+    fx.sparks(p.x, p.y, 7, spr, { speed: 260, grav: -260, life: 0.35, len: 16, w: 2 });
+    const idx = from + i, lights = i < lightN, c = cs[Math.min(MILL_MAX - 1, idx)], cr = fx.rel(c), delay = 90 + i * 60, dur = 380;
+    V.wisps++;
+    fx.wisp(p.x, p.y - 6, cr.cx, cr.y + cr.h * 0.18, dur, delay, 'teal');
+    setTimeout(() => {
+      if (gen !== V.gen) return; V.wisps--;
+      if (lights) { if (V.flare) V.after = Math.max(V.after, (idx % MILL_MAX) + 1); else { V.mill = Math.max(V.mill ?? 0, idx + 1); renderCandles(); if (V.mill >= MILL_MAX) { V.lit8 = true; soulStrike(); } } }
+      settleCandles();
+    }, delay + dur);
+  });
+}
+// all eight candles flare, a spirit strike hits the demon, the candles go out
+async function soulStrike() {
+  if (!V.lit8 || !V.soul || V.flare) return;
+  const hit = V.soul; V.soul = null; V.lit8 = false; V.flare = true;
+  const cs = [...$('#chalice').children];
+  cs.forEach((c, i) => { const r = fx.rel(c); fx.glow(r.cx, r.y + r.h * 0.2, 26, 'teal', 520, i * 22); c.animate([{ transform: 'scale(1)', filter: 'brightness(1)' }, { transform: 'scale(1.3)', filter: 'brightness(2.4)', offset: 0.45 }, { transform: 'scale(1)', filter: 'brightness(1)' }], { duration: 480, delay: i * 22, easing: 'ease-out' }); });
+  buzz([10, 30, 10]);
+  await wait(190);
+  const p = fx.hitPoint();
+  cs.forEach((c, i) => { const r = fx.rel(c); fx.beam(r.cx, r.y + r.h * 0.15, p.x + (i - 3.5) * 3, p.y + 6, 1.6, COL.teal, 380, i * 14, 16); });
+  const ch = fx.rel($('#chalice')); fx.beam(ch.cx, ch.y, p.x, p.y, 5, COL.teal, 420, 60, 8);
+  await wait(150);
+  const before = shownDhp(); unpend(hit); const after = shownDhp();
+  fx.tintFlash('rgb(150,255,230)', 0.9, 360); fx.recoil(1.2); fx.shake(4, 300);
+  fx.glow(p.x, p.y, 120, 'teal', 420); fx.ring(p.x, p.y, 10, 150, 4, COL.teal, 520, 0, 0.55); fx.rays(p.x, p.y, 12, 150, COL.teal, 420);
+  fx.sparks(p.x, p.y, 26, 'teal', { speed: 640, core: 'ice' }); fx.dots(p.x, p.y, 14, 'teal', { speed: 220, size: 18, life: 0.8 });
+  fx.num(p.x, p.y - 8, hit.real, 'Чаша душ', 'n-soul', true);
+  barHit(before, after);
+  V.mill = 0; renderCandles();
+  cs.forEach((c) => { const r = fx.rel(c); fx.dots(r.cx, r.y + r.h * 0.1, 3, 'teal', { speed: 30, vy: -50, life: 0.7, size: 10, a: 0.6 }); });
+  await wait(380);
+  V.flare = false; V.mill = V.after; V.after = 0; renderCandles(); settleCandles();
+}
+function barHit(before, after) {
+  renderTop(); const bar = $('.dhp'); fx.jiggle(bar, 4, 320); fx.trail(bar, before / D.hp, after / D.hp, 2);
+}
+// a card lands on the demon
+function demonImpact(id, hit, sub) {
+  const fl = FLAV[id] || 'blade', p = fx.hitPoint(), k = Math.max(0.75, Math.min(1.7, hit.dmg / 16)), big = hit.real >= 20;
+  const before = shownDhp(); unpend(hit); const after = shownDhp();
+  const W = fx.s.clientWidth;
+  if (fl === 'blade') {
+    const n = id === 'whirl' ? 3 : id === 'judgment' ? 2 : id === 'bleed' ? 2 : 1, L = W * (id === 'judgment' ? 0.78 : 0.55);
+    const ANG = { whirl: [-0.7, 0.75, -0.05], judgment: [-0.8, 0.8], bleed: [-0.6, 0.55] }[id] || [-0.62];
+    for (let i = 0; i < n; i++) fx.slash(p.x + (id === 'whirl' ? (i - 1) * 18 : 0), p.y + (id === 'whirl' ? (i - 1) * 10 : 0), ANG[i], L * (id === 'whirl' ? 0.9 - i * 0.08 : 1), id === 'judgment' ? 9 : 6, id === 'bleed' ? COL.blood : COL.gold, i * (id === 'whirl' ? 85 : 60), 280);
+    fx.tintFlash('#fff', 0.85, 200); fx.glow(p.x, p.y, 70 * k, 'white', 260);
+    fx.sparks(p.x, p.y, Math.round(16 * k), id === 'bleed' ? 'blood' : 'gold', { speed: 560 });
+    if (id === 'bleed') fx.dots(p.x, p.y, 10, 'blood', { speed: 200, grav: 500, size: 9, life: 0.6 });
+    if (id === 'judgment') { fx.ring(p.x, p.y, 20, 180, 4, COL.gold, 520, 60, 0.6); fx.rays(p.x, p.y, 10, 170, COL.gold, 460, 40); }
+  } else if (fl === 'fire') {
+    const big2 = id === 'inferno';
+    fx.tintFlash('radial-gradient(circle at 50% 36%,#fff3c0,#ff8a20 35%,#c02800 75%)', 0.95, 340); fx.glow(p.x, p.y, (big2 ? 170 : 120) * k, 'fire', 460); fx.glow(p.x, p.y, 60, 'white', 220);
+    fx.ring(p.x, p.y, 10, big2 ? 170 : 120, 5, COL.fire, 440, 0, 0.6, false);
+    fx.sparks(p.x, p.y, Math.round(18 * k), 'fire', { speed: 560, core: 'gold' }); fx.embers(p.x, p.y, Math.round(34 * k), { speed: 340, size: 18 });
+    // the demon keeps burning for a moment
+    const hp = fx.hitPoint(), rx = hp.w * 0.22, end = performance.now() + (big2 ? 1100 : 800);
+    const burn = () => { if (performance.now() > end) return; fx.embers(hp.x + (Math.random() - 0.5) * rx * 2, hp.y + (Math.random() - 0.2) * hp.h * 0.25, 2, { speed: 40, size: 16, life: 0.9 }); setTimeout(burn, 45); }; burn();
+    if (id === 'censer') fx.ring(p.x, p.y, 8, 90, 3, COL.gold, 460, 80, 0.6);
+    if (id === 'brand') fx.slash(p.x, p.y, -1.57, W * 0.3, 5, COL.fire, 0, 260, 0);
+  } else if (fl === 'holy') {
+    fx.tintFlash('rgb(255,236,170)', 0.95, 360); fx.glow(p.x, p.y, 130, 'gold', 460);
+    fx.ring(p.x, p.y, 12, 190, 5, COL.gold, 560, 0, 0.6); fx.ring(p.x, p.y, 6, 120, 3, COL.white, 460, 90, 0.6);
+    fx.rays(p.x, p.y, 14, 190, COL.gold, 500); fx.sparks(p.x, p.y, 22, 'gold', { speed: 600 });
+  }
+  if (hit.abs) { fx.shieldCrack(p.x + (Math.random() < 0.5 ? -1 : 1) * 46, p.y + 26, 2); fx.sparks(p.x, p.y, 10, 'blue', { speed: 380, core: 'ice' }); }
+  fx.recoil(Math.min(1.6, 0.8 + hit.dmg / 30));
+  if (hit.dmg >= 15) fx.shake(Math.min(9, 2 + hit.dmg / 6), 300 + hit.dmg * 4);
+  fx.num(p.x, p.y - 8, hit.real, sub, 'n-' + fl, big);
+  barHit(before, after);
+}
+// tricks on yourself land on your health bar; eye tricks land on the demon
+function selfImpact(id, c) {
+  const b = barPt(), fl = FLAV[id], y = numAbove();
+  if (c.block) { fx.shimmer($('#hpLiq'), $('#gHp')); fx.dots(b.x, b.y, 14, 'blue', { rx: b.r.w * 0.45, ry: 3, vy: -70, speed: 40, size: 12, life: 0.8 }); fx.glow(b.x, b.y, 60, 'blue', 380, 0, 0.7); const t = $('#pblock'); t.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 380 }); }
+  if (fl === 'shield') fx.num(b.x, y, `${ICON.shield}${st(id, 'block')}`, c.name, 'n-block');
+  if (fl === 'buff') { fx.slash(b.x, b.y - 4, -0.25, b.r.w * 0.9, 5, COL.gold, 0, 300, 0.06); fx.sparks(b.x, b.y, 12, 'gold', { speed: 380, grav: 200 }); fx.num(b.x, y, `${ICON.atk}+${st(id, 'next')}`, 'к следующему удару', 'n-buff'); $('#pns').animate([{ transform: 'scale(1)' }, { transform: 'scale(1.35)', offset: 0.3 }, { transform: 'scale(1)' }], { duration: 380 }); }
+}
+function eyeImpact(id, c) {
+  const p = fx.hitPoint(), big = id === 'eclipse';
+  fx.tintFlash('radial-gradient(circle at 50% 36%,#e2c4ff,#9a50ff 40%,#3a1a80 80%)', 0.7, 440);
+  for (let i = 0; i < (big ? 4 : 3); i++) fx.ring(p.x, p.y, 170 - i * 16, 6, 3, i % 2 ? COL.teal : COL.violet, 420, i * 80, 0.62, false);
+  for (let i = 0; i < 22; i++) { const a = Math.random() * 6.283, r = 110 + Math.random() * 60; fx.emit({ x: p.x + Math.cos(a) * r, y: p.y + Math.sin(a) * r * 0.62, vx: -Math.sin(a) * 160, vy: Math.cos(a) * 100, pull: { x: p.x, y: p.y, k: 22 }, drag: 0.9, life: 0.5, size: 12, spr: i % 3 ? 'violet' : 'teal' }); }
+  setTimeout(() => { fx.glow(p.x, p.y, big ? 110 : 80, 'violet', 380); fx.sparks(p.x, p.y, 12, 'violet', { speed: 360, grav: 0, core: 'white' }); fx.recoil(0.7); }, 300);
+  fx.num(p.x, p.y - 8, `−${st(id, 'weaken')}`, 'к удару демона', 'n-eye', big);
+}
+function healFx(n) { const b = barPt(); fx.dots(b.x, b.y, 12, 'green', { rx: b.r.w * 0.4, ry: 3, vy: -60, speed: 30, size: 11, life: 0.8 }); fx.overlay($('#hpLiq'), 'fxheal', 520); fx.num(b.x + 40, numAbove(), `+${n}`, 'здоровье', 'n-heal', false, 1); }
+function playFx(id, used, from, lightN, hit, sub) {
+  const c = CARDS[id], fl = FLAV[id], gen = V.gen, el = [...$('#fan').children].find((e) => e.dataset.id === id);
+  diceFx(used, from, lightN);
+  const toDemon = !!(c.dmg || c.weaken), t = toDemon ? fx.hitPoint() : barPt();
+  fx.flyCard(el, t.x, t.y, FSPR[fl] || 'gold', toDemon ? 300 : 280).then(() => {
+    if (gen !== V.gen) return;
+    if (c.dmg) demonImpact(id, hit, sub); else if (c.weaken) eyeImpact(id, c); else selfImpact(id, c);
+    if (c.dmg && c.block) setTimeout(() => selfImpact(id, c), 160);
+    if (c.heal) setTimeout(() => healFx(st(id, 'heal')), 180);
+  });
+}
+// the demon strikes: wind-up, a claw slash across the screen, the hit on your health bar
+async function demonStrike(real, abs, before) {
+  fx.demonMove([[0, 0, 1, 0, 0], [0, -6, 0.985, 0, 0.3], [0, 14, 1.06, 0, 0.5], [0, 3, 1.01, 0, 0.75], [0, 0, 1, 0, 1]], 560, 'ease-in-out');
+  fx.tintFlash('radial-gradient(circle at 50% 30%,#ff7050,#e01808 50%,#700000)', 0.42, 420, false, 0.45);
+  await sleep(150);
+  const W = fx.s.clientWidth, H = fx.s.clientHeight, b = barPt();
+  const cx = W * 0.52, cy = (fx.hitPoint().y + b.y) / 2;
+  for (let i = 0; i < 3; i++) fx.slash(cx + (i - 1) * 26, cy + (i - 1) * 16, 2.1, Math.min(H * 0.6, W * 1.15), 7, COL.red, i * 28, 340, 0.12);
+  await sleep(90);
+  fx.shake(real ? 7 : 3, 340); fx.vignette('', 480, real ? 1 : 0.5); buzz(30);
+  const y = numAbove(), host = $('#gHp');
+  if (real) {
+    fx.jiggle(host, 5, 320); fx.overlay($('#hpLiq'), 'fxhflash', 300);
+    fx.trail($('#hpLiq'), before / HUNTER.hp, Math.max(0, before - real) / HUNTER.hp);
+    fx.sparks(b.x, b.y, 14, 'red', { speed: 420, dir: -1.57, spread: 2.4, core: 'gold' });
+    $('#php').animate([{ transform: 'scale(1)', color: '#fff' }, { transform: 'scale(1.4)', color: '#ff6a55', offset: 0.25 }, { transform: 'scale(1)' }], { duration: 420 });
+  }
+  if (abs) { const sx = real ? b.r.x + b.r.w * 0.22 : b.x; fx.shieldCrack(sx, b.y - 22, 2); fx.num(sx, y - 6, `−${abs}`, real ? 'щит' : 'щит выдержал', 'n-block small', false, -1); }
+  if (real) fx.num(abs ? b.x + 30 : b.x, y, `−${real}`, 'Удар', 'n-hurt', real >= 10, 1);
+}
+function burnFx(text, sub) {
+  const b = barPt();
+  for (let i = 0; i < 6; i++) setTimeout(() => { const x = b.r.x + Math.random() * b.r.w; fx.embers(x, b.y, 4, { speed: 60, size: 14, life: 0.8 }); fx.glow(x, b.y, 18, 'fire', 300); }, i * 50);
+  fx.overlay($('#hpLiq'), 'fxhburn', 520); fx.jiggle($('#gHp'), 3, 260);
+  fx.num(b.x, numAbove(), `${ICON.fire}${text}`, sub, 'n-fire small');
+}
+function demonShieldFx(v, sub) {
+  const p = fx.hitPoint();
+  fx.tintFlash('rgb(110,190,255)', 0.6, 760, true);
+  fx.ring(p.x, p.y + 20, 30, 150, 4, COL.blue, 620, 0, 0.5, false); fx.ring(p.x, p.y + 20, 20, 110, 2, COL.ice, 520, 120, 0.5, false);
+  fx.dots(p.x, p.y + 30, 18, 'blue', { rx: p.w * 0.25, ry: p.h * 0.15, vy: -60, speed: 30, size: 12, life: 0.9 });
+  fx.num(p.x, p.y - 8, `${ICON.shield}${v}`, sub, 'n-block');
 }
 function hitDemon(dmg, pierce) {
   let abs = 0; if (!pierce && F.dsh) { abs = Math.min(F.dsh, dmg); F.dsh -= abs; }
   const real = Math.min(F.dhp, dmg - abs); F.dhp -= real; F.dmgDone += real;
-  const art = $('#demonArt'); art.classList.remove('hit'); void art.offsetWidth; art.classList.add('hit');
-  return { real, abs };
-}
-function shake() { const g = $('#bgrid'); g.classList.remove('shake'); void g.offsetWidth; g.classList.add('shake'); }
-// a played card leaves the hand: it flies up towards the demon and fades out
-function flyCard(id) {
-  const el = [...$('#fan').children].find((e) => e.dataset.id === id); if (!el) return;
-  const r = el.getBoundingClientRect(), cl = el.cloneNode(true);
-  cl.className = el.className.replace(/\b(no|focus)\b/g, '') + ' flyout';
-  Object.assign(cl.style, { position: 'fixed', left: r.left + 'px', top: r.top + 'px', width: r.width + 'px', height: r.height + 'px', transform: 'none', margin: 0, zIndex: 90, pointerEvents: 'none' });
-  document.body.appendChild(cl);
-  requestAnimationFrame(() => { cl.style.transform = `translate(${(innerWidth / 2 - r.left - r.width / 2).toFixed(0)}px, ${(-Math.min(260, r.top * 0.55)).toFixed(0)}px) scale(.55) rotate(-4deg)`; cl.style.opacity = '0'; });
-  setTimeout(() => cl.remove(), 600);
+  return { real, abs, dmg };
 }
 async function play(id) {
   if (!F || F.busy) return;
   if (!canPlay(id)) { if (F.played.includes(id)) return; toast(!F.rolled ? 'Сначала брось кости — проведи пальцем по столу' : 'Не хватает символов для этой карты'); return; }
   F.hist.push(snap());
-  const c = CARDS[id], used = pickDice(id); used.forEach((d) => { d.used = true; bowl.spend(d.id); });
-  flyCard(id); F.played.push(id); buzz([15, 20, 30]);
-  if (c.dmg) { const dmg = strikeDmg(id); F.next = 0; F.strikes++; const r = hitDemon(dmg, c.pierce); pop(r.real, c.name + (r.abs ? ` · щит −${r.abs}` : '') + (invisible() ? ' · ×0,5' : '')); if (dmg >= 25) shake(); }
+  const c = CARDS[id], used = pickDice(id), m0 = F.mill;
+  let hit = null, sub = '';
+  if (c.dmg) { const dmg = strikeDmg(id); F.next = 0; F.strikes++; hit = hitDemon(dmg, c.pierce); V.pend.push(hit); sub = c.name + (hit.abs ? ` · щит −${hit.abs}` : '') + (invisible() ? ' · ×0,5' : ''); }
+  F.mill = Math.min(MILL_MAX, F.mill + used.length);
+  playFx(id, used, m0, F.mill - m0, hit, sub);
+  used.forEach((d) => { d.used = true; bowl.spend(d.id); });
+  F.played.push(id); buzz([15, 20, 30]);
   if (c.block) F.block += st(id, 'block');
   if (c.heal) F.php = Math.min(HUNTER.hp, F.php + st(id, 'heal'));
   if (c.next) F.next += st(id, 'next');
   if (c.weaken) F.dweak += st(id, 'weaken');
   if (c.cleanse) F.burn = 0;
-  if (!c.dmg) pop(c.block ? `🛡 ${st(id, 'block')}` : c.next ? `⚔ +${st(id, 'next')}` : `−${st(id, 'weaken')}`, c.name, 'blue', 'me');
-  F.mill = Math.min(MILL_MAX, F.mill + used.length);
   hoverCard = null; renderAll();
   if (F.dhp <= 0) return win();
   if (F.mill >= MILL_MAX) {
-    F.busy = true; renderButtons(); await sleep(450); F.mill = 0; const r = hitDemon(MILL_DMG, true); pop(r.real, 'Чаша душ', 'gold'); F.busy = false; F.hist = []; renderAll();
+    F.busy = true; renderButtons(); await sleep(450); F.mill = 0; const r = hitDemon(MILL_DMG, true); V.pend.push(r); V.soul = r; soulStrike(); F.busy = false; F.hist = []; renderAll();
     if (F.dhp <= 0) return win();
   }
 }
@@ -598,26 +743,36 @@ function undo() {
   const before = F.dice.map((d) => d.used);
   Object.assign(F, JSON.parse(F.hist.pop()));
   F.dice.forEach((d, i) => { if (before[i] && !d.used) { if (d.kept) bowl.take(d.id, Math.max(0, (F.order || []).indexOf(d.id))); else bowl.give(d.id); } });
-  buzz(8); renderAll();
+  resetFx(); buzz(8); renderAll();
 }
+const fxIdle = async (max = 1600) => { const t = performance.now(); while ((V.pend.length || V.flare) && performance.now() - t < max) await wait(40); };
 async function endTurn() {
   if (F.busy || F.over || !F.rolled) return;
   F.busy = true; F.hist = []; renderButtons();
-  if (D.id === 'amon' && F.strikes === 0) { F.burn += 4; pop('🔥 Горение 4', 'ход без удара', 'red', 'me'); renderMe(); await sleep(650); }
+  await fxIdle();
+  F.atk = true; renderMe();
+  if (D.id === 'amon' && F.strikes === 0) { F.burn += 4; burnFx('+4', 'поджог · ход без удара'); renderMe(); await sleep(650); }
   F.dsh = 0;
   const m = moveOf(F.mi); F.mi++;
   for (const x of m) {
     if (x.t === 'atk') {
       for (let k = 0; k < (x.n || 1); k++) {
-        const v = atkVal(x), abs = Math.min(F.block, v); F.block -= abs; const real = v - abs; F.php -= real; F.lostHp += real;
-        shake(); buzz(30); pop(real ? `−${real}` : '0', 'Удар' + (abs ? ` · щит −${abs}` : ''), 'red', 'me'); renderMe(); await sleep(650);
-        if (F.php <= 0) return finish(false, `${D.name} забирает твою душу. Попробуй ещё раз — кости переменчивы.`);
+        const v = atkVal(x), abs = Math.min(F.block, v), before = Math.max(0, F.php);
+        const strike = demonStrike(v - abs, abs, before); await sleep(240);
+        F.block -= abs; const real = v - abs; F.php -= real; F.lostHp += real;
+        renderMe(); await strike; await sleep(410);
+        if (F.php <= 0) { F.atk = false; return finish(false, `${D.name} забирает твою душу. Попробуй ещё раз — кости переменчивы.`); }
       }
-    } else { F.dsh += x.v; pop(`🛡 ${x.v}`, x.t === 'sleep' ? 'Бельфегор засыпает' : 'Щит демона', 'blue'); renderTop(); await sleep(650); }
+    } else { F.dsh += x.v; demonShieldFx(x.v, x.t === 'sleep' ? 'Бельфегор засыпает' : 'Щит демона'); renderTop(); await sleep(650); }
   }
-  F.dweak = 0; F.busy = false; newTurn();
+  F.dweak = 0; F.busy = false; F.atk = false; newTurn();
 }
-async function win() { F.over = true; F.busy = true; renderButtons(); $('#demonArt').classList.add('dead'); await sleep(950); finish(true); }
+async function win() {
+  F.over = true; F.busy = true; renderButtons();
+  await fxIdle(2000); await wait(280);
+  const p = fx.hitPoint(); fx.glow(p.x, p.y, 160, 'gold', 700); fx.embers(p.x, p.y + 40, 40, { speed: 260, size: 16, life: 1.3, rx: p.w * 0.2, ry: p.h * 0.2 }); fx.shake(6, 420);
+  $('#demonArt').classList.add('dead'); await sleep(950); finish(true);
+}
 function finish(won, text) {
   F.over = true; F.busy = false; renderButtons();
   const idx = DEMONS.indexOf(D);
