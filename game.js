@@ -1,5 +1,5 @@
-import { Bowl } from './table3d.js?v=58';
-import { Ambient } from './ambient.js?v=58';
+import { Bowl } from './table3d.js?v=61';
+import { Ambient } from './ambient.js?v=61';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -406,7 +406,7 @@ function layoutHall() {
   const scr = $('#s-battle'), W = scr.clientWidth, H = scr.clientHeight; if (!W || !H) return;
   const cardsH = Math.max(128, Math.min(176, H * 0.2)), s = W / HALL.w, t = H - cardsH - HALL.altarFoot * s;
   const cov = scr.querySelector('.cover');
-  cov.style.backgroundImage = `url(assets/hall_${D.id}.webp?v=2)`; cov.style.backgroundSize = `${W}px ${HALL.h * s}px`; cov.style.backgroundPosition = `0 ${t}px`;
+  cov.style.backgroundImage = `url(assets/hall_${D.id}.webp?v=3)`; cov.style.backgroundSize = `${W}px ${HALL.h * s}px`; cov.style.backgroundPosition = `0 ${t}px`;
   const af = $('#altarFront'); af.style.top = (t + HALL.altarTop * s) + 'px'; af.style.width = W + 'px';
   const bw = scr.querySelector('.bowlwrap'); Object.assign(bw.style, { top: (t + HALL.band[0] * s) + 'px', height: ((HALL.band[1] - HALL.band[0]) * s) + 'px' });
   const rimY = t + HALL.altarTop * s;
