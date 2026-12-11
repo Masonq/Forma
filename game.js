@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=30';
+import { Bowl } from './table3d.js?v=33';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -109,15 +109,19 @@ function openChest(i, how) {
   const path = [c.t]; for (let q = 0; q < 3; q++) { const t = path[path.length - 1]; path.push(CHESTS[t].next && Math.random() < SPIN_UP[t] ? CHESTS[t].next : t); }
   const T = path[3], C = CHESTS[T];
   const loot = { t: T, from: c.t, path, souls: C.souls[0] + rnd(C.souls[1] - C.souls[0] + 1), cards: {}, fresh: [], conv: 0 };
-  const by = (r) => CARD_ORDER.filter((k) => CARDS[k].rar === r), add = (k, n) => (loot.cards[k] = (loot.cards[k] || 0) + n);
+  // copies only go to cards that can still grow; a rarity with every card at maximum hands its share to the next rarity down
+  const room = (k) => { const c = M.cards[k] || { lv: 1, n: -1 }; let r = -c.n; for (let j = c.lv; j < MAX_LV; j++) r += NEED[CARDS[k].rar][j - 1]; return r - (loot.cards[k] || 0); };
+  const by = (r0) => { for (let i = RARS.indexOf(r0); i >= 0; i--) { const p = CARD_ORDER.filter((k) => CARDS[k].rar === RARS[i] && room(k) > 0); if (p.length) return p; } return []; };
+  // a stack never overflows a card: what does not fit goes to another card that can still grow, and only then to souls
+  const add = (k, n) => { while (n > 0) { if (!k) { const v = n * 60; loot.conv += v; M.souls += v; return; } const take = Math.min(n, Math.max(0, room(k))); if (take) { loot.cards[k] = (loot.cards[k] || 0) + take; n -= take; } if (n > 0) { const p = by(CARDS[k].rar); k = p.length ? p[rnd(p.length)] : null; } } };
   let left = C.cards;
-  if (C.sure) { const pool = by(C.sure), k = pool[rnd(pool.length)], n = Math.max(1, Math.round(C.cards * { rare: 0.3, epic: 0.12, legend: 0.06 }[C.sure])); add(k, n); left -= n; }
+  if (C.sure) { const pool = by(C.sure), k = pool.length ? pool[rnd(pool.length)] : null, n = Math.max(1, Math.round(C.cards * { rare: 0.3, epic: 0.12, legend: 0.06 }[C.sure])); add(k, n); left -= n; }
   const stacks = Math.min(left, T === 'bone' ? 2 : T === 'iron' ? 3 : 4);
-  for (let s = 0; s < stacks && left > 0; s++) { const r = RARS[pickW(C.odds)], pool = by(r), k = pool[rnd(pool.length)], n = s === stacks - 1 ? left : Math.max(1, Math.round(left * (0.35 + Math.random() * 0.3))); add(k, n); left -= n; }
+  for (let s = 0; s < stacks && left > 0; s++) { const r = RARS[pickW(C.odds)], pool = by(r), k = pool.length ? pool[rnd(pool.length)] : null, n = s === stacks - 1 ? left : Math.max(1, Math.round(left * (0.35 + Math.random() * 0.3))); add(k, n); left -= n; }
   for (const [k, n] of Object.entries(loot.cards)) {
     if (!M.cards[k]) { M.cards[k] = { lv: 1, n: n - 1 }; loot.fresh.push(k); if (M.deck && M.deck.length < DECK_MAX) M.deck.push(k); } else M.cards[k].n += n;
     let room = 0; for (let j = M.cards[k].lv; j < MAX_LV; j++) room += NEED[CARDS[k].rar][j - 1];
-    const ex = Math.max(0, M.cards[k].n - room); if (ex) { M.cards[k].n -= ex; const v = ex * [5, 15, 60, 200][RARS.indexOf(CARDS[k].rar)]; loot.conv += v; M.souls += v; }
+    const ex = Math.max(0, M.cards[k].n - room); if (ex) { M.cards[k].n -= ex; const v = ex * [5, 15, 60, 200][RARS.indexOf(CARDS[k].rar)]; loot.conv += v; M.souls += v; (loot.over = loot.over || {})[k] = ex; }
   }
   M.souls += loot.souls; M.chests[i] = null; save();
   return loot;
@@ -245,9 +249,9 @@ async function chestFx(loot) {
     else { img.classList.add('shk'); buzz(15); }
   }
   await wait(700);
-  const items = [`<div class="it"><div class="res1"><img src="assets/ic_soul.webp" alt="">+${loot.souls + loot.conv}</div><b>душ</b></div>`];
+  const items = [`<div class="it"><div class="res1"><img src="assets/ic_soul.webp" alt="">+${loot.souls + loot.conv}</div><b>душ</b>${loot.conv ? `<span class="conv">из них ${loot.conv} — за лишние копии</span>` : ''}</div>`];
   for (const [k, n] of Object.entries(loot.cards).sort((a, b) => RARS.indexOf(CARDS[b[0]].rar) - RARS.indexOf(CARDS[a[0]].rar))) {
-    items.push(`<div class="it" style="animation-delay:${items.length * 0.12}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k, { sub: RAR[CARDS[k].rar] })}</div><b>×${n}</b>${loot.fresh.includes(k) ? '<span class="new">НОВАЯ</span>' : ''}</div>`);
+    items.push(`<div class="it" style="animation-delay:${items.length * 0.12}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k, { sub: RAR[CARDS[k].rar] })}</div><b>×${n}</b>${loot.fresh.includes(k) ? '<span class="new">НОВАЯ</span>' : ''}${loot.over && loot.over[k] ? `<span class="conv">${loot.over[k] === n ? 'уже максимум' : `${loot.over[k]} лишних`} → в души</span>` : ''}</div>`);
   }
   o.innerHTML = `<div class="ct">${CHESTS[loot.t].name} сундук</div><div class="loot">${items.join('')}</div><div class="row"><button class="gbtn primary" id="opOk"><span class="lbl">Забрать</span></button>${CARD_ORDER.some(canUp) ? '<button class="gbtn secondary" id="opCards"><span class="lbl sm">К картам — можно улучшить</span></button>' : ''}</div>`;
   buzz([20, 40, 60]);
@@ -379,7 +383,8 @@ function renderMe() {
   $('#vign').classList.toggle('low', F.php > 0 && F.php < HUNTER.hp * 0.25);
 }
 function renderDice() {
-  const need = hoverCard && canPlay(hoverCard) ? pickDice(hoverCard).map((d) => d.id) : [];
+  // the selected card lights up the dice it would use, even before it is complete — so you can see what to keep
+  const need = hoverCard && F.rolled && !F.played.includes(hoverCard) ? pickDice(hoverCard).map((d) => d.id) : [];
   bowl && bowl.setGlow(need);
   const first = (M.wins || 0) === 0 && F.turn <= 2;
   $('#thint').textContent = !first || F.busy ? '' : !F.rolled ? 'Зажми стол пальцем, потряси и отпусти' : F.played.length ? '' : F.rollsLeft > 0 ? 'Тап по кубику — отложить' : '';
@@ -413,7 +418,7 @@ function layoutHand() {
 function renderHand() {
   const fan = $('#fan'), ids = deckIds().filter((id) => !F.played.includes(id)), have = counts();
   if (fan.dataset.sig !== ids.join()) {
-    fan.innerHTML = ''; fan.dataset.sig = ids.join(); handFocus = -1;
+    fan.innerHTML = ''; fan.dataset.sig = ids.join(); handFocus = -1; hoverCard = null;
     ids.forEach((id) => { const el = document.createElement('div'); el.dataset.id = id; fan.appendChild(el); });
     if (!fan.dataset.bound) { fan.dataset.bound = 1; bindHand(fan); }
   }
@@ -425,20 +430,27 @@ function renderHand() {
   layoutHand();
 }
 function bindHand(fan) {
-  let down = null, moved = false;
+  let down = null, moved = false, pinned = -1;
   const idxAt = (x) => { const els = [...fan.children]; let best = -1, bd = 1e9; els.forEach((el, i) => { const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, d = Math.abs(cx - x); if (d < bd) { bd = d; best = i; } }); return best; };
   const setFocus = (i) => { if (i === handFocus) return; handFocus = i; buzz(3); layoutHand(); hoverCard = i >= 0 ? fan.children[i].dataset.id : null; renderDice(); };
-  fan.addEventListener('pointerdown', (e) => { if (!F) return; fan.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, i: idxAt(e.clientX) }; moved = false; clearTimeout(handTimer); setFocus(down.i); });
+  fan.addEventListener('pointerdown', (e) => { if (!F) return; fan.setPointerCapture(e.pointerId); down = { x: e.clientX, y: e.clientY, i: idxAt(e.clientX) }; down.sel = pinned >= 0 && pinned === down.i && handFocus === down.i; moved = false; clearTimeout(handTimer); setFocus(down.i); });
   fan.addEventListener('pointermove', (e) => {
-    if (!down) { if (e.pointerType === 'mouse') { clearTimeout(handTimer); setFocus(idxAt(e.clientX)); } return; }
+    if (!down) { if (e.pointerType === 'mouse' && !(pinned >= 0 && handFocus === pinned)) { clearTimeout(handTimer); setFocus(idxAt(e.clientX)); } return; }
     if (Math.abs(e.clientX - down.x) > 16) moved = true;
     if (down.y - e.clientY > 60 && handFocus >= 0) { const id = fan.children[handFocus].dataset.id; down = null; play(id); setTimeout(() => setFocus(-1), 120); return; }
     setFocus(idxAt(e.clientX));
   });
   const up = (e) => {
     if (!down) return; const was = down; down = null;
-    if ((!moved || idxAt(e.clientX) === was.i && Math.abs(e.clientX - was.x) < 30) && was.i >= 0) { const id = fan.children[was.i].dataset.id; play(id); handTimer = setTimeout(() => setFocus(-1), 250); return; }
-    handTimer = setTimeout(() => setFocus(-1), 1400);
+    if ((!moved || idxAt(e.clientX) === was.i && Math.abs(e.clientX - was.x) < 30) && was.i >= 0) {
+      const id = fan.children[was.i].dataset.id;
+      if (canPlay(id)) { pinned = -1; play(id); handTimer = setTimeout(() => setFocus(-1), 250); return; }
+      // not complete yet: the card stays selected and its dice stay lit, so you can keep them; tap it again to put it back
+      if (was.sel) { pinned = -1; setFocus(-1); } else { pinned = was.i; if (!F.rolled) toast('Сначала брось кубики'); }
+      return;
+    }
+    // browsing: the card under the finger stays selected
+    if (handFocus >= 0 && !F.rolled) handTimer = setTimeout(() => setFocus(-1), 1400);
   };
   fan.addEventListener('pointerup', up); fan.addEventListener('pointercancel', up);
   fan.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse' && !down) { handTimer = setTimeout(() => setFocus(-1), 200); } });
@@ -461,6 +473,8 @@ function ensureBowl() {
   bowl = new Bowl($('#bowl'), { faceUrl: 'assets/', onClack: (k) => buzz(Math.round(4 + k * 10)) });
   bowl.setCount(5);
   bowl.canShake = canShake;
+  bowl.onHoldStart = () => { F.busy = true; renderButtons(); };
+  bowl.onHoldCancel = () => { F.busy = false; renderAll(); };
   bowl.onShakeStart = () => { F.busy = true; F.rollsLeft--; F.rolled = true; F.dice.forEach((d) => { if (!d.kept && !d.used) d.v = null; }); renderAll(); };
   bowl.onSettle = (res) => { for (const [id, v] of Object.entries(res)) F.dice[+id].v = v; F.busy = false; buzz(6); renderAll(); };
   window.__g = { get F() { return F; }, bowl, play, endTurn };
