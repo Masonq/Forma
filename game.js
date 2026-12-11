@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=27';
+import { Bowl } from './table3d.js?v=29';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
