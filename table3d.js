@@ -73,8 +73,8 @@ export class Bowl {
       const mats = FACES.map((s) => new THREE.MeshStandardMaterial({ map: this.tex[s], roughness: 0.45, metalness: 0.05, emissive: new THREE.Color(0xffb040), emissiveIntensity: 0 }));
       const mesh = new THREE.Mesh(this.geo, mats); mesh.castShadow = true; mesh.userData.id = i; mesh.visible = false; this.scene.add(mesh);
       const body = new CANNON.Body({ mass: 1, material: this.mDie, shape: new CANNON.Box(new CANNON.Vec3(HALF, HALF, HALF)), linearDamping: 0.04, angularDamping: 0.06, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.25 });
-      body.addEventListener('collide', (e) => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 4) this.onClack(Math.min(1, v / 26)); const d = this.dice[i]; if (e.body === this.ground && v > 4 && this.rolling === 'settle' && this.time - (d.ring || 0) > 0.18) { d.ring = this.time; this._ring(body.position.x, body.position.z, Math.min(1.25, v / 20), 0.03, i % 2 ? 0x8fe6ff : 0xffc860); } });
-      this.dice.push({ id: i, mesh, body, mats, inWorld: false, state: 'hidden', value: null });
+      body.addEventListener('collide', (e) => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (this._sim) return; if (v > 4) this.onClack(Math.min(1, v / 26)); const d = this.dice[i]; if (e.body === this.ground && v > 4 && this.rolling === 'settle' && this.time - (d.ring || 0) > 0.18) { d.ring = this.time; this._ring(body.position.x, body.position.z, Math.min(1.25, v / 20), 0.03, i % 2 ? 0x8fe6ff : 0xffc860); } });
+      this.dice.push({ id: i, mesh, body, mats, faces: FACES.slice(), inWorld: false, state: 'hidden', value: null });
     }
   }
   _in(d) { if (!d.inWorld) { this.world.addBody(d.body); d.inWorld = true; } }
@@ -86,7 +86,7 @@ export class Bowl {
       const d = this.dice[id]; d.state = 'bowl'; d.value = null; d.mesh.visible = true; d.mesh.scale.setScalar(1);
       const x = CX + (k - (ids.length - 1) / 2) * (DIE * 1.5);
       d.body.position.set(x, HALF + 0.01, CZ + (Math.random() - 0.5) * 0.2); d.body.velocity.setZero(); d.body.angularVelocity.setZero();
-      d.body.quaternion.setFromEuler(0, Math.random() * 6.28, 0); this._in(d); d.body.wakeUp();
+      const fu = Math.floor(Math.random() * 6); const q = new THREE.Quaternion().setFromAxisAngle(UP, Math.random() * 6.28).multiply(new THREE.Quaternion().setFromUnitVectors(AXES[fu], UP)); d.body.quaternion.set(q.x, q.y, q.z, q.w); this._in(d); d.body.wakeUp();
       d.mesh.position.copy(d.body.position); d.mesh.quaternion.copy(d.body.quaternion);
     });
   }
@@ -98,14 +98,13 @@ export class Bowl {
       if (!this.canShake || !this.canShake()) { this._tap(e); return; }
       c.setPointerCapture(e.pointerId);
       st = { x: e.clientX, y: e.clientY, held: false, cx: e.clientX, cy: e.clientY };
-      st.timer = setTimeout(() => { if (st && !st.held) { st.held = true; this._grab(st.cx, st.cy); } }, 210);
     });
     c.addEventListener('pointermove', (e) => {
       if (!st) return; st.cx = e.clientX; st.cy = e.clientY;
-      if (!st.held && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 10) { st.held = true; clearTimeout(st.timer); this._grab(e.clientX, e.clientY); }
+      if (!st.held && Math.hypot(e.clientX - st.x, e.clientY - st.y) > 26) { st.held = true; this._grab(e.clientX, e.clientY); }
       if (st.held) this._aim(e.clientX, e.clientY);
     });
-    const up = (e) => { if (!st) return; clearTimeout(st.timer); const s = st; st = null; if (s.held) this._release(); else this._tap(e); };
+    const up = (e) => { if (!st) return; const s = st; st = null; if (s.held) this._release(); else this._tap(e); };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
   }
   _tap(e) { const r = this.renderer.domElement.getBoundingClientRect(); const id = this.pick(e.clientX - r.left, e.clientY - r.top); if (id != null && this.onTapDie) this.onTapDie(id, this.dice[id].state); }
@@ -155,11 +154,30 @@ export class Bowl {
     for (const d of fr) {
       const b = d.body; b.wakeUp();
       b.velocity.set(vx + (Math.random() - .5) * 5, -3 - down - Math.random() * 3, (Math.random() - .5) * 7);
-      b.angularVelocity.set(b.angularVelocity.x * 0.6 + (Math.random() - .5) * 36, (Math.random() - .5) * 16, b.angularVelocity.z * 0.6 + (Math.random() - .5) * 36);
+      const sg = () => (Math.random() < 0.5 ? -1 : 1); b.angularVelocity.set(sg() * (18 + Math.random() * 22), (Math.random() - .5) * 16, sg() * (18 + Math.random() * 22));
     }
     // flash of rings around the falling dice, like in the reference
     fr.slice(0, 3).forEach((d, k) => setTimeout(() => this._ring(d.body.position.x, d.body.position.z, 0.9, d.body.position.y, k % 2 ? 0x8fe6ff : 0xffc860), k * 40));
+    this._decide();
     this.rolling = 'settle'; this.rollStart = this.time;
+  }
+  // The result is chosen by chance first; the throw only shows it. Like other dice games we simulate this exact throw ahead
+  // (the physics is deterministic), see which side of every die will land up, and swap that side's picture with the chosen one
+  // while the die is still spinning in the air. So every throw is fair and random, however weak or strong the gesture.
+  _decide() {
+    const fr = this.free(), w = this.world, B = fr.map((d) => d.body);
+    const snap = B.map((b) => ({ p: b.position.clone(), q: b.quaternion.clone(), v: b.velocity.clone(), a: b.angularVelocity.clone(), s: b.sleepState, t: b.timeLastSleepy }));
+    const t0 = w.time, n0 = w.stepnumber; this._sim = true;
+    const still = () => B.every((b) => b.sleepState === CANNON.Body.SLEEPING || (b.velocity.length() < 0.18 && b.angularVelocity.length() < 0.3));
+    let n = 0; while (n < 330) { w.step(1 / 120); n++; if (n > 42 && still()) break; }
+    const up = B.map((b) => { const q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); let best = 0, by = -2; AXES.forEach((ax, i) => { const y = ax.clone().applyQuaternion(q).y; if (y > by) { by = y; best = i; } }); return best; });
+    B.forEach((b, i) => { const o = snap[i]; b.position.copy(o.p); b.quaternion.copy(o.q); b.velocity.copy(o.v); b.angularVelocity.copy(o.a); b.sleepState = o.s; b.timeLastSleepy = o.t; b.force.setZero(); b.torque.setZero(); });
+    w.time = t0; w.stepnumber = n0; this._sim = false;
+    this.settleAt = n0 + n;
+    fr.forEach((d, i) => {
+      const want = FACES[Math.floor(Math.random() * FACES.length)], u = up[i]; d.want = want;
+      if (d.faces[u] !== want) { const j = d.faces.findIndex((f, k) => f === want && k !== u); [d.faces[u], d.faces[j]] = [d.faces[j], d.faces[u]]; [d.mats[u], d.mats[j]] = [d.mats[j], d.mats[u]]; d.mesh.material = d.mats.slice(); }
+    });
   }
   // button roll: the dice jump into the hand on one side, shake for a moment and are thrown across the tray
   autoRoll() {
@@ -179,9 +197,8 @@ export class Bowl {
   _face(d) { let best = 0, by = -2; AXES.forEach((a, i) => { const y = a.clone().applyQuaternion(d.mesh.quaternion).y; if (y > by) { by = y; best = i; } }); return best; }
   _settle() {
     if (this.rolling !== 'settle') return;
-    const el = this.time - this.rollStart, fr = this.free();
-    const still = fr.every((d) => d.body.sleepState === CANNON.Body.SLEEPING || (d.body.velocity.length() < 0.18 && d.body.angularVelocity.length() < 0.3));
-    if (!((still && el > 0.35) || el > 2.6)) return;
+    const fr = this.free();
+    if (this.world.stepnumber < this.settleAt) return;
     const res = {}, placed = [];
     const ok = (p) => placed.every((q) => Math.hypot(q.x - p.x, q.z - p.z) > DIE * 1.42);
     const clampP = (p) => { p.z = Math.max(CZ - HD + HALF * 1.05, Math.min(CZ + HD - HALF * 1.05, p.z)); const L = xLim(p.z) - HALF * 1.42; p.x = Math.max(CX - L, Math.min(CX + L, p.x)); return p; };
@@ -191,7 +208,7 @@ export class Bowl {
       if (!ok(p)) { const p0 = p.clone(); for (let r = 0.3; r < 5 && !ok(p); r += 0.15) for (let k = 0; k < 16; k++) { const c = clampP(new THREE.Vector3(p0.x + Math.cos(k / 16 * 6.283) * r, HALF, p0.z + Math.sin(k / 16 * 6.283) * r)); if (ok(c)) { p = c; break; } } }
       placed.push(p);
       if (cur.y < 0.985 || d.mesh.position.distanceTo(p) > 0.05) { const q = new THREE.Quaternion().setFromUnitVectors(cur, UP).multiply(d.mesh.quaternion.clone()); this._out(d); this.tween(d.mesh, p, q, 0.24, () => this._resync(d), d.mesh.position.y > HALF + 0.3 ? 0.35 : 0); }
-      d.value = FACES[fi]; res[d.id] = d.value;
+      d.value = d.faces[fi]; res[d.id] = d.value;
     });
     this.rolling = false; this.onSettle && this.onSettle(res);
   }
@@ -202,7 +219,7 @@ export class Bowl {
   give(id) {
     const d = this.dice[id]; d.state = 'bowl'; d.mesh.visible = true;
     let p; for (let t = 0; t < 40; t++) { const z = CZ + (Math.random() * 2 - 1) * (HD - HALF * 1.1); p = new THREE.Vector3(CX + (Math.random() * 2 - 1) * (xLim(z) - DIE), HALF, z); if (this.free().every((o) => o === d || o.mesh.position.distanceTo(p) > DIE * 1.45)) break; }
-    const fi = FACES.indexOf(d.value); const q = new THREE.Quaternion().setFromAxisAngle(UP, Math.random() * 6.28).multiply(new THREE.Quaternion().setFromUnitVectors(AXES[fi >= 0 ? fi : 2], UP));
+    const fi = d.faces.indexOf(d.value); const q = new THREE.Quaternion().setFromAxisAngle(UP, Math.random() * 6.28).multiply(new THREE.Quaternion().setFromUnitVectors(AXES[fi >= 0 ? fi : 2], UP));
     d.slot = -1; this.tween(d.mesh, p, q, 0.3, () => this._resync(d), 0.9, 1);
   }
   spend(id) { const d = this.dice[id]; { this._out(d); const p = d.mesh.position.clone(); p.y += 2; this.tween(d.mesh, p, d.mesh.quaternion.clone(), 0.3, () => { d.mesh.visible = false; }, 0, 0.05); } d.state = 'used'; }
