@@ -879,3 +879,4 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 @keyframes rollglow{50%{box-shadow:0 0 18px 5px rgba(255,180,80,.55)}}
 #altarOv .rollbtn:active{transform:translate(-50%,-50%) scale(.96)}
 #altarOv .rollbtn{transform:translate(-50%,-50%)}
+#s-battle .rulechip{display:none!important}
