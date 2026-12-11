@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="assets/bot_avatar.jpg"><link rel="apple-touch-icon" href="assets/bot_avatar.jpg">
-<link rel="stylesheet" href="style.css?v=106">
+<link rel="stylesheet" href="style.css?v=111">
 </head>
 <body>
 <div id="app">
@@ -32,35 +32,26 @@
     <div class="l-glows" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></div>
     <canvas class="l-emb" id="lairEmb" aria-hidden="true"></canvas>
     <div class="l-top">
-      <button class="l-lvl" id="l-lvl" aria-label="Уровень охотника"><svg class="crown" viewBox="0 0 24 14"><path d="M2 12.5L1 3.2l5.4 4.3L12 1l5.6 6.5L23 3.2l-1 9.3z"/></svg><b class="num" id="hlv">1</b></button>
-      <div class="l-xp"><span>Ур. охотника</span><div class="xpbar"><i id="xpfill"></i></div></div>
+      <button class="l-me" id="l-prof" aria-label="Профиль"><span class="pava"></span><span class="mlv"><b class="num" id="hlv">1</b></span><span class="mt"><b>Послушник</b><span class="xpbar"><i id="xpfill"></i></span></span></button>
       <div class="gpill num" title="Души"><img src="assets/ic_soul.webp" alt=""><span class="soulsv" id="souls">0</span></div>
       <div class="gpill num" title="Сера"><img src="assets/ic_brim.webp" alt=""><span class="brimv" id="brim">0</span></div>
       <button class="gplus" id="l-plus" aria-label="Лавка"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button>
+      <button class="rbtn" id="l-menu" aria-label="Меню"><svg viewBox="0 0 24 24"><rect x="4" y="5.2" width="16" height="2.2" rx="1.1"/><rect x="4" y="10.9" width="16" height="2.2" rx="1.1"/><rect x="4" y="16.6" width="16" height="2.2" rx="1.1"/></svg><i class="dot" id="l-newsdot"></i></button>
+      <span hidden><button id="l-lvl"></button><button id="l-profile"></button><button id="l-news"></button><b id="l-stars"></b></span>
     </div>
-    <div class="l-row1">
-      <button class="l-prof glass" id="l-prof"><span class="pava"></span><span class="pt"><b>Послушник</b><span id="l-circ">Круг I · Лень</span><em><svg viewBox="0 0 24 24"><path d="M12 2.6l2.85 6.05 6.6.82-4.87 4.55 1.27 6.55L12 17.33l-5.85 3.24 1.27-6.55L2.55 9.47l6.6-.82z"/></svg><b class="num" id="l-stars">0</b></em></span></button>
-      <div class="l-side">
-        <div class="l-btns">
-          <button class="rbtn" id="l-profile" aria-label="Профиль"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4.2"/><path d="M3.8 20.5c.6-4.3 4-6.6 8.2-6.6s7.6 2.3 8.2 6.6z"/></svg></button>
-          <button class="rbtn" id="l-news" aria-label="Новости"><svg viewBox="0 0 24 24"><path d="M6 3.5h11.5a2.5 2.5 0 012.5 2.5v.5h-3V18a2.5 2.5 0 01-2.5 2.5H5A2.5 2.5 0 012.5 18v-.5H6z" fill-opacity=".9"/><path d="M8.5 8h6M8.5 11h6M8.5 14h4" stroke="#1a120c" stroke-width="1.3" stroke-linecap="round" fill="none"/></svg><i class="dot" id="l-newsdot"></i></button>
-          <button class="rbtn" id="l-menu" aria-label="Меню"><svg viewBox="0 0 24 24"><rect x="4" y="5.2" width="16" height="2.2" rx="1.1"/><rect x="4" y="10.9" width="16" height="2.2" rx="1.1"/><rect x="4" y="16.6" width="16" height="2.2" rx="1.1"/></svg></button>
-        </div>
-        <button class="l-path glass" id="l-path"><span class="gdia"><b class="num" id="pathlv">1</b></span><span class="pp"><span class="ph">Путь круга</span><span class="pb"><span class="pbar"><i id="pathfill"></i></span><em class="num" id="pathn">0/10</em></span></span></button>
-      </div>
+    <div class="l-rail">
+      <button class="ev" id="ev-night"><span class="med"><img src="assets/ev_night.webp" alt=""></span><span class="tpill num"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><b id="ev-nt">—</b></span></button>
+      <button class="ev moon" id="ev-moon"><span class="med"><img src="assets/ev_moon.webp" alt=""></span><span class="tpill num"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><b id="ev-mt">—</b></span></button>
+      <button class="ev pathv" id="l-path"><span class="med"><span class="gdia"><b class="num" id="pathlv">1</b></span><span class="pbar"><i id="pathfill"></i></span></span><span class="tpill num"><b id="pathn">0/10</b></span></button>
     </div>
-    <div class="l-row2">
-      <div class="l-evs">
-        <button class="ev" id="ev-night"><span class="med"><img src="assets/ev_night.webp" alt=""></span><span class="tpill num"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><b id="ev-nt">—</b></span></button>
-        <button class="ev moon" id="ev-moon"><span class="med"><img src="assets/ev_moon.webp" alt=""></span><span class="tpill num"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></svg><b id="ev-mt">—</b></span></button>
-      </div>
-      <button class="promo" id="promo"><img src="assets/promo_mammon.webp" alt=""><span class="rib">Новый демон!</span></button>
+    <div class="l-rail r">
+      <button class="ev promo" id="promo"><span class="med"><img src="assets/promo_mammon.webp" alt=""></span><span class="tpill rib">Новый демон!</span></button>
     </div>
     <div class="l-stage" id="l-stage">
       <div class="l-mist"></div>
       <div class="l-float"><img class="l-altar" src="assets/lair_altar.png?v=2" alt="">
       <div class="l-dbox" id="l-dbox"><img class="l-demon" id="lairdemon" alt=""></div>
-      <div class="l-dinfo"><button class="dpill glass" id="dpill"><b id="lname"></b><span class="dst" id="lstars"></span></button><div class="dbar"><i id="dbarfill"></i></div><div class="circ glass" id="l-cpill" hidden><button id="l-cprev" aria-label="Предыдущий круг"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="l-cname">Круг I · Лень</span><button id="l-cnext" aria-label="Следующий круг"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div></div>
+      <div class="l-dinfo"><button class="dpill glass" id="dpill"><b id="lname"></b><span class="dst" id="lstars"></span></button><div class="dbar"><i id="dbarfill"></i></div><div class="ddots" id="ddots"></div><span class="lcirc" id="l-circ">Круг I · Лень</span><div class="circ glass" id="l-cpill" hidden><button id="l-cprev" aria-label="Предыдущий круг"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button><span id="l-cname">Круг I · Лень</span><button id="l-cnext" aria-label="Следующий круг"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div></div></div>
       <button class="l-arr l" id="l-prev" aria-label="Предыдущий демон"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
       <button class="l-arr r" id="l-next" aria-label="Следующий демон"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
     </div>
@@ -149,6 +140,6 @@
   <div class="toast plaque" id="toast"></div>
   <div class="opener" id="opener"></div>
 </div>
-<script type="module" src="game.js?v=106"></script>
+<script type="module" src="game.js?v=111"></script>
 </body>
 </html>

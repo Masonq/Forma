@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=106';
-import { Ambient } from './ambient.js?v=106';
-import { Fx, COL } from './fx.js?v=106';
+import { Bowl } from './table3d.js?v=111';
+import { Ambient } from './ambient.js?v=111';
+import { Fx, COL } from './fx.js?v=111';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -364,6 +364,7 @@ function renderDemon(dir) {
   $('#lstars').innerHTML = selIdx < prog() ? starsRow(M.stars[d.id] || 0) : '';
   $('#dbarfill').style.width = prog() / c.demons.length * 100 + '%';
   $('#l-prev').hidden = $('#l-next').hidden = unlocked() < 1;
+  { const n = Math.min(c.demons.length, unlocked() + 1); $('#ddots').innerHTML = n > 1 ? c.demons.slice(0, n).map((_, i) => `<i class="${i === selIdx ? 'on' : ''}"></i>`).join('') : ''; }
   const oc = openCircles().length > 1; $('#l-cpill').hidden = !oc; $('#l-cname').textContent = `Круг ${c.roman} · ${c.name}`;
 }
 function stepDemon(dir) {
@@ -391,7 +392,7 @@ function renderChests(force) {
   const sig = M.chests.map((c, i) => c ? `${c.t}:${c.u ? (c.u <= Date.now() ? 'R' : fmtShort(c.u - Date.now())) : 'N'}:${canMerge(i) >= 0}` : '-').join('|');
   if (!force && sig === chestSig && row.children.length) return; chestSig = sig;
   row.innerHTML = M.chests.map((c, i) => {
-    if (!c) return `<button class="sc empty" data-i="${i}"><span class="cimg">${PED}</span><span class="cpill">${ICO.swords}за победу</span></button>`;
+    if (!c) return `<button class="sc empty" data-i="${i}"><span class="cimg">${PED}</span></button>`;
     const C = CHESTS[c.t], ready = c.u && c.u <= Date.now(), going = c.u && !ready, mg = canMerge(i) >= 0;
     const fx = ready ? '<span class="rays2"></span><span class="spk"><i></i><i></i><i></i><i></i><i></i><i></i></span>' : going ? '<span class="tring"></span>' : '';
     return `<button class="sc ${ready ? 'ready' : going ? 'going' : 'idle'} c-${c.t}" data-i="${i}">${fx}<span class="cimg">${PED}<img src="assets/${ready ? 'chest_open' : C.img}.webp" alt=""></span>${mg ? '<span class="mg">×2</span>' : ''}<span class="cpill">${ready ? 'Открыть!' : going ? ICO.clock + fmtShort(c.u - Date.now()) : C.name}</span></button>`;
@@ -403,9 +404,13 @@ setInterval(() => { if ($('#s-lair').classList.contains('on')) { renderTimers();
 // demon on the altar: arrows, swipe or a tap on him switch between the demons you can fight
 (() => {
   const st = $('#l-stage'); let x0 = null, swiped = false;
-  st.addEventListener('pointerdown', (e) => { x0 = e.clientX; swiped = false; });
-  st.addEventListener('pointerup', (e) => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40 && unlocked() > 0) { swiped = true; stepDemon(dx < 0 ? 1 : -1); } });
-  st.addEventListener('pointercancel', () => (x0 = null));
+  let xl = 0;
+  const end = () => { if (x0 === null) return; const dx = xl - x0; x0 = null; if (Math.abs(dx) > 40 && unlocked() > 0) { swiped = true; stepDemon(dx < 0 ? 1 : -1); } };
+  st.addEventListener('pointerdown', (e) => { x0 = xl = e.clientX; swiped = false; });
+  st.addEventListener('pointermove', (e) => { if (x0 !== null) xl = e.clientX; });
+  st.addEventListener('pointerup', (e) => { if (x0 !== null) xl = e.clientX; end(); });
+  st.addEventListener('pointercancel', end);
+  st.addEventListener('dragstart', (e) => e.preventDefault());
   $('#l-dbox').addEventListener('click', () => { if (!swiped) stepDemon(1); });
   $('#l-prev').addEventListener('click', (e) => { e.stopPropagation(); if (!swiped) stepDemon(-1); });
   $('#l-next').addEventListener('click', (e) => { e.stopPropagation(); if (!swiped) stepDemon(1); });
@@ -463,9 +468,10 @@ function newsModal() {
 }
 function menuModal() {
   const vib = !(M.opt && M.opt.vib === false);
-  modal(`<h2>Меню</h2><div class="opts"><button class="opt" id="o-vib"><span>Вибрация</span><i class="sw${vib ? ' on' : ''}"></i></button><button class="opt" id="o-how"><span>Как играть</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="opt" id="o-reset"><span>Сбросить прогресс</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="mrow">${mClose}</div>`);
+  modal(`<h2>Меню</h2><div class="opts"><button class="opt" id="o-news"><span>Новое в логове${(M.news || 0) < NEWS_VER ? ' <i class="ndot"></i>' : ''}</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="opt" id="o-prof"><span>Профиль</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="opt" id="o-vib"><span>Вибрация</span><i class="sw${vib ? ' on' : ''}"></i></button><button class="opt" id="o-how"><span>Как играть</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="opt" id="o-reset"><span>Сбросить прогресс</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="mrow">${mClose}</div>`);
   $('#o-vib').addEventListener('click', () => { M.opt = M.opt || {}; M.opt.vib = !vib; save(); buzz(15); menuModal(); });
   $('#o-how').addEventListener('click', howTo);
+  $('#o-news').addEventListener('click', newsModal); $('#o-prof').addEventListener('click', profileModal);
   $('#o-reset').addEventListener('click', () => { modal(`<h2>Сбросить прогресс?</h2><p>Карты, сундуки, звёзды, уровень и ресурсы пропадут. Отменить будет нельзя.</p><div class="mrow"><button class="gbtn danger" id="o-reset2"><span class="lbl sm">Сбросить всё</span></button>${mClose}</div>`); $('#o-reset2').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); }); });
 }
 function howTo() {
