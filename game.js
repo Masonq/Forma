@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=86';
-import { Ambient } from './ambient.js?v=86';
-import { Fx, COL } from './fx.js?v=86';
+import { Bowl } from './table3d.js?v=87';
+import { Ambient } from './ambient.js?v=87';
+import { Fx, COL } from './fx.js?v=87';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -18,7 +18,7 @@ const $ = (s, r = document) => r.querySelector(s);
 let speed = 1;
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms / speed));
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
-const buzz = (ms) => { try { navigator.vibrate && navigator.vibrate(ms); } catch {} };
+const buzz = (ms) => { try { if (M && M.opt && M.opt.vib === false) return; navigator.vibrate && navigator.vibrate(ms); } catch {} };
 const rnd = (n) => Math.floor(Math.random() * n);
 const pickW = (w) => { let r = Math.random() * w.reduce((a, b) => a + b, 0); for (let i = 0; i < w.length; i++) if ((r -= w[i]) < 0) return i; return w.length - 1; };
 const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; };
@@ -81,7 +81,8 @@ const CH_ORDER = ['bone', 'iron', 'gold', 'hell', 'prince'];
 const DROP = { 1: [70, 25, 5, 0, 0], 2: [45, 40, 13, 2, 0], 3: [20, 45, 27, 7, 1] };
 const SPIN_UP = { bone: 0.2, iron: 0.14, gold: 0.08, hell: 0.035, prince: 0 };
 const SHOP = [{ t: 'iron', brim: 40 }, { t: 'gold', brim: 120 }, { t: 'hell', brim: 300 }, { t: 'prince', brim: 800 }];
-const HUNTER = { name: 'Послушник', hp: 50 };
+// the hunter's health grows with his level: +2 max HP per level (battle, prep text and the health bar all read HUNTER.hp)
+const HUNTER = { name: 'Послушник', get hp() { return 50 + 2 * (hunterLv().L - 1); } };
 const FIRST_BLOOD = 5;   // «Первая кровь»: the first strike of every battle hits +5
 const MILL_MAX = 8, MILL_DMG = 12;
 const DEMONS = [
@@ -102,28 +103,65 @@ let D = DEMONS[0];
 
 /* ================= META (saved) ================= */
 const KEY = 'kk_meta_v1';
-function fresh() { const cards = {}; START.forEach((id) => (cards[id] = { lv: 1, n: 0 })); return { souls: 0, brim: 30, keys: 1, chests: [null, null, null, null], cards, prog: 0, stars: {}, wins: 0 }; }
+function fresh() { const cards = {}; START.forEach((id) => (cards[id] = { lv: 1, n: 0 })); return { souls: 0, brim: 30, keys: 1, chests: [null, null, null, null], cards, prog: 0, stars: {}, wins: 0, xp: 0, path: { pts: 0, got: 0 }, night: 0, daily: null, best: {}, opt: { vib: true }, decks: null, dAct: 0, news: 0 }; }
 let M;
 try { M = JSON.parse(localStorage.getItem(KEY)) || fresh(); } catch { M = fresh(); }
 M = Object.assign(fresh(), M);
-if (!Array.isArray(M.deck)) M.deck = null;
 const save = () => { try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} };
+const sumStars = () => DEMONS.reduce((a, d) => a + (M.stars[d.id] || 0), 0);
 const owned = (id) => !!M.cards[id];
 // card level shown as dots on the top of the value ribbon
 const lvDots = (id) => { const L = M.cards[id] ? M.cards[id].lv : 1; let s = ''; for (let i = 1; i <= MAX_LV; i++) s += `<b${i <= L ? ' class="on"' : ''}></b>`; return `<span class="lvd">${s}</span>`; };
 // battle deck: at most DECK_MAX cards go into a fight
-const DECK_MAX = 6;
-function fixDeck() { M.deck = (Array.isArray(M.deck) ? M.deck : CARD_ORDER.filter(owned)).filter((id, i, a) => owned(id) && a.indexOf(id) === i).slice(0, DECK_MAX); if (!M.deck.length) M.deck = START.filter(owned).slice(0, DECK_MAX); }
-const inDeck = (id) => M.deck.includes(id);
-function toggleDeck(id) {
-  if (inDeck(id)) { if (M.deck.length <= 1) return toast('В колоде должна остаться хотя бы одна карта'); M.deck = M.deck.filter((x) => x !== id); }
-  else { if (M.deck.length >= DECK_MAX) return toast(`В колоде максимум ${DECK_MAX} карт — сначала убери одну`); M.deck.push(id); }
+const DECK_MAX = 6, DECKS = 5;
+// five deck slots, each its own deck of up to 6 cards; the old single deck (M.deck) moves into slot 1
+function fixDeck() {
+  if (!Array.isArray(M.decks) || M.decks.length !== DECKS) { const d0 = Array.isArray(M.deck) ? M.deck : CARD_ORDER.filter(owned); M.decks = [d0, [], [], [], []]; }
+  delete M.deck;
+  M.decks = M.decks.map((d) => (Array.isArray(d) ? d : []).filter((id, i, a) => CARDS[id] && owned(id) && a.indexOf(id) === i).slice(0, DECK_MAX));
+  if (!(M.dAct >= 0 && M.dAct < DECKS)) M.dAct = 0;
+  if (!M.decks.some((d) => d.length)) M.decks[0] = START.filter(owned).slice(0, DECK_MAX);
+}
+const curDeck = () => M.decks[M.dAct];
+const inDeck = (id) => curDeck().includes(id);
+function toggleDeck(id, keepOne) {
+  const d = curDeck();
+  if (inDeck(id)) { if (keepOne && d.length <= 1) return toast('В колоде должна остаться хотя бы одна карта'); d.splice(d.indexOf(id), 1); }
+  else { if (d.length >= DECK_MAX) return toast(`В колоде максимум ${DECK_MAX} карт — сначала убери одну`); d.push(id); }
   save(); buzz(8); return true;
 }
 const lv = (id) => (M.cards[id] ? M.cards[id].lv : 1);
 const st = (id, k) => (CARDS[id][k] || 0) + ((CARDS[id].up || {})[k] || 0) * (lv(id) - 1);
 const needN = (id) => NEED[CARDS[id].rar][lv(id) - 1];
 const canUp = (id) => owned(id) && lv(id) < MAX_LV && M.cards[id].n >= needN(id) && M.souls >= COST[lv(id) - 1];
+fixDeck();
+
+/* ================= HUNTER LEVEL, PATH, GIFTS, DAILY (saved) ================= */
+const XP_NEED = (L) => 40 + (L - 1) * 20;
+function hunterLv(xp = M.xp || 0) { let L = 1, x = xp; while (x >= XP_NEED(L)) { x -= XP_NEED(L); L++; } return { L, x, need: XP_NEED(L) }; }
+// «Путь круга»: every battle win adds a point, every 10 points open the next path level with a reward
+const PATH_STEP = 10;
+function pathRew(k) { const t = ['souls', 'brim', 'key', 'chest'][(k - 1) % 4], r = Math.floor((k - 1) / 4); return t === 'souls' ? { souls: 100 + 50 * r } : t === 'brim' ? { brim: 15 + 5 * r } : t === 'key' ? { keys: 1 } : { chest: r < 2 ? 'iron' : 'gold' }; }
+const pathLv = () => Math.floor(M.path.pts / PATH_STEP) + 1;
+const pathReady = () => Math.floor(M.path.pts / PATH_STEP) - M.path.got;
+// «Дар ночи»: a free chest every 18 hours; «Кровавая луна»: a weekly event (Saturdays, 20:00) — only the timer for now
+const NIGHT_MS = 18 * 3600e3;
+const nightReady = () => Date.now() >= (M.night || 0);
+function moonNext() { const d = new Date(); d.setHours(20, 0, 0, 0); let add = (6 - d.getDay() + 7) % 7; if (add === 0 && Date.now() >= d.getTime()) add = 7; d.setDate(d.getDate() + add); return d.getTime(); }
+// daily trials: reset every local day; the first win of the day gives ×2 souls
+const DAILY = [
+  { name: 'Победи демона', need: 1, rew: { brim: 10 } },
+  { name: 'Сыграй 10 карт «Удар»', need: 10, rew: { souls: 60 } },
+  { name: 'Зажги 8 свечей душ', need: 8, rew: { keys: 1 } },
+];
+const today = () => { const d = new Date(); return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`; };
+function daily() { if (!M.daily || M.daily.d !== today()) M.daily = { d: today(), x2: false, t: [0, 0, 0], c: [false, false, false] }; return M.daily; }
+function dailyAdd(i, n) { const q = daily(); if (q.t[i] >= DAILY[i].need) return; q.t[i] = Math.min(DAILY[i].need, q.t[i] + n); save(); }
+const dailyLeft = () => { const q = daily(); return DAILY.filter((_, i) => !q.c[i]).length; };
+const dailyClaimable = () => { const q = daily(); return DAILY.some((t, i) => !q.c[i] && q.t[i] >= t.need); };
+function giveRew(r) { M.souls += r.souls || 0; M.brim += r.brim || 0; M.keys += r.keys || 0; save(); }
+const rewHTML = (r) => r.souls ? `<img src="assets/ic_soul.webp" alt="">${r.souls}` : r.brim ? `<img src="assets/ic_brim.webp" alt="">${r.brim}` : r.keys ? `<img src="assets/ic_key.webp" alt="">${r.keys}` : r.chest ? `<img src="assets/${CHESTS[r.chest].img}.webp" alt="">${CHESTS[r.chest].name}` : '';
+const rewText = (r) => r.souls ? `${r.souls} ${plural(r.souls, 'душа', 'души', 'душ')}` : r.brim ? `${r.brim} серы` : r.keys ? `${r.keys} ${plural(r.keys, 'ключ', 'ключа', 'ключей')}` : r.chest ? `${CHESTS[r.chest].name.toLowerCase()} сундук` : '';
 function giveChest(t) { const i = M.chests.findIndex((c) => !c); if (i < 0) { const s = Math.round(CHESTS[t].souls[1] * 0.3); M.souls += s; save(); return { lost: true, souls: s }; } M.chests[i] = { t, u: null }; save(); return { slot: i }; }
 const unlocking = () => M.chests.some((c) => c && c.u && c.u > Date.now());
 const speedCost = (c) => { const left = c.u ? Math.max(0, c.u - Date.now()) / 6e4 : CHESTS[c.t].min; return Math.max(1, Math.ceil(left / 3)); };
@@ -147,7 +185,7 @@ function openChest(i, how) {
   const stacks = Math.min(left, T === 'bone' ? 2 : T === 'iron' ? 3 : 4);
   for (let s = 0; s < stacks && left > 0; s++) { const r = RARS[pickW(C.odds)], pool = by(r), k = pool.length ? pool[rnd(pool.length)] : null, n = s === stacks - 1 ? left : Math.max(1, Math.round(left * (0.35 + Math.random() * 0.3))); add(k, n); left -= n; }
   for (const [k, n] of Object.entries(loot.cards)) {
-    if (!M.cards[k]) { M.cards[k] = { lv: 1, n: n - 1 }; loot.fresh.push(k); if (M.deck && M.deck.length < DECK_MAX) M.deck.push(k); } else M.cards[k].n += n;
+    if (!M.cards[k]) { M.cards[k] = { lv: 1, n: n - 1 }; loot.fresh.push(k); if (curDeck().length < DECK_MAX) curDeck().push(k); } else M.cards[k].n += n;
     let room = 0; for (let j = M.cards[k].lv; j < MAX_LV; j++) room += NEED[CARDS[k].rar][j - 1];
     const ex = Math.max(0, M.cards[k].n - room); if (ex) { M.cards[k].n -= ex; const v = ex * [5, 15, 60, 200][RARS.indexOf(CARDS[k].rar)]; loot.conv += v; M.souls += v; (loot.over = loot.over || {})[k] = ex; }
   }
@@ -165,17 +203,9 @@ const fmtLeft = (ms) => { const m = Math.ceil(ms / 6e4); return m >= 60 ? `${Mat
 // big amounts are shortened in the narrow top plaque: 12 340 -> 12,3к
 const fmtN = (n) => n >= 10000 ? (n / 1000).toFixed(n < 100000 ? 1 : 0).replace('.0', '').replace('.', ',') + 'к' : String(n);
 function resBar() {
-  $('#souls').textContent = fmtN(M.souls); $('#brim').textContent = fmtN(M.brim); $('#keys').textContent = M.keys;
-  document.querySelectorAll('.soulsv').forEach((e) => (e.textContent = M.souls)); document.querySelectorAll('.brimv').forEach((e) => (e.textContent = M.brim));
-  fitWho();
+  document.querySelectorAll('.soulsv').forEach((e) => (e.textContent = fmtN(M.souls))); document.querySelectorAll('.brimv').forEach((e) => (e.textContent = fmtN(M.brim)));
+  document.querySelectorAll('.keysv').forEach((e) => (e.textContent = M.keys));
 }
-// the resource plaques sit on the same line as the hunter's name: the name gets only the room they leave (long numbers -> name ends with …)
-function fitWho() {
-  const r = $('#s-lair .res'), w = $('#s-lair .topbar .who'); if (!r || !w || !r.offsetWidth) return;
-  const k = r.children, used = k[k.length - 1].getBoundingClientRect().right - k[0].getBoundingClientRect().left;
-  w.style.maxWidth = '';   // the combined resource plaque leaves the name its room (see style)
-}
-addEventListener('resize', fitWho);
 
 /* ================= card view ================= */
 function cardMain(id) {
@@ -204,7 +234,8 @@ function cardHTML(id, o = {}) {
 
 /* ================= loading ================= */
 const ASSETS = ['bg_lair', 'bg_battle', 'baal', 'agares', 'amon', 'belphegor', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
-  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'altar_front', 'ui_round', 'hall_baal', 'hall_agares', 'hall_amon', 'hall_belphegor', 'baal2', 'agares2', 'amon2', 'belphegor2', ...CH_ORDER.map((t) => CHESTS[t].img), ...CARD_ORDER.map((k) => CARDS[k].art)].map((n) => `assets/${n}.webp`);
+  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'altar_front', 'ui_round', 'hall_baal', 'hall_agares', 'hall_amon', 'hall_belphegor', 'baal2', 'agares2', 'amon2', 'belphegor2', ...CH_ORDER.map((t) => CHESTS[t].img), ...CARD_ORDER.map((k) => CARDS[k].art), 'ev_night', 'ev_moon', 'promo_mammon', 'chest_open', 'ui_chalice', ...SYM.map((k) => 'dsym_' + k)].map((n) => `assets/${n}.webp`)
+  .concat(['assets/lair_altar.png?v=2', 'assets/lair_shelf.png', 'assets/btn_main.png?v=1', 'assets/btn_gold.png?v=1', 'assets/btn_dark.png?v=1']);
 const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Тасуем карты…', 'Демоны занимают места…'];
 async function boot() {
   let done = 0; const fill = $('#lfill'), hint = $('#lhint'), t0 = performance.now();
@@ -214,43 +245,191 @@ async function boot() {
 }
 
 /* ================= LAIR ================= */
-let selIdx = 0;
+let selIdx = 0, pendingLv = 0;
 const prog = () => Math.min(DEMONS.length, M.prog);
-function openLair() { selIdx = Math.min(prog(), DEMONS.length - 1); renderLair(); show('s-lair'); fitWho(); }
+const unlocked = () => Math.min(prog(), DEMONS.length - 1);   // the furthest demon you may fight
+// gold line icons of the bottom bar and the lair
+const ICO = {
+  shop: '<svg viewBox="0 0 24 24"><path d="M8.6 2.8h6.8l-1.9 3.6h-3z"/><path d="M9.8 7.4h4.4c4.2 2.4 6.6 6.2 6.6 9.6 0 3-2.8 4.4-8.8 4.4S3.2 20 3.2 17c0-3.4 2.4-7.2 6.6-9.6z"/><path d="M12 11v6.6M10 12.6c0-.9.9-1.4 2-1.4s2 .5 2 1.3-1 1.3-2 1.5-2 .6-2 1.5.9 1.4 2 1.4 2-.5 2-1.4" fill="none" stroke="#1b120b" stroke-width="1.3" stroke-linecap="round"/></svg>',
+  cards: '<svg viewBox="0 0 24 24"><rect x="9.3" y="3.2" width="10.6" height="15" rx="1.8" transform="rotate(12 14.6 10.7)"/><rect x="4" y="5.2" width="10.6" height="15" rx="1.8" transform="rotate(-7 9.3 12.7)" stroke="#1b120b" stroke-width="1.1"/><path d="M9.3 9.6l1.6 3-1.6 3-1.6-3z" fill="#1b120b" transform="rotate(-7 9.3 12.7)"/></svg>',
+  fight: '<svg viewBox="0 0 24 24"><path d="M21 2.6l-.6 3.8-9.9 9.9-1.9-1.9 9.9-9.9z"/><path d="M5.3 13.3l1.3-1.3 5.5 5.5-1.3 1.3z"/><path d="M6.4 17.2l.9.9-3 3a.7.7 0 01-1-1z"/><path d="M3 2.6l3.8.6 9.9 9.9-1.9 1.9-9.9-9.9z"/><path d="M18.7 13.3L17.4 12l-5.5 5.5 1.3 1.3z"/><path d="M17.6 17.2l-.9.9 3 3a.7.7 0 001-1z"/></svg>',
+  book: '<svg viewBox="0 0 24 24"><path d="M2.4 5.2c3.3-1.4 6.6-1.1 9.6 1v13.6c-3-2.1-6.3-2.4-9.6-1zM21.6 5.2c-3.3-1.4-6.6-1.1-9.6 1v13.6c3-2.1 6.3-2.4 9.6-1z"/><circle cx="16.6" cy="12" r="2.3" fill="none" stroke="#1b120b" stroke-width="1.1"/><circle cx="7.4" cy="12" r="2.3" fill="none" stroke="#1b120b" stroke-width="1.1"/></svg>',
+  friends: '<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.7"/><path d="M2.3 20c.4-4 3.1-6.1 6.7-6.1s6.3 2.1 6.7 6.1z"/><circle cx="16.8" cy="7.6" r="3"/><path d="M16.3 12.7c3.3-.2 5.5 1.8 5.9 5.6h-4.6c-.2-2.3-.6-4-1.3-5.6z"/></svg>',
+  swords: '<svg class="i-ic" viewBox="0 0 24 24" fill="currentColor"><path d="M21 2.6l-.6 3.8-9.9 9.9-1.9-1.9 9.9-9.9zM5.3 13.3l1.3-1.3 5.5 5.5-1.3 1.3zM6.4 17.2l.9.9-3 3a.7.7 0 01-1-1zM3 2.6l3.8.6 9.9 9.9-1.9 1.9-9.9-9.9zM18.7 13.3L17.4 12l-5.5 5.5 1.3 1.3zM17.6 17.2l-.9.9 3 3a.7.7 0 001-1z"/></svg>',
+  clock: '<svg class="i-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8.6"/><path d="M12 7.4V12l3 2"/></svg>',
+  crown: '<svg class="crown" viewBox="0 0 24 14"><path d="M2 12.5L1 3.2l5.4 4.3L12 1l5.6 6.5L23 3.2l-1 9.3z"/></svg>',
+  up: '<svg viewBox="0 0 16 16"><path d="M8 2.2l5.2 5.6H9.9V14H6.1V7.8H2.8z"/></svg>',
+};
+const NAV = [['shop', 'Лавка', ICO.shop], ['cards', 'Карты', ICO.cards], ['lair', 'Бой', ICO.fight], ['bestiary', 'Бестиарий', ICO.book], ['friends', 'Друзья', ICO.friends]];
+document.querySelectorAll('.gnav').forEach((n) => { n.innerHTML = NAV.map(([t, l, ic]) => `<button data-tab="${t}" class="${t === n.dataset.on ? 'on' : ''}${t === 'bestiary' || t === 'friends' ? ' soon' : ''}"><span class="ni">${ic}</span><span class="nl">${l}</span></button>`).join(''); });
+document.addEventListener('click', (e) => {
+  const b = e.target.closest('.gnav button'); if (!b) return; const t = b.dataset.tab; buzz(5);
+  if (t === b.parentElement.dataset.on) return;
+  if (t === 'cards') openCards(); else if (t === 'shop') openShop(); else if (t === 'lair') openLair(); else toast('Откроется в следующих обновлениях');
+});
+const fmtShort = (ms) => { const m = Math.max(1, Math.ceil(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return d ? `${d} д ${h} ч` : h ? `${h} ч ${mm} м` : `${mm} м`; };
+const mClose = '<button class="gbtn secondary" data-a="resume"><span class="lbl sm">Закрыть</span></button>';
+const NEWS_VER = 1;
+function openLair() { selIdx = unlocked(); renderLair(); show('s-lair'); emb.start(); if (pendingLv) setTimeout(lvUpModal, 380); }
 function renderLair() {
-  resBar();
-  $('#lvlbl').textContent = `${M.wins} ${plural(M.wins, 'победа', 'победы', 'побед')}`;
-  const p = prog(), box = $('#path'); box.innerHTML = '';
-  $('#circprog').textContent = `${p} / ${DEMONS.length}`;
-  DEMONS.forEach((d, i) => {
-    const open = i <= p, n = document.createElement('button');
-    n.className = 'node' + (d.prince ? ' prince' : '') + (open ? ' open' : '') + (i === Math.min(p, DEMONS.length - 1) ? ' cur' : '') + (i === selIdx ? ' sel' : '');
-    const s = M.stars[d.id] || 0;
-    n.innerHTML = `<div class="md" style="background-image:url(assets/${d.id}.webp)"></div><svg class="lk" viewBox="0 0 24 24" fill="currentColor"><path d="M7 10V7a5 5 0 0110 0v3h1v11H6V10zm2 0h6V7a3 3 0 00-6 0z"/></svg><small>${d.name}</small><span class="st">${i < p ? starsRow(s) : ''}</span>`;
-    n.addEventListener('click', () => { if (!open) return toast('Сначала победи ' + DEMONS[i - 1].gen); selIdx = i; buzz(5); renderLair(); });
-    box.appendChild(n);
-  });
-  const d = DEMONS[selIdx];
-  $("#lairdemon").src = `assets/${d.id}2.webp?v=3`;
-  $('#lcirc').textContent = `Круг I · Лень`;
-  $('#lname').textContent = d.name + (d.prince ? ' · князь' : '');
-  $('#ldesc').textContent = d.text;
-  renderChests();
+  resBar(); fixDeck();
+  const h = hunterLv(); $('#hlv').textContent = h.L; $('#xpfill').style.width = (h.x / h.need * 100).toFixed(1) + '%';
+  $('#l-stars').textContent = sumStars();
+  const pr = pathReady(), pp = M.path.pts % PATH_STEP;
+  $('#pathlv').textContent = pathLv(); $('#pathn').textContent = `${pp}/${PATH_STEP}`; $('#pathfill').style.width = pp / PATH_STEP * 100 + '%'; $('#l-path').classList.toggle('ready', pr > 0);
+  $('#l-newsdot').hidden = (M.news || 0) >= NEWS_VER;
+  renderDemon(); renderTimers(); renderChests(true); renderBar();
+}
+function renderDemon(dir) {
+  const d = DEMONS[selIdx], img = $('#lairdemon'), src = `assets/${d.id}2.webp?v=3`;
+  if (img.dataset.id !== d.id) {
+    img.dataset.id = d.id; img.src = src;
+    if (dir) { img.classList.remove('in-l', 'in-r'); void img.offsetWidth; img.classList.add(dir > 0 ? 'in-r' : 'in-l'); }
+  }
+  $('#lname').textContent = d.name;
+  $('#lstars').innerHTML = selIdx < prog() ? starsRow(M.stars[d.id] || 0) : '';
+  $('#dbarfill').style.width = prog() / DEMONS.length * 100 + '%';
+  $('#l-prev').hidden = $('#l-next').hidden = unlocked() < 1;
+}
+function stepDemon(dir) {
+  const n = unlocked() + 1;
+  if (n < 2) return toast(`Победи ${DEMONS[0].gen} — откроется следующий демон`);
+  selIdx = (selIdx + dir + n) % n; buzz(5); renderDemon(dir);
+}
+function renderTimers() {
+  const nr = nightReady(); $('#ev-night').classList.toggle('ready', nr); $('#ev-nt').textContent = nr ? 'Забрать!' : fmtShort(M.night - Date.now());
+  $('#ev-mt').textContent = fmtShort(moonNext() - Date.now());
+}
+function renderBar() {
+  const d = curDeck(); $('#l-deckn').textContent = M.dAct + 1;
+  const im = $('#l-deckimg'); if (d.length) { im.src = `assets/${CARDS[d[0]].art}.webp`; im.hidden = false; } else im.hidden = true;
+  const q = daily();
+  $('#l-gift').innerHTML = q.x2 ? `Дар дня: получен ${UI.check}` : `Дар дня: <img src="assets/ic_soul.webp" alt="">×2 души`;
+  $('#l-gift').classList.toggle('got', q.x2);
+  const left = dailyLeft(); $('#l-dailyn').textContent = left; $('#l-dailyn').hidden = !left;
+  $('#l-daily').classList.toggle('ready', dailyClaimable());
 }
 let chestSig = '';
 function renderChests(force) {
   const row = $('#chests'); if (!row) return;
-  const sig = M.chests.map((c, i) => c ? `${c.t}:${c.u ? (c.u <= Date.now() ? 'R' : fmtLeft(c.u - Date.now())) : 'N'}:${canMerge(i) >= 0}` : '-').join('|');
+  const sig = M.chests.map((c, i) => c ? `${c.t}:${c.u ? (c.u <= Date.now() ? 'R' : fmtShort(c.u - Date.now())) : 'N'}:${canMerge(i) >= 0}` : '-').join('|');
   if (!force && sig === chestSig && row.children.length) return; chestSig = sig;
   row.innerHTML = M.chests.map((c, i) => {
-    if (!c) return `<button class="cs empty" data-i="${i}"><span>Пусто</span><small>за победу</small></button>`;
+    if (!c) return `<button class="sc empty" data-i="${i}"><span class="cimg"><img src="assets/ch_iron.webp" alt=""></span><span class="cpill">${ICO.swords}за победу</span></button>`;
     const C = CHESTS[c.t], ready = c.u && c.u <= Date.now(), going = c.u && !ready, mg = canMerge(i) >= 0;
-    return `<button class="cs ${ready ? 'ready' : going ? 'going' : ''}" data-i="${i}">${mg ? '<span class="mg">×2</span>' : ''}<img src="assets/${C.img}.webp" alt=""><b>${ready ? 'Открыть' : going ? UI.hourglass + fmtLeft(c.u - Date.now()) : C.name}</b><small>${ready ? C.name : going ? 'открывается' : fmtLeft(C.min * 6e4)}</small></button>`;
+    const fx = ready ? '<span class="rays2"></span><span class="spk"><i></i><i></i><i></i><i></i><i></i><i></i></span>' : going ? '<span class="tring"></span>' : '';
+    return `<button class="sc ${ready ? 'ready' : going ? 'going' : 'idle'} c-${c.t}" data-i="${i}">${fx}<span class="cimg"><img src="assets/${ready ? 'chest_open' : C.img}.webp" alt=""></span>${mg ? '<span class="mg">×2</span>' : ''}<span class="cpill">${ready ? 'Открыть!' : going ? ICO.clock + fmtShort(c.u - Date.now()) : C.name}</span></button>`;
   }).join('');
-  row.querySelectorAll('.cs:not(.empty)').forEach((b) => b.addEventListener('click', () => { buzz(6); chestModal(+b.dataset.i); }));
-  row.querySelectorAll('.cs.empty').forEach((b) => b.addEventListener('click', () => toast('Побеждай демонов — сундуки появятся здесь')));
+  row.querySelectorAll('.sc:not(.empty)').forEach((b) => b.addEventListener('click', () => { buzz(6); chestModal(+b.dataset.i); }));
+  row.querySelectorAll('.sc.empty').forEach((b) => b.addEventListener('click', () => toast('Побеждай демонов — сундуки появятся здесь')));
 }
-setInterval(() => { if ($('#s-lair').classList.contains('on')) renderChests(); }, 10000);
+setInterval(() => { if ($('#s-lair').classList.contains('on')) { renderTimers(); renderChests(); } }, 1000);
+// demon on the altar: arrows, swipe or a tap on him switch between the demons you can fight
+(() => {
+  const st = $('#l-stage'); let x0 = null, swiped = false;
+  st.addEventListener('pointerdown', (e) => { x0 = e.clientX; swiped = false; });
+  st.addEventListener('pointerup', (e) => { if (x0 === null) return; const dx = e.clientX - x0; x0 = null; if (Math.abs(dx) > 40 && unlocked() > 0) { swiped = true; stepDemon(dx < 0 ? 1 : -1); } });
+  st.addEventListener('pointercancel', () => (x0 = null));
+  $('#l-dbox').addEventListener('click', () => { if (!swiped) stepDemon(1); });
+  $('#l-prev').addEventListener('click', (e) => { e.stopPropagation(); if (!swiped) stepDemon(-1); });
+  $('#l-next').addEventListener('click', (e) => { e.stopPropagation(); if (!swiped) stepDemon(1); });
+  $('#dpill').addEventListener('click', () => { if (!swiped) demonInfo(); });
+})();
+function demonInfo() {
+  const d = DEMONS[selIdx], s = M.stars[d.id] || 0, b = M.best && M.best[d.id];
+  modal(`<h2>${d.name}</h2><p class="small">${d.sub}</p><div class="stars big">${starsRow(s)}</div><p class="dsub">${selIdx < prog() ? `Повержен${b ? ` · лучший бой: ${b} ${plural(b, 'ход', 'хода', 'ходов')}` : ''}` : 'Ещё не повержен'}</p><p><b class="gold">${d.rule}.</b> ${d.text}</p><p class="tipline"><b>Совет:</b> ${d.tip}</p><div class="mrow"><button class="gbtn primary fight" id="m-go"><span class="lbl">В бой</span></button>${mClose}</div>`);
+  $('#m-go').addEventListener('click', () => { closeModal(); goFight(); });
+}
+function goFight() { fixDeck(); if (!curDeck().length) { toast('Колода пуста — добавь в неё карты'); return openCards(); } buzz(10); openPrep(DEMONS[selIdx]); }
+// «Путь круга»
+function pathModal() {
+  const got = M.path.got, reach = Math.floor(M.path.pts / PATH_STEP), k0 = Math.max(1, got), pp = M.path.pts % PATH_STEP;
+  let rows = '';
+  for (let k = k0; k < k0 + 6; k++) {
+    const r = pathRew(k), st = k <= got ? 'got' : k <= reach ? 'ready' : 'lock';
+    rows += `<div class="pl ${st}"><span class="gdia"><b class="num">${k + 1}</b></span><span class="pl-r num">${rewHTML(r)}</span>${st === 'got' ? `<span class="pl-s ok">${UI.check}получено</span>` : st === 'ready' ? (k === got + 1 ? '<button class="mini gold" id="pl-claim">Забрать</button>' : '<span class="pl-s">готово</span>') : `<span class="pl-s">ещё ${(k * PATH_STEP) - M.path.pts} ${plural(k * PATH_STEP - M.path.pts, 'победа', 'победы', 'побед')}</span>`}</div>`;
+  }
+  modal(`<h2>Путь круга</h2><p>Каждая победа — шаг по пути. ${PATH_STEP} шагов — новый уровень пути и награда.</p><div class="pl-now"><span class="gdia"><b class="num">${pathLv()}</b></span><div class="pbar"><i style="width:${pp / PATH_STEP * 100}%"></i></div><em class="num">${pp}/${PATH_STEP}</em></div><div class="pls">${rows}</div><div class="mrow">${mClose}</div>`);
+  const c = $('#pl-claim'); if (c) c.addEventListener('click', claimPath);
+}
+function claimPath() {
+  if (pathReady() <= 0) return;
+  const k = ++M.path.got, r = pathRew(k);
+  if (r.chest) { const g = giveChest(r.chest); toast(g.lost ? `Все ячейки заняты — сундук превращён в ${g.souls} душ` : `${CHESTS[r.chest].name} сундук — на полке`); }
+  else { giveRew(r); toast(`Награда пути: +${rewText(r)}`); }
+  save(); buzz([20, 40]); renderLair(); pathModal();
+}
+// «Дар ночи» / «Кровавая луна» / новый демон
+function nightGift() {
+  if (!nightReady()) return modal(`<div class="evimg"><img src="assets/ev_night.webp" alt=""></div><h2>Дар ночи</h2><p>Каждые 18 часов ночь дарит охотнику бесплатный сундук.</p><p>Следующий дар через <b>${fmtShort(M.night - Date.now())}</b></p><div class="mrow">${mClose}</div>`);
+  const t = hunterLv().L >= 5 ? 'iron' : 'bone';
+  M.night = Date.now() + NIGHT_MS; M.chests[4] = { t, u: null }; const loot = openChest(4, 'paid'); M.chests.length = 4; save(); resBar(); renderTimers(); buzz([20, 40]); chestFx(loot);
+}
+$('#ev-night').addEventListener('click', () => { buzz(6); nightGift(); });
+$('#ev-moon').addEventListener('click', () => { buzz(6); modal(`<div class="evimg sq"><img src="assets/ev_moon.webp" alt=""></div><h2>Кровавая луна</h2><p>Раз в неделю, в субботу вечером, над собором встаёт кровавая луна: демоны сильнее, а награды — щедрее.</p><p>Событие скоро откроется. До следующей луны: <b>${fmtShort(moonNext() - Date.now())}</b></p><div class="mrow">${mClose}</div>`); });
+$('#promo').addEventListener('click', () => { buzz(6); modal(`<div class="evimg wide"><img src="assets/promo_mammon.webp" alt=""></div><h2>Круг II · Жадность</h2><p>За Кругом Лени ждёт Маммон, князь Жадности, и его свита. Новые демоны, новые правила, новые карты.</p><p class="small">Скоро — в следующих обновлениях.</p><div class="mrow">${mClose}</div>`); });
+// profile, news, menu
+function profileModal() {
+  const h = hunterLv();
+  const rows = DEMONS.map((d, i) => { const open = i < prog(), b = M.best && M.best[d.id]; return `<div class="pf-r${open ? '' : ' off'}"><span class="md" style="background-image:url(assets/${d.id}.webp)"></span><b>${d.name}</b>${open ? starsRow(M.stars[d.id] || 0) : `<span class="pf-l">${UI.lock}</span>`}<em class="num">${open && b ? `${b} ${plural(b, 'ход', 'хода', 'ходов')}` : '—'}</em></div>`; }).join('');
+  modal(`<div class="pf-head"><span class="pava"></span><span class="pf-crown">${ICO.crown}<b class="num">${h.L}</b></span></div><h2>Послушник</h2><p class="small">Охотник ${h.L}-го уровня · здоровье в бою ${HUNTER.hp} HP</p><div class="pf-xp"><div class="xpbar"><i style="width:${(h.x / h.need * 100).toFixed(1)}%"></i></div><em class="num">${h.x} / ${h.need} опыта</em></div><div class="pf-stats"><span><b class="num">${M.wins}</b>${plural(M.wins, 'победа', 'победы', 'побед')}</span><span><b class="num">${sumStars()}</b>${plural(sumStars(), 'звезда', 'звезды', 'звёзд')}</span><span><b class="num">${pathLv()}</b>путь круга</span></div><div class="pf-best"><div class="pf-cap">Круг I · Лень — лучшие бои</div>${rows}</div><p class="small">Опыт даётся за каждый бой, за победу — больше. Каждый уровень охотника: +2 к здоровью.</p><div class="mrow">${mClose}</div>`);
+}
+function newsModal() {
+  M.news = NEWS_VER; save(); $('#l-newsdot').hidden = true;
+  modal(`<h2>Новое в логове</h2><ul class="news"><li><b>Путь круга.</b> Каждая победа — шаг, каждые 10 шагов — новый уровень пути и награда.</li><li><b>Дар ночи.</b> Бесплатный сундук раз в 18 часов.</li><li><b>Испытания дня.</b> Три задания с наградами, а первая победа дня даёт ×2 души.</li><li><b>Колоды.</b> Пять ячеек колод и улучшение всех карт одной кнопкой.</li><li><b>Уровень охотника.</b> Опыт за бои, +2 к здоровью за каждый уровень.</li></ul><div class="mrow">${mClose}</div>`);
+}
+function menuModal() {
+  const vib = !(M.opt && M.opt.vib === false);
+  modal(`<h2>Меню</h2><div class="opts"><button class="opt" id="o-vib"><span>Вибрация</span><i class="sw${vib ? ' on' : ''}"></i></button><button class="opt" id="o-how"><span>Как играть</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><button class="opt" id="o-reset"><span>Сбросить прогресс</span><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button></div><div class="mrow">${mClose}</div>`);
+  $('#o-vib').addEventListener('click', () => { M.opt = M.opt || {}; M.opt.vib = !vib; save(); buzz(15); menuModal(); });
+  $('#o-how').addEventListener('click', howTo);
+  $('#o-reset').addEventListener('click', () => { modal(`<h2>Сбросить прогресс?</h2><p>Карты, сундуки, звёзды, уровень и ресурсы пропадут. Отменить будет нельзя.</p><div class="mrow"><button class="gbtn danger" id="o-reset2"><span class="lbl sm">Сбросить всё</span></button>${mClose}</div>`); $('#o-reset2').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); }); });
+}
+function howTo() {
+  modal(`<h2>Как играть</h2><ul class="mrules"><li>Зажми пальцем стол — кубики поднимутся в руку. Потряси и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его, он не перебрасывается. До 3 бросков за ход.</li><li>Карта играется, когда выпали её символы: первый тап — выбрать, второй — сыграть.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — удар ${MILL_DMG} сквозь щит.</li><li>За победу — души, сера, сундук, опыт и шаг по пути круга.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl sm">Понятно</span></button></div>`);
+}
+function lvUpModal() {
+  const L = pendingLv; pendingLv = 0; if (!L) return;
+  modal(`<div class="lvup"><span class="lv-rays"></span>${ICO.crown}<b class="num">${L}</b></div><h2>Новый уровень!</h2><p>Охотник достиг ${L}-го уровня.<br>Здоровье в бою: <b class="gold">${HUNTER.hp} HP</b> (+2).</p><div class="mrow"><button class="gbtn gold" data-a="resume"><span class="lbl">Отлично</span></button></div>`);
+  buzz([20, 40, 60]); renderLair();
+}
+// daily trials
+function dailyModal() {
+  const q = daily(), nm = new Date(); nm.setHours(24, 0, 0, 0);
+  const rows = DAILY.map((t, i) => { const done = q.t[i] >= t.need, got = q.c[i];
+    return `<div class="dq${done ? ' done' : ''}${got ? ' got' : ''}"><div class="dq-t"><b>${t.name}</b><div class="pbar"><i style="width:${q.t[i] / t.need * 100}%"></i></div><em class="num">${q.t[i]}/${t.need}</em></div><span class="dq-r num">${rewHTML(t.rew)}</span>${got ? `<span class="dq-ok">${UI.check}</span>` : `<button class="mini gold" data-dq="${i}"${done ? '' : ' disabled'}>Забрать</button>`}</div>`; }).join('');
+  modal(`<h2>Испытания дня</h2><p class="small">Первая победа дня — ×2 души${q.x2 ? ' (получено)' : ''}. Новые испытания через ${fmtShort(nm - Date.now())}.</p><div class="dqs">${rows}</div><div class="mrow">${mClose}</div>`);
+  $('#mbox').querySelectorAll('[data-dq]').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.dq; if (q.c[i] || q.t[i] < DAILY[i].need) return; q.c[i] = true; giveRew(DAILY[i].rew); toast(`Испытание выполнено: +${rewText(DAILY[i].rew)}`); buzz([20, 40]); resBar(); renderBar(); dailyModal(); }));
+}
+$('#l-path').addEventListener('click', () => { buzz(6); pathModal(); });
+$('#l-daily').addEventListener('click', () => { buzz(6); dailyModal(); });
+$('#l-deck').addEventListener('click', () => { buzz(6); dTab = 'deck'; openCards(); });
+$('#l-prof').addEventListener('click', profileModal); $('#l-profile').addEventListener('click', profileModal); $('#l-lvl').addEventListener('click', profileModal);
+$('#l-news').addEventListener('click', newsModal); $('#l-menu').addEventListener('click', menuModal);
+$('#l-plus').addEventListener('click', () => { buzz(5); openShop(); });
+document.querySelectorAll('[data-shop]').forEach((b) => b.addEventListener('click', () => { buzz(5); openShop(); }));
+// floating embers over the lair
+const emb = (() => {
+  const cv = $('#lairEmb'), ctx = cv.getContext('2d'); let P = [], raf = 0, W = 0, H = 0, last = 0;
+  const spr = document.createElement('canvas'); spr.width = spr.height = 32; { const g = spr.getContext('2d'), r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,236,190,1)'); r.addColorStop(0.25, 'rgba(255,160,60,.85)'); r.addColorStop(1, 'rgba(255,60,10,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); }
+  const size = () => { const r = cv.getBoundingClientRect(), k = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = Math.round(W * k); cv.height = Math.round(H * k); ctx.setTransform(k, 0, 0, k, 0, 0); };
+  const spawn = (init) => P.push({ x: Math.random() * W, y: init ? H * (0.3 + Math.random() * 0.7) : H * (0.75 + Math.random() * 0.3), vy: -(10 + Math.random() * 22), vx: (Math.random() - 0.5) * 6, s: 3 + Math.random() * 6, t: 0, max: 4 + Math.random() * 5, ph: Math.random() * 6.3 });
+  function tick(t) {
+    if (!$('#s-lair').classList.contains('on')) { raf = 0; return; }
+    const dt = Math.min(0.05, last ? (t - last) / 1000 : 0.016); last = t;
+    ctx.clearRect(0, 0, W, H); ctx.globalCompositeOperation = 'lighter';
+    for (let i = P.length - 1; i >= 0; i--) {
+      const p = P[i]; p.t += dt; p.y += p.vy * dt; p.x += (p.vx + Math.sin(p.t * 1.6 + p.ph) * 9) * dt;
+      if (p.t > p.max || p.y < -10) { P.splice(i, 1); continue; }
+      const a = Math.min(1, p.t / 0.8) * Math.min(1, (p.max - p.t) / 1.2) * (0.55 + 0.45 * Math.sin(p.t * 7 + p.ph));
+      ctx.globalAlpha = Math.max(0, a) * 0.8; ctx.drawImage(spr, p.x - p.s / 2, p.y - p.s / 2, p.s, p.s);
+    }
+    while (P.length < 34) spawn(false);
+    raf = requestAnimationFrame(tick);
+  }
+  addEventListener('resize', () => { if (raf) size(); });
+  return { start() { size(); if (!P.length) for (let i = 0; i < 30; i++) spawn(true); if (!raf) { last = 0; raf = requestAnimationFrame(tick); } } };
+})();
 function chestModal(i) {
   const c = M.chests[i]; if (!c) return;
   const C = CHESTS[c.t], ready = c.u && c.u <= Date.now(), going = c.u && !ready, j = canMerge(i), busy = unlocking();
@@ -296,31 +475,69 @@ async function chestFx(loot) {
   $('#opOk').addEventListener('click', () => { o.classList.remove('on'); renderLair(); });
   const oc = $('#opCards'); if (oc) oc.addEventListener('click', () => { o.classList.remove('on'); openCards(); });
 }
-$('#b-play').addEventListener('click', () => { buzz(10); openPrep(DEMONS[selIdx]); });
-document.querySelectorAll('.nav button').forEach((b) => b.addEventListener('click', () => {
-  const t = b.dataset.tab; buzz(5);
-  if (t === 'cards') openCards(); else if (t === 'shop') openShop(); else if (t !== 'lair') toast('Откроется в следующих обновлениях');
-}));
+$('#b-play').addEventListener('click', goFight);
 document.querySelectorAll('[data-back]').forEach((b) => b.addEventListener('click', openLair));
 
-/* ================= CARDS ================= */
-function openCards() { renderCards(); show('s-cards'); }
+/* ================= CARDS / DECKS ================= */
+let dTab = 'deck';
+function openCards() { renderCards(); show('s-cards'); $('#d-body').scrollTop = 0; }
+const UPLBL = { dmg: 'урон', block: 'щит', next: 'к удару', weaken: 'ослабление', heal: 'лечение' };
+const mainSym = (id) => Object.entries(CARDS[id].req).sort((a, b) => b[1] - a[1])[0][0];
+function doUp(id) { M.souls -= COST[lv(id) - 1]; M.cards[id].n -= needN(id); M.cards[id].lv++; }
+// one card of the deck / collection grid: value badge, type ribbon, art, name, level, copies bar
+function dCard(id, mark) {
+  const c = CARDS[id], m = cardMain(id), L = lv(id), have = owned(id), max = L >= MAX_LV, up = canUp(id);
+  const need = max ? 0 : needN(id), n = have ? M.cards[id].n : 0, ind = mark && have && inDeck(id);
+  const bar = !have ? `<span class="dc-bar lock"><span class="tr"><em>${UI.lock}из сундука</em></span></span>`
+    : max ? `<span class="dc-bar max"><span class="ua">${ICO.up}</span><span class="tr"><em>МАКС.</em></span></span>`
+    : `<span class="dc-bar${up ? ' up' : n >= need ? ' full' : ''}"><span class="ua">${ICO.up}</span><span class="tr"><i style="width:${Math.min(100, n / need * 100)}%"></i><em class="num">${n}/${need}</em></span></span>`;
+  return `<button class="dc r-${c.rar}${up ? ' can' : ''}${have ? '' : ' locked'}${ind ? ' indeck' : ''}" data-card="${id}"><span class="dc-f"><span class="dc-art"><img src="assets/${c.art}.webp" alt=""></span><span class="dc-v k-${m.cls || 's'} num">${m.v}</span><span class="dc-rib k-${m.cls || 's'}">${glyph(mainSym(id), true)}</span><span class="dc-nm">${c.name}</span><span class="dc-lv">${have ? `${L}-й уровень` : RAR[c.rar]}</span></span>${bar}${ind ? `<span class="dc-in">${UI.check}</span>` : ''}</button>`;
+}
 function renderCards() {
-  resBar(); fixDeck(); $('#c-dlbl').innerHTML = `Колода <b class="num">${M.deck.length}/${DECK_MAX}</b> — эти карты идут в бой`;
-  $('#cgrid').innerHTML = CARD_ORDER.map((id) => {
-    const c = CARDS[id];
-    if (!owned(id)) return `<div class="cell"><div class="card r-${c.rar} locked">${cardHTML(id, { sub: '' })}</div><small class="lockcap"><b class="${c.rar}">${RAR[c.rar]}</b>из сундука</small></div>`;
-    const L = lv(id), max = L >= MAX_LV, need = max ? 0 : needN(id), n = M.cards[id].n;
-    const bar = max ? `<div class="cbar full"><i style="width:100%"></i><em>Максимум</em></div>` : `<div class="cbar ${n >= need ? 'full' : ''}"><i style="width:${Math.min(100, n / need * 100)}%"></i><em>${n} / ${need}</em></div>`;
-    const btn = max ? '' : `<button class="upbtn" data-up="${id}"${canUp(id) ? '' : ' disabled'}>Улучшить<span class="cost num"><img src="assets/ic_soul.webp" alt="">${COST[L - 1]}</span></button>`;
-    const dk = `<button class="dkbtn${inDeck(id) ? ' on' : ''}" data-dk="${id}">${inDeck(id) ? UI.check + 'В колоде' : UI.plus + 'В колоду'}</button>`;
-    return `<div class="cell"><div class="card r-${c.rar}${inDeck(id) ? ' indeck' : ''}">${cardHTML(id)}</div>${dk}${bar}${btn}</div>`;
-  }).join('');
-  $('#cgrid').querySelectorAll('[data-dk]').forEach((b) => b.addEventListener('click', () => { if (toggleDeck(b.dataset.dk)) renderCards(); }));
-  $('#cgrid').querySelectorAll('[data-up]').forEach((b) => b.addEventListener('click', () => {
-    const id = b.dataset.up; if (!canUp(id)) return;
-    M.souls -= COST[lv(id) - 1]; M.cards[id].n -= needN(id); M.cards[id].lv++; save(); buzz([20, 40]); toast(`${CARDS[id].name}: уровень ${lv(id)}`); renderCards();
-  }));
+  resBar(); fixDeck();
+  const nUp = CARD_ORDER.filter(canUp).length; $('#d-upn').textContent = nUp; $('#d-upn').hidden = !nUp;
+  document.querySelectorAll('#s-cards .dtab').forEach((t) => t.classList.toggle('on', t.dataset.t === dTab));
+  const body = $('#d-body'), d = curDeck();
+  if (dTab === 'deck') {
+    const need = { blade: 0, fire: 0, seal: 0, eye: 0 }; d.forEach((id) => Object.entries(CARDS[id].req).forEach(([s, n]) => (need[s] += n)));
+    const orn = (r) => `<svg class="orn${r ? ' r' : ''}" viewBox="0 0 40 24"><path d="M2 12h20M24 12l7-6v12z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M33 12l4-4v8z"/><circle cx="6" cy="12" r="1.6"/></svg>`;
+    body.innerHTML = `<div class="d-slots"><button class="d-orn" data-slot="-1" aria-label="Предыдущая колода">${orn(false)}</button>${M.decks.map((x, i) => `<button class="dslot${i === M.dAct ? ' on' : ''}${x.length ? '' : ' empty'}" data-slot="${i}"><b class="num">${i + 1}</b></button>`).join('')}<button class="d-orn" data-slot="+1" aria-label="Следующая колода">${orn(true)}</button></div>
+      <div class="d-grid">${Array.from({ length: DECK_MAX }, (_, i) => d[i] ? dCard(d[i]) : `<button class="dc add" data-add><span class="dc-f"><span class="plus">${UI.plus}</span><span class="dc-nm">Добавь карту</span></span></button>`).join('')}</div>
+      <div class="d-chips glass">${SYM.filter((s) => need[s]).map((s) => `<span class="dchip"><img src="assets/face_${s}.webp" alt=""><b class="num">×${need[s]}</b></span>`).join('') || '<span class="dchip none">Колода пуста</span>'}<button class="upall" id="d-upall"${nUp ? '' : ' disabled'}>Улучшить</button></div>`;
+  } else {
+    const ownN = CARD_ORDER.filter(owned).length;
+    body.innerHTML = `<div class="d-cap">Карт в коллекции: <b class="num">${ownN}/${CARD_ORDER.length}</b> · колода ${M.dAct + 1}: <b class="num">${d.length}/${DECK_MAX}</b></div><div class="d-grid coll">${CARD_ORDER.map((id) => dCard(id, true)).join('')}</div><p class="d-note">Копии карт выпадают из сундуков. Набери копии и души — улучши карту.</p>`;
+  }
+  body.querySelectorAll('[data-slot]').forEach((b) => b.addEventListener('click', () => { const v = b.dataset.slot; M.dAct = v === '-1' ? (M.dAct + DECKS - 1) % DECKS : v === '+1' ? (M.dAct + 1) % DECKS : +v; save(); buzz(6); renderCards(); }));
+  body.querySelectorAll('[data-card]').forEach((b) => b.addEventListener('click', () => { buzz(5); cardModal(b.dataset.card); }));
+  body.querySelectorAll('[data-add]').forEach((b) => b.addEventListener('click', () => { dTab = 'coll'; renderCards(); toast('Выбери карту и нажми «В колоду»'); }));
+  const ua = $('#d-upall'); if (ua) ua.addEventListener('click', upAll);
+  const h = hunterLv();
+  $('#d-hunter').innerHTML = `<span class="hav"><span class="pava"></span><span class="hcr">${ICO.crown}<b class="num">${h.L}</b></span></span><span class="ht"><b>Послушник</b><span class="xpbar big"><i style="width:${(h.x / h.need * 100).toFixed(1)}%"></i></span><em class="num">${h.x}/${h.need}</em></span>`;
+}
+document.querySelectorAll('#s-cards .dtab').forEach((t) => t.addEventListener('click', () => { if (dTab === t.dataset.t) return; dTab = t.dataset.t; buzz(5); renderCards(); $('#d-body').scrollTop = 0; }));
+$('#d-hunter').addEventListener('click', profileModal);
+function upAll() {
+  const done = {}; let any = true;
+  while (any) { any = false; for (const id of CARD_ORDER.filter(canUp).sort((a, b) => COST[lv(a) - 1] - COST[lv(b) - 1])) { if (!canUp(id)) continue; doUp(id); done[id] = lv(id); any = true; } }
+  if (!Object.keys(done).length) return toast('Пока нечего улучшать: нужны копии карт и души');
+  save(); buzz([20, 40, 60]);
+  toast('Улучшено: ' + Object.entries(done).map(([id, L]) => `${CARDS[id].name} — ${L}-й ур.`).join(', '));
+  renderCards();
+}
+function cardModal(id) {
+  const c = CARDS[id], have = owned(id), L = lv(id), max = L >= MAX_LV, up = canUp(id);
+  const fx = []; if (c.dmg) fx.push(`урон <b>${st(id, 'dmg')}</b>`); const sub = cardSub(id); if (sub) fx.push(sub);
+  let info = `<p class="cm-kind"><b class="rar ${c.rar}">${RAR[c.rar]}</b> · ${c.kind === 'strike' ? 'удар' : 'уловка'} · ${have ? `${L}-й уровень` : 'ещё нет в коллекции'}</p><p>${fx.join(' · ')}</p>`;
+  if (have && !max) info += `<p class="small">Следующий уровень: ${Object.entries(c.up).map(([k, v]) => `${UPLBL[k]} +${v}`).join(', ')}. Нужно копий: <b class="num">${M.cards[id].n}/${needN(id)}</b>, души: <b class="num">${COST[L - 1]}</b>.</p>`;
+  else if (have) info += '<p class="small">Карта улучшена до максимума.</p>';
+  else info += '<p class="small">Выпадает из сундуков.</p>';
+  let btns = '';
+  if (have && !max) btns += `<button class="gbtn gold" id="cmUp"${up ? '' : ' disabled'}><span class="lbl sm">Улучшить · <img class="li" src="assets/ic_soul.webp" alt="">${COST[L - 1]}</span></button>`;
+  if (have) btns += `<button class="gbtn secondary" id="cmDk"><span class="lbl sm">${inDeck(id) ? 'Убрать из колоды' : `В колоду ${M.dAct + 1}`}</span></button>`;
+  modal(`<div class="cm-card"><div class="card r-${c.rar}${have ? '' : ' locked'}">${cardHTML(id)}</div></div><h2>${c.name}</h2>${info}<div class="mrow">${btns}${mClose}</div>`);
+  const u = $('#cmUp'); if (u) u.addEventListener('click', () => { if (!canUp(id)) return; doUp(id); save(); buzz([20, 40]); toast(`${c.name}: ${lv(id)}-й уровень`); renderCards(); cardModal(id); });
+  const k = $('#cmDk'); if (k) k.addEventListener('click', () => { if (toggleDeck(id)) { closeModal(); renderCards(); } });
 }
 
 /* ================= SHOP ================= */
@@ -352,19 +569,20 @@ function openPrep(d) {
   const mx = Math.max(...d.moves.flat().filter((x) => x.t === 'atk').map((x) => x.v * (x.n || 1)));
   $('#p-atk').innerHTML = `${UI.claw}Удар до <b>${mx}</b>`;
   const s = M.stars[d.id] || 0; $('#p-stars').innerHTML = starsRow(s);
+  $('#p-hhp').textContent = `${HUNTER.hp} HP · «Первая кровь»: +${FIRST_BLOOD} к первому удару боя`;
   renderPrepDeck();
   show('s-prep');
 }
 function renderPrepDeck() {
   fixDeck();
-  $('#p-dlbl').innerHTML = `Колода <b class="num">${M.deck.length}/${DECK_MAX}</b> <span>тап по карте — взять или убрать</span>`;
+  $('#p-dlbl').innerHTML = `Колода ${M.dAct + 1} · <b class="num">${curDeck().length}/${DECK_MAX}</b> <span>тап по карте — взять или убрать</span>`;
   const sl = $('#p-set').scrollLeft, ord = [...CARD_ORDER.filter(inDeck), ...CARD_ORDER.filter((id) => owned(id) && !inDeck(id))];
   $('#p-set').innerHTML = ord.map((id) => `<div class="card r-${CARDS[id].rar}${inDeck(id) ? ' indeck' : ' out'}" data-d="${id}">${cardHTML(id, { sub: '' })}</div>`).join(''); requestAnimationFrame(deckEdges);
-  $('#p-set').querySelectorAll('[data-d]').forEach((el) => el.addEventListener('click', () => { if (toggleDeck(el.dataset.d)) renderPrepDeck(); }));
+  $('#p-set').querySelectorAll('[data-d]').forEach((el) => el.addEventListener('click', () => { if (toggleDeck(el.dataset.d, true)) renderPrepDeck(); }));
   $('#p-set').scrollLeft = sl;
 }
 $('#p-back').addEventListener('click', openLair);
-$('#p-start').addEventListener('click', () => { buzz(10); startBattle(); });
+$('#p-start').addEventListener('click', () => { fixDeck(); if (!curDeck().length) return toast('Колода пуста — добавь в неё карты'); buzz(10); startBattle(); });
 
 /* ================= BATTLE ================= */
 let F = null, hoverCard = null, bowl = null;
@@ -419,15 +637,15 @@ function renderTop() {
 }
 function renderMe() {
   $('#php').textContent = Math.max(0, F.php);
-  $('#hpLiq').style.setProperty('--p', Math.max(0, F.php) / HUNTER.hp * 100 + '%'); $('#gHp').classList.toggle('low', F.php <= HUNTER.hp * 0.3);
+  $('#hpLiq').style.setProperty('--p', Math.max(0, F.php) / F.hpMax * 100 + '%'); $('#gHp').classList.toggle('low', F.php <= F.hpMax * 0.3);
   const after = Math.max(0, F.php - Math.max(0, incoming() - F.block));
-  $('#pphp').textContent = ''; $('#hpLiq').style.setProperty('--a', (after < F.php && !F.over && !F.atk ? after : Math.max(0, F.php)) / HUNTER.hp * 100 + '%');
+  $('#pphp').textContent = ''; $('#hpLiq').style.setProperty('--a', (after < F.php && !F.over && !F.atk ? after : Math.max(0, F.php)) / F.hpMax * 100 + '%');
   $('#pblock').innerHTML = F.block ? `${ICON.shield}${F.block}` : '';
   $('#pns').innerHTML = F.next ? `${ICON.atk}+${F.next}` : '';
   $('#pburn').innerHTML = F.burn ? `${ICON.fire}${F.burn}` : '';
   renderCandles();
-  $('#phpmax').textContent = ' / ' + HUNTER.hp;
-  $('#vign').classList.toggle('low', F.php > 0 && F.php < HUNTER.hp * 0.25);
+  $('#phpmax').textContent = ' / ' + F.hpMax;
+  $('#vign').classList.toggle('low', F.php > 0 && F.php < F.hpMax * 0.25);
 }
 function renderDice() {
   // the selected card lights up the dice it would use, even before it is complete — so you can see what to keep
@@ -602,7 +820,8 @@ function ensureBowl() {
   bowl.onTapDie = (id, state) => (state === 'kept' ? unkeep(id) : keep(id));
 }
 function startBattle() {
-  F = { dhp: D.hp, dsh: 0, dweak: 0, php: HUNTER.hp, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3 };
+  const hpMax = HUNTER.hp;
+  F = { hpMax, dhp: D.hp, dsh: 0, dweak: 0, php: hpMax, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3 };
   hoverCard = null; handFocus = -1; $('#fan').innerHTML = ''; $('#fan').dataset.sig = '';
   const art = $('#demonArt'); art.className = 'demon-art'; art.src = `assets/${D.id}2.webp?v=3`;
   show('s-battle'); layoutHall();
@@ -622,7 +841,7 @@ async function newTurn() {
   if (F.turn > 30) return finish(false, 'Рассвет. Демон ушёл с первыми лучами.');
   renderAll();
   if (F.burn > 0) {
-    F.busy = true; renderButtons(); const b = F.burn, before = Math.max(0, F.php); F.php -= b; F.lostHp += b; F.burn--; burnFx(`−${b}`, 'Горение'); fx.trail($('#hpLiq'), before / HUNTER.hp, Math.max(0, F.php) / HUNTER.hp); renderAll(); await sleep(700); if (gone(f)) return; F.busy = false;
+    F.busy = true; renderButtons(); const b = F.burn, before = Math.max(0, F.php); F.php -= b; F.lostHp += b; F.burn--; burnFx(`−${b}`, 'Горение'); fx.trail($('#hpLiq'), before / F.hpMax, Math.max(0, F.php) / F.hpMax); renderAll(); await sleep(700); if (gone(f)) return; F.busy = false;
     if (F.php <= 0) return finish(false, 'Огонь Амона догорел вместе с тобой.');
     renderAll();
   }
@@ -774,7 +993,7 @@ async function demonStrike(real, abs, before) {
   const y = numAbove(), host = $('#gHp');
   if (real) {
     fx.jiggle(host, 5, 320); fx.overlay($('#hpLiq'), 'fxhflash', 300);
-    fx.trail($('#hpLiq'), before / HUNTER.hp, Math.max(0, before - real) / HUNTER.hp);
+    fx.trail($('#hpLiq'), before / F.hpMax, Math.max(0, before - real) / F.hpMax);
     fx.sparks(b.x, b.y, 14, 'red', { speed: 420, dir: -1.57, spread: 2.4, core: 'gold' });
     $('#php').animate([{ transform: 'scale(1)', color: '#fff' }, { transform: 'scale(1.4)', color: '#ff6a55', offset: 0.25 }, { transform: 'scale(1)' }], { duration: 420 });
   }
@@ -805,13 +1024,15 @@ async function play(id) {
   F.hist.push(snap());
   const c = CARDS[id], used = pickDice(id), m0 = F.mill;
   let hit = null, sub = '';
+  if (c.dmg) dailyAdd(1, 1);
+  dailyAdd(2, used.length);
   if (c.dmg) { const dmg = strikeDmg(id); F.next = 0; F.strikes++; F.fb = true; hit = hitDemon(dmg, c.pierce); V.pend.push(hit); sub = c.name + (hit.abs ? ` · щит −${hit.abs}` : '') + (invisible() ? ' · ×0,5' : ''); }
   F.mill += used.length;   // every spent die lights a candle; souls above 8 stay for the next volley
   playFx(id, used, m0, Math.max(0, Math.min(MILL_MAX, F.mill) - m0), hit, sub);
   used.forEach((d) => { d.used = true; bowl.spend(d.id); });
   F.played.push(id); buzz([15, 20, 30]);
   if (c.block) F.block += st(id, 'block');
-  if (c.heal) F.php = Math.min(HUNTER.hp, F.php + st(id, 'heal'));
+  if (c.heal) F.php = Math.min(F.hpMax, F.php + st(id, 'heal'));
   if (c.next) F.next += st(id, 'next');
   if (c.weaken) F.dweak += st(id, 'weaken');
   if (c.cleanse) F.burn = 0;
@@ -861,10 +1082,16 @@ async function win() {
 function finish(won, text) {
   F.over = true; F.busy = false; renderButtons();
   const idx = DEMONS.indexOf(D);
-  const souls = won ? (D.prince ? 100 : 30) + Math.max(0, D.best - F.turn) * 5 : Math.round(F.dmgDone / 4);
+  const q = daily(), x2 = won && !q.x2;   // «Дар дня»: the first win of the day doubles the souls
+  const souls = (won ? (D.prince ? 100 : 30) + Math.max(0, D.best - F.turn) * 5 : Math.round(F.dmgDone / 4)) * (x2 ? 2 : 1);
   const brim = won ? (D.prince ? 10 : 5) : 0;
   M.souls += souls; M.brim += brim;
-  const stars = won ? 1 + (F.lostHp <= HUNTER.hp * 0.5 ? 1 : 0) + (F.turn <= D.best ? 1 : 0) : 0;
+  const stars = won ? 1 + (F.lostHp <= F.hpMax * 0.5 ? 1 : 0) + (F.turn <= D.best ? 1 : 0) : 0;
+  // hunter XP: a win gives more, a loss a little
+  const xp = won ? 20 + stars * 5 + (D.prince ? 10 : 0) : 5 + Math.min(10, Math.floor(F.dmgDone / 15)), L0 = hunterLv().L;
+  M.xp = (M.xp || 0) + xp; const L1 = hunterLv().L; if (L1 > L0) pendingLv = L1;
+  if (x2) q.x2 = true;
+  if (won) { dailyAdd(0, 1); M.path.pts++; M.best = M.best || {}; M.best[D.id] = Math.min(M.best[D.id] || 99, F.turn); }
   let chest = null, cres = null;
   if (won) {
     M.wins++; M.stars[D.id] = Math.max(M.stars[D.id] || 0, stars); if (M.prog <= idx) M.prog = idx + 1;
@@ -875,13 +1102,13 @@ function finish(won, text) {
   save();
   if (won) {
     modal(`<div class="stars big">${starsRow(stars)}</div><h2>Победа</h2><p>${D.name} повержен за ${F.turn} ${plural(F.turn, 'ход', 'хода', 'ходов')}.${idx === DEMONS.length - 1 ? ' Круг Лени пройден!' : ''}</p>
-      <div class="rew num"><img src="assets/ic_soul.webp" alt="">+${souls}<img src="assets/ic_brim.webp" alt="" style="margin-left:10px">+${brim}</div>
+      <div class="rew num"><img src="assets/ic_soul.webp" alt="">+${souls}<img src="assets/ic_brim.webp" alt="" style="margin-left:10px">+${brim}<span class="xpg">+${xp} опыта</span></div>${x2 ? '<p class="x2">Дар дня: души ×2</p>' : ''}
       <div class="chestbox wn"><img src="assets/${CHESTS[chest].img}.webp" alt=""></div>
       <p>${cres.lost ? `Все ячейки заняты — сундук превращён в ${cres.souls} ${plural(cres.souls, 'душу', 'души', 'душ')}` : `${CHESTS[chest].name} сундук — ждёт тебя в логове`}</p>
-      <ul class="goals"><li class="on">${UI.star}Победа</li><li${F.lostHp <= HUNTER.hp * 0.5 ? ' class="on"' : ''}>${UI.star}Потерял не больше половины здоровья</li><li${F.turn <= D.best ? ' class="on"' : ''}>${UI.star}Не дольше ${D.best} ${plural(D.best, 'хода', 'ходов', 'ходов')}</li></ul>
+      <ul class="goals"><li class="on">${UI.star}Победа</li><li${F.lostHp <= F.hpMax * 0.5 ? ' class="on"' : ''}>${UI.star}Потерял не больше половины здоровья</li><li${F.turn <= D.best ? ' class="on"' : ''}>${UI.star}Не дольше ${D.best} ${plural(D.best, 'хода', 'ходов', 'ходов')}</li></ul>
       <div class="mrow"><button class="gbtn primary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
   } else {
-    modal(`<h2 class="lose">Поражение</h2><p>${text}</p>${souls ? `<div class="rew num"><img src="assets/ic_soul.webp" alt="">+${souls}</div>` : ''}<div class="mrow"><button class="gbtn primary fight" data-a="again"><span class="lbl">Ещё раз</span></button><button class="gbtn secondary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
+    modal(`<h2 class="lose">Поражение</h2><p>${text}</p><div class="rew num">${souls ? `<img src="assets/ic_soul.webp" alt="">+${souls}` : ''}<span class="xpg">+${xp} опыта</span></div><div class="mrow"><button class="gbtn primary fight" data-a="again"><span class="lbl">Ещё раз</span></button><button class="gbtn secondary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
   }
 }
 $('#mbox').addEventListener('click', (e) => {
