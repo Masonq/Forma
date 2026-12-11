@@ -3,7 +3,7 @@ import { t, getLang } from './i18n.js'
 
 export const CT = { cards: {}, enemies: {} }       // filled from /api/content
 const SCALE = new Set(['dmg', 'pierce', 'aoe', 'arm', 'heal', 'poison', 'poisonall', 'teamarm', 'exec', 'atkplus'])
-export const AV = window.__AV || '1'
+export const AV = '9'
 export const art = p => `/art/${p}?v=${AV}`
 const SUIT_GLYPH = {
   k: '<path fill-rule="evenodd" d="M12 2C7 2 4 5.5 4 10c0 2.6 1.2 4.6 3 5.8V19a1 1 0 0 0 1 1h1v2h2v-2h2v2h2v-2h1a1 1 0 0 0 1-1v-3.2c1.8-1.2 3-3.2 3-5.8 0-4.5-3-8-8-8zM8.5 9a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zm7 0a2.2 2.2 0 1 0 0 4.4 2.2 2.2 0 0 0 0-4.4zM12 14l1.4 2.6h-2.8z"/>',

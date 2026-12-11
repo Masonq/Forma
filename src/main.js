@@ -18,11 +18,10 @@ import '@fontsource/pt-serif/cyrillic-700.css'
 import './style.css'
 import gsap from 'gsap'
 import { t, detectLang, setLang, getLang } from './i18n.js'
-import { CT, cardHTML, cname, ename, enemyArt, avaArt, art, effects, suitIcon } from './cards.js'
+import { CT, cardHTML, cname, ename, enemyArt, avaArt, art, effects, suitIcon, AV } from './cards.js'
 import { sfx, setSound, soundOn } from './sfx.js'
 import { openBattle } from './battle.js'
 
-const AV = '9'
 window.__AV = AV
 const tw = window.Telegram?.WebApp
 const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)]
