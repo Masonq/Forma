@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=79';
-import { Ambient } from './ambient.js?v=79';
-import { Fx, COL } from './fx.js?v=79';
+import { Bowl } from './table3d.js?v=80';
+import { Ambient } from './ambient.js?v=80';
+import { Fx, COL } from './fx.js?v=80';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -516,7 +516,7 @@ function layoutHand() {
     let a = g.l, b = g.r;
     geo.forEach((o, j) => { if (j === i || o.z <= g.z) return; if (o.l > g.l && o.l < b) b = o.l; if (o.r < g.r && o.r > a && o.l <= g.l) a = o.r; });
     const L = (a - g.l) / g.sc, Wv = (b - a) / g.sc, el = els[i], full = Wv >= cw - 2 || Wv < 34;
-    el.style.setProperty('--l', (full ? 0 : L).toFixed(1) + 'px'); el.style.setProperty('--w', (full ? cw : Wv).toFixed(1) + 'px'); el.classList.toggle('open', full);
+    el.style.setProperty('--l', '0px'); el.style.setProperty('--w', cw.toFixed(1) + 'px');   // card content stays centred on the card el.classList.toggle('open', full);
   });
 }
 function renderHand() {
