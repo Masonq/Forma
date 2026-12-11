@@ -1,4 +1,5 @@
-import { Bowl } from './table3d.js?v=43';
+import { Bowl } from './table3d.js?v=45';
+import { Ambient } from './ambient.js?v=45';
 {
 'use strict';
 const $ = (s, r = document) => r.querySelector(s);
@@ -166,7 +167,7 @@ function cardHTML(id, o = {}) {
 
 /* ================= loading ================= */
 const ASSETS = ['bg_lair', 'bg_battle', 'baal', 'agares', 'amon', 'belphegor', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
-  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'table', ...CH_ORDER.map((t) => CHESTS[t].img), ...CARD_ORDER.map((k) => CARDS[k].art)].map((n) => `assets/${n}.webp`);
+  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'table2', ...CH_ORDER.map((t) => CHESTS[t].img), ...CARD_ORDER.map((k) => CARDS[k].art)].map((n) => `assets/${n}.webp`);
 const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Тасуем карты…', 'Демоны занимают места…'];
 async function boot() {
   let done = 0; const fill = $('#lfill'), hint = $('#lhint'), t0 = performance.now();
@@ -504,7 +505,7 @@ function startBattle() {
   F = { dhp: D.hp, dsh: 0, dweak: 0, php: HUNTER.hp, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3 };
   hoverCard = null; handFocus = -1; $('#fan').innerHTML = ''; $('#fan').dataset.sig = '';
   const art = $('#demonArt'); art.className = 'demon-art'; art.src = `assets/${D.id}.webp`;
-  show('s-battle'); ensureBowl(); bowl.resize(); newTurn();
+  show('s-battle'); ensureBowl(); bowl.resize(); if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt')); newTurn();
 }
 async function newTurn() {
   F.turn++; F.order = []; F.played = []; F.rolled = false; F.next = 0; F.block = 0; F.hist = []; F.strikes = 0;

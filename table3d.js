@@ -6,7 +6,7 @@ import * as CANNON from './lib/cannon-es.js';
 export const FACES = ['blade', 'blade', 'fire', 'fire', 'seal', 'eye']; // +x -x +y -y +z -z
 const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((v) => new THREE.Vector3(...v));
 // Table image table.webp (1536x540): velvet floor centre (770,260) px, half-width 570 px; notches at y=366
-const IMG = { w: 1536, h: 770, cx: 768, cy: 285, a: 570, notchY: 366, notchX: [384, 582, 766, 950, 1144] };
+const IMG = { w: 1536, h: 770, cx: 768, cy: 285, a: 570, notchY: 372, notchX: [384, 582, 766, 950, 1144] };
 const HW = 4.0, HD = 0.835; // deeper than a tumbling die's widest diagonal (1.6), or a die can wedge between the walls and hang in the air  // HW: scale (velvet half-width in world units); HD: velvet floor half-depth
 // the velvet floor is a trapezoid in the painting: narrower at the back wall than at the front rim
 const WB = 3.85, WF = 4.1;
@@ -16,8 +16,9 @@ const ELEV = Math.PI / 6;    // 30 degrees
 const VIEW = IMG.w / PPU;
 const CX = (IMG.cx - IMG.w / 2) / PPU, CZ = -0.115, CZ_ = -0.115;  // back wall at -0.95, front at +0.72
 const DIE = 0.92, HALF = DIE / 2;
-const KEEP_S = 0.6;
-const NOTCH = IMG.notchX.map((x) => { const yc = HALF * KEEP_S - 0.02; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((IMG.notchY - IMG.cy) / PPU + yc * Math.cos(ELEV)) / Math.sin(ELEV)); });
+const KEEP_S = 0.84;
+// a kept die sits down in its socket: the centre of its bottom face projects onto the socket centre on the rim, a bit below the rim surface
+const NOTCH = IMG.notchX.map((x) => { const yb = -0.12, yc = yb + HALF * KEEP_S; return new THREE.Vector3((x - IMG.w / 2) / PPU, yc, ((IMG.notchY - IMG.cy) / PPU + yb * Math.cos(ELEV)) / Math.sin(ELEV)); });
 const EX = 1.75;            // canvas extends this fraction of the bowl height above it, so flying dice are never cut
 const UP = new THREE.Vector3(0, 1, 0);
 const HOLD_Y = 3.0;        // height the dice hover at while held in the hand
