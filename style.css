@@ -1888,3 +1888,36 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .loot .it .card .new{top:-9px;bottom:auto}
 .loot .it:has(.new)>b{margin-top:0}
 .loot .res1 span{font:600 15px/1 var(--serif);color:#cdeee6}
+
+/* v104: bottom menu — slim obsidian strip with a gold edge, gold icons, the battle medallion rises above the edge */
+.gnav{margin-top:0!important;padding:0 0 var(--safe-b);border-radius:0;overflow:visible;-webkit-backdrop-filter:none;backdrop-filter:none;
+  background:radial-gradient(120% 140% at 50% 0%,rgba(60,22,16,.35),transparent 60%),linear-gradient(180deg,#151110,#0a0808 55%,#050404);
+  box-shadow:0 -10px 22px rgba(0,0,0,.65)}
+.gnav::before{content:'';position:absolute;left:0;right:0;top:0;height:2px;z-index:1;background:linear-gradient(90deg,rgba(226,174,76,.15),#d9b066 18%,#f3d79a 50%,#d9b066 82%,rgba(226,174,76,.15));box-shadow:0 0 6px rgba(226,174,76,.35)}
+.gnav::after{content:'';position:absolute;left:0;right:0;top:4px;height:1px;background:linear-gradient(90deg,transparent,rgba(226,174,76,.28) 20%,rgba(226,174,76,.28) 80%,transparent)}
+.gnav button{height:max(56px,14.2cqw);gap:max(3px,.7cqw);justify-content:flex-end;padding-bottom:max(7px,1.7cqw);color:#bfa982;background:none}
+.gnav button+button::before{top:22%;bottom:14%;background:linear-gradient(180deg,transparent,rgba(226,174,76,.35),transparent)}
+.gnav .ni{width:max(32px,8.4cqw);height:max(32px,8.4cqw);border-radius:0;background:none!important;box-shadow:none!important}
+.gnav .ni img{width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 2px 2px rgba(0,0,0,.9)) brightness(.82) saturate(.9);transition:transform .2s,filter .2s}
+.gnav .nl{font-family:var(--serif);font-weight:600;font-size:max(12px,3cqw);letter-spacing:.02em}
+.gnav button.on{color:#ff9b7a}
+.gnav button.on::after{inset:8% 12% 30%;border-radius:50%;background:radial-gradient(closest-side,rgba(230,40,20,.55),rgba(150,15,8,.2) 60%,transparent);animation:navglow 3s ease-in-out infinite}
+.gnav button.on .ni img{filter:drop-shadow(0 0 6px rgba(255,90,50,.75)) drop-shadow(0 2px 2px rgba(0,0,0,.9)) brightness(1.08)}
+.gnav button.on .nl{text-shadow:0 0 8px rgba(255,70,40,.6),0 1px 2px #000}
+.gnav button.on .nl::after{display:none}
+.gnav button:active .ni img{transform:scale(.9)}
+/* the battle tab: a bigger medallion that rises above the gold edge */
+.gnav .t-lair .ni{width:max(54px,14.4cqw);height:max(54px,14.4cqw);margin-top:calc(-1 * max(26px,6.6cqw))}
+.gnav .t-lair .ni::before{content:'';position:absolute;inset:-18%;border-radius:50%;background:radial-gradient(closest-side,rgba(220,40,20,.55),rgba(120,10,5,.2) 60%,transparent);z-index:-1}
+.gnav .t-lair .ni img{filter:drop-shadow(0 3px 4px rgba(0,0,0,.9)) brightness(.95)}
+.gnav .t-lair.on .ni img{filter:drop-shadow(0 0 10px rgba(255,70,40,.8)) drop-shadow(0 3px 4px rgba(0,0,0,.9)) brightness(1.08);animation:medal 3s ease-in-out infinite}
+@keyframes medal{0%,100%{transform:none}50%{transform:translateY(-1.5px)}}
+.gnav .t-lair.on::after{inset:-30% 8% 34%}
+/* not yet open: dim, a small badge in the tab corner */
+.gnav button.soon .ni img{filter:grayscale(.7) brightness(.45)}
+.gnav button.soon .nl{color:#7d6d55}
+.gnav button.soon .ni::after{top:auto;bottom:62%;left:auto;right:-62%;transform:none;padding:max(1px,.25cqw) max(5px,1.2cqw);font-size:max(8.5px,2cqw);box-shadow:0 1px 3px rgba(0,0,0,.8)}
+.gnav .ni{width:max(30px,7.8cqw);height:max(30px,7.8cqw)}
+.gnav .t-lair .ni{width:max(46px,12cqw);height:max(46px,12cqw);margin-top:calc(-1 * max(14px,3.6cqw))}
+.gnav button.soon .ni::after{right:-88%;bottom:58%}
+.gnav .t-friends.soon .ni::after{right:-12%}

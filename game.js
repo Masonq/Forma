@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=103';
-import { Ambient } from './ambient.js?v=103';
-import { Fx, COL } from './fx.js?v=103';
+import { Bowl } from './table3d.js?v=106';
+import { Ambient } from './ambient.js?v=106';
+import { Fx, COL } from './fx.js?v=106';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -312,8 +312,9 @@ const ICO = {
   crown: '<svg class="crown" viewBox="0 0 24 14"><path d="M2 12.5L1 3.2l5.4 4.3L12 1l5.6 6.5L23 3.2l-1 9.3z"/></svg>',
   up: '<svg viewBox="0 0 16 16"><path d="M8 2.2l5.2 5.6H9.9V14H6.1V7.8H2.8z"/></svg>',
 };
+const NAVIMG = { shop: 'nav_shop', cards: 'nav_cards', lair: 'nav_fight', bestiary: 'nav_beast', friends: 'nav_friends' };
 const NAV = [['shop', 'Лавка', ICO.shop], ['cards', 'Карты', ICO.cards], ['lair', 'Бой', ICO.fight], ['bestiary', 'Бестиарий', ICO.book], ['friends', 'Друзья', ICO.friends]];
-document.querySelectorAll('.gnav').forEach((n) => { n.innerHTML = NAV.map(([t, l, ic]) => `<button data-tab="${t}" class="${t === n.dataset.on ? 'on' : ''}${t === 'bestiary' || t === 'friends' ? ' soon' : ''}"><span class="ni">${ic}</span><span class="nl">${l}</span></button>`).join(''); });
+document.querySelectorAll('.gnav').forEach((n) => { n.innerHTML = NAV.map(([t, l, ic]) => `<button data-tab="${t}" class="t-${t}${t === n.dataset.on ? ' on' : ''}${t === 'bestiary' || t === 'friends' ? ' soon' : ''}"><span class="ni"><img src="assets/${NAVIMG[t]}.png" alt=""></span><span class="nl">${l}</span></button>`).join(''); });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.gnav button'); if (!b) return; const t = b.dataset.tab; buzz(5);
   if (t === b.parentElement.dataset.on) return;
