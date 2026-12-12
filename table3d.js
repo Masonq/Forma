@@ -325,7 +325,8 @@ export class Bowl {
     for (const { d, p } of it) if (d.mesh.position.distanceTo(p) > 0.05) { this._out(d); this.tween(d.mesh, p, d.mesh.quaternion.clone(), 0.45, () => this._resync(d)); }
   }
   _resync(d) { d.body.position.copy(d.mesh.position); d.body.quaternion.copy(d.mesh.quaternion); d.body.velocity.setZero(); d.body.angularVelocity.setZero(); if (d.state === 'bowl' && !this.frozen) this._in(d); }
-  upQuat(d) { const fi = this._face(d); return new THREE.Quaternion().setFromUnitVectors(AXES[fi], UP); }
+  // keeps the die's turn on the table, only levels it: a kept die shows the same sides as before, it does not flip
+  upQuat(d) { const fi = this._face(d), cur = AXES[fi].clone().applyQuaternion(d.mesh.quaternion); return new THREE.Quaternion().setFromUnitVectors(cur, UP).multiply(d.mesh.quaternion.clone()); }
   take(id, slot) { const d = this.dice[id]; this._out(d); d.state = 'kept'; d.slot = slot; this.tween(d.mesh, NOTCH[slot], this.upQuat(d), 0.28, () => { d.kq = d.mesh.quaternion.clone(); }, 0.9, KEEP_S); this._clearView(); }
   reslot(order) { order.forEach((id, i) => { const d = this.dice[id]; if (d.slot !== i) { d.slot = i; this.tween(d.mesh, NOTCH[i], d.kq || d.mesh.quaternion.clone(), 0.2, null, 0.3); } }); setTimeout(() => this._clearView(), 350); }
   _clip() {}
@@ -399,7 +400,9 @@ export class Bowl {
     // highlight: the symbol on the top face glows and a gold ring pulses under the die
     for (const d of this.dice) {
       const g = !!(this.glow && this.glow.has(d.id) && d.mesh.visible && !this.rolling), top = g ? this._face(d) : -1;
-      d.mats.forEach((m, i) => { m.emissiveIntensity = i === top ? 1.1 + pulse * 1.4 : 0; });
+      // the face that counts is the top one: once the dice rest, the side faces dim so the top symbols read first
+      const rest = !this.rolling && d.mesh.visible && (d.state === 'bowl' || d.state === 'kept') && d.value && !this.tweens.some((t) => t.obj === d.mesh), tf = rest ? this._face(d) : -1;
+      d.mats.forEach((m, i) => { m.emissiveIntensity = i === top ? 1.1 + pulse * 1.4 : i === tf ? 0.45 : 0; const c = tf < 0 || i === tf ? 1 : 0.3; if (Math.abs(m.color.r - c) > 0.005) m.color.setScalar(m.color.r + (c - m.color.r) * 0.2); });
       d.hi.visible = g; if (g) { const sc = d.mesh.scale.x; d.hi.position.set(d.mesh.position.x, d.mesh.position.y - HALF * sc + 0.03, d.mesh.position.z); d.hi.scale.setScalar(sc * (1 + pulse * 0.08)); d.hi.material.opacity = 0.45 + pulse * 0.4; }
     }
     this.warm.intensity = 17 + Math.sin(this.time * 6.3) * 1.5;

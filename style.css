@@ -1784,9 +1784,9 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 
 /* v96: auto end of turn — the end disc fills up during the 3.5 s pause */
 #altarOv .disc.end.auto{animation:none;box-shadow:0 0 0 2px rgba(255,210,130,.85),0 0 18px 4px rgba(255,170,60,.6)}
-#altarOv .disc.end.auto::before{content:'';position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(rgba(255,214,140,.95) var(--p,0%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%);animation:autofill 3.5s linear forwards}
-@property --p{syntax:'<percentage>';inherits:false;initial-value:0%}
-@keyframes autofill{to{--p:100%}}
+#altarOv .disc.end.auto::before{content:'';position:absolute;inset:-4px;border-radius:50%;background:conic-gradient(rgba(255,214,140,.95) var(--ap,0%),transparent 0);-webkit-mask:radial-gradient(circle,transparent 62%,#000 64%);mask:radial-gradient(circle,transparent 62%,#000 64%);animation:autofill 3.5s linear forwards}
+@property --ap{syntax:'<percentage>';inherits:false;initial-value:0%}
+@keyframes autofill{to{--ap:100%}}
 
 /* v96: circle II · Greed */
 /* circle switcher under the demon name (shown once a second circle is open) */
@@ -2018,3 +2018,6 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .lrow .lhint{margin:0}
 .lpct{font:700 15px/1 "Cormorant Garamond",Georgia,serif;color:#f6d58a;text-shadow:0 0 8px rgba(226,174,76,.5);font-feature-settings:"lnum"}
 .lrow{justify-content:center}
+/* health bar: the whole current health stays solid; the part the demon's next hit will take is only striped and pulses */
+.altar-ov .hbar b{opacity:1;background:repeating-linear-gradient(-55deg,rgba(20,0,0,.55) 0 3px,transparent 3px 7px),center/cover url(assets/hp_fill.png?v=1);animation:loss2 .9s ease-in-out infinite alternate}
+@keyframes loss2{from{filter:brightness(.75) saturate(.8)}to{filter:brightness(1.25)}}
