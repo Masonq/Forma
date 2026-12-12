@@ -2069,3 +2069,5 @@ html{font-variant-numeric:lining-nums}
 .loot .card img.art{top:23%;max-height:19%;width:54%}
 .loot .it .card .nm{position:relative;z-index:2;font-size:12px;line-height:1.05}
 .loot .it .card .val{z-index:3}
+/* v158 live 3D demon (same box and fade as the picture) */
+#s-battle .demon3d{position:absolute;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent 97%);mask-image:linear-gradient(180deg,#000 70%,transparent 97%)}

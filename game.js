@@ -636,6 +636,10 @@ const MOUTH = { bone: 0.5, iron: 0.53, gold: 0.52, hell: 0.55, prince: 0.52 };
 // chests that have a real 3D model (Blender -> GLB); the others still open as painted pictures
 const CH3D = Object.fromEntries(['bone', 'iron', 'gold', 'hell', 'prince'].map((t) => [t, `assets/3d/chest_${t}.glb?v=4`]));
 const chest3dMod = () => import('./chest3d.js?v=158');
+// demons that already have a live 3D model (Blender GLB with Idle/Attack/Hit/Death); the rest keep their picture
+const BOSS3D = { mammon: 'assets/3d/boss_mammon.glb?v=1' };
+const boss3dMod = () => import('./boss3d.js?v=159');
+let b3d = null;
 // load the models of the chests on the shelf (and the grade each can grow into) in the background
 const preload3d = () => chest3dMod().then((m) => { const ts = new Set(); (M.chests || []).forEach((c) => { if (c) { ts.add(c.t); if (CHESTS[c.t].next) ts.add(CHESTS[c.t].next); } }); ts.forEach((t) => CH3D[t] && m.preloadChest(CH3D[t])); }).catch(() => {});
 setTimeout(preload3d, 3000);
@@ -971,6 +975,7 @@ function layoutHall() {
   $('#fan').style.height = cardsH + 'px';
   // the demon stands behind the altar: his lower part is hidden by it
   const art = $('#demonArt'), top = 92, dh = (rimY - top) / 0.8; Object.assign(art.style, { top: top + 'px', height: dh + 'px' });
+  if (b3d) b3d.place(top, dh, W);
   window.__amb && window.__amb.setHall(artId(D.id), s, t);
   fx && fx.syncArt();
   bowl && bowl.resize();
@@ -1138,7 +1143,7 @@ function ensureBowl() {
   };
   bowl.onSettle = (res) => { for (const [id, v] of Object.entries(res)) F.dice[+id].v = v; F.busy = false; buzz(6); renderAll(); };
   window.__g = { get F() { return F; }, get D() { return D; }, get M() { return M; }, bowl, play, endTurn, renderAll, keep, unkeep, roll, canPlay, canShake, counts, pickDice, hitDemon, save, CIRCLES, DEMONS, openLair, startBattle, chestFx, openChest, get speed() { return speed; }, set speed(v) { speed = v; },
-    pick: (i) => { D = typeof i === 'string' ? DEMONS.find((d) => d.id === i) : DEMONS[i]; M.cur = D.c.id; }, get fx() { return fx; }, V };
+    get b3d() { return b3d; }, pick: (i) => { D = typeof i === 'string' ? DEMONS.find((d) => d.id === i) : DEMONS[i]; M.cur = D.c.id; }, get fx() { return fx; }, V };
   bowl.onTapDie = (id, state) => (state === 'kept' ? unkeep(id) : keep(id));
 }
 function startBattle() {
@@ -1146,6 +1151,8 @@ function startBattle() {
   F = { hpMax, dhp: D.hp, dsh: 0, dweak: 0, php: hpMax, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3, stolen: 0, tolls: 0, fire: 0 };
   hoverCard = null; handFocus = -1; $('#fan').innerHTML = ''; $('#fan').dataset.sig = '';
   const art = $('#demonArt'); art.className = 'demon-art' + (gilded(D.id) ? ' gild' : ''); art.src = `assets/${artId(D.id)}2.webp?v=3`;
+  if (b3d) { b3d.dispose(); b3d = null; } art.style.opacity = '';
+  if (BOSS3D[D.id] && hasWebGL()) { const f0 = F, scr = $('#s-battle'); Promise.race([boss3dMod().then((m) => m.Boss3D.create(scr, art, BOSS3D[D.id])), wait(6000).then(() => null)]).then((b) => { if (!b) return; if (F !== f0) { b.dispose(); return; } b3d = b; art.style.opacity = '0'; layoutHall(); }).catch(() => {}); }
   $('#s-battle').classList.toggle('gild', gilded(D.id));
   show('s-battle'); layoutHall();
   try { if (!hasWebGL()) throw new Error('no webgl'); ensureBowl(); } catch (err) {
@@ -1274,7 +1281,7 @@ function demonImpact(id, hit, sub) {
     fx.rays(p.x, p.y, 14, 190, COL.gold, 500); fx.sparks(p.x, p.y, 22, 'gold', { speed: 600 });
   }
   if (hit.abs) { fx.shieldCrack(p.x + (Math.random() < 0.5 ? -1 : 1) * 46, p.y + 26, 2); fx.sparks(p.x, p.y, 10, 'blue', { speed: 380, core: 'ice' }); }
-  fx.recoil(Math.min(1.6, 0.8 + hit.dmg / 30));
+  fx.recoil(Math.min(1.6, 0.8 + hit.dmg / 30)); if (b3d) b3d.hit();
   if (hit.dmg >= 15) fx.shake(Math.min(9, 2 + hit.dmg / 6), 300 + hit.dmg * 4);
   fx.num(p.x, p.y - 8, hit.real, sub, 'n-' + fl, big);
   barHit(before, after);
@@ -1308,6 +1315,7 @@ function playFx(id, used, from, lightN, hit, sub) {
 }
 // the demon strikes: wind-up, a claw slash across the screen, the hit on your health bar
 async function demonStrike(real, abs, before) {
+  if (b3d) { b3d.attack(); await sleep(560); }   // the 3D demon winds up; the slash lands with his blow
   fx.demonMove([[0, 0, 1, 0, 0], [0, -6, 0.985, 0, 0.3], [0, 14, 1.06, 0, 0.5], [0, 3, 1.01, 0, 0.75], [0, 0, 1, 0, 1]], 560, 'ease-in-out');
   fx.tintFlash('radial-gradient(circle at 50% 30%,#ff7050,#e01808 50%,#700000)', 0.42, 420, false, 0.45);
   await sleep(150);
@@ -1433,7 +1441,7 @@ async function win() {
   const f = F; F.over = true; F.busy = true; renderButtons();
   await fxIdle(2000); await wait(280);
   const p = fx.hitPoint(); fx.glow(p.x, p.y, 160, 'gold', 700); fx.embers(p.x, p.y + 40, 40, { speed: 260, size: 16, life: 1.3, rx: p.w * 0.2, ry: p.h * 0.2 }); fx.shake(6, 420);
-  if (F !== f) return; $('#demonArt').classList.add('dead'); await sleep(950); if (F !== f) return; finish(true);
+  if (F !== f) return; if (b3d) await b3d.die(); else { $('#demonArt').classList.add('dead'); await sleep(950); } if (F !== f) return; finish(true);
 }
 function finish(won, text) {
   F.over = true; F.busy = false; renderButtons(); track(won ? 'win' : 'lose', D.id, F.turn);
