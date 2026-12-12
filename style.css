@@ -2033,3 +2033,14 @@ html{font-variant-numeric:lining-nums}
 #s-lair .l-rail.r{right:2cqw}
 .l-rail .tpill b span{font:inherit;color:inherit}
 #s-cards .d-hunter{margin-bottom:max(16px,4.4cqw)}
+/* v149: the chest really opens: the lid swings back on its hinge, light pours out of the gap */
+.op-chest{perspective:520px;perspective-origin:50% 30%}
+.op-chest .lid{clip-path:inset(0 0 calc((1 - var(--seam,.45)) * 100% - 1.5%) 0);transform-origin:50% calc(var(--seam,.45) * 22%);z-index:2;backface-visibility:visible}
+.op-chest .body,.op-chest.open .body{clip-path:inset(calc(var(--seam,.45) * 100% - 1.5%) 0 0 0)}
+.op-chest.open .lid{animation:lidopen .85s cubic-bezier(.3,1.35,.45,1) forwards}
+@keyframes lidopen{0%{transform:none;filter:none}12%{transform:translateY(-4%) rotateX(-6deg);filter:brightness(1.4)}100%{transform:translateY(-6%) rotateX(-118deg);filter:brightness(.45)}}
+.op-chest.open::after{top:calc(var(--seam,.45) * 100% - 9%);height:18%;left:14%;right:14%;z-index:1;animation:mouthin .5s ease-out both,mouth 1.6s .5s ease-in-out infinite}
+@keyframes mouthin{0%{opacity:0;transform:scaleY(.2)}100%{opacity:1;transform:none}}
+.op-chest .lid{transform-origin:50% calc(var(--seam,.45) * 100%)}
+@keyframes lidopen{0%{transform:none;filter:none}14%{transform:translateY(-3%) rotateX(8deg);filter:brightness(1.5)}100%{transform:translateY(-9%) rotateX(68deg);filter:brightness(.5)}}
+@keyframes lidopen{0%{transform:none;filter:none}14%{transform:translateY(-3%) rotateX(8deg);filter:brightness(1.5)}100%{transform:translateY(-11%) rotateX(76deg);filter:brightness(.5)}}

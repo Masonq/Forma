@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=148';
-import { Ambient } from './ambient.js?v=148';
-import { Fx, COL } from './fx.js?v=148';
+import { Bowl } from './table3d.js?v=151';
+import { Ambient } from './ambient.js?v=151';
+import { Fx, COL } from './fx.js?v=151';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -629,6 +629,8 @@ function chestModal(i) {
 }
 // Chest opening: the chest falls in, the player taps it open, the lid flies off in a burst of light,
 // then every reward rises out of the chest one by one (cards flip, rare ones flare in their colour), then the summary.
+// where the lid meets the body on each chest picture (share of the height): the lid is cut there and swings open on its hinge
+const SEAM = { bone: 0.42, iron: 0.43, gold: 0.43, hell: 0.46, prince: 0.49 };
 const RCOL = { common: '#d9c8a6', rare: '#5fb0ff', epic: '#c46bff', legend: '#ffc548' };
 function opSparks(o) {
   const cv = document.createElement('canvas'); cv.className = 'op-fx'; o.appendChild(cv);
@@ -661,7 +663,7 @@ async function chestFx(loot) {
   for (const [k, n] of Object.entries(loot.cards).sort((a, b) => RARS.indexOf(CARDS[a[0]].rar) - RARS.indexOf(CARDS[b[0]].rar))) steps.push({ kind: 'card', k, n });
   o.innerHTML = `<div class="rays"></div><div class="op-flash"></div><button class="op-skip">Пропустить</button>
     <div class="ct" id="opT">${CHESTS[loot.from].name} сундук</div>
-    <div class="op-stage"><div class="op-glow"></div><div class="op-beam"></div><div class="op-chest drop" id="opCh"><img class="lid" src="assets/${CHESTS[loot.from].img}.webp" alt=""><img class="body" src="assets/${CHESTS[loot.from].img}.webp" alt=""></div><div class="op-item" id="opIt"></div></div>
+    <div class="op-stage"><div class="op-glow"></div><div class="op-beam"></div><div class="op-chest drop" id="opCh" style="--seam:${SEAM[loot.from]}"><img class="lid" src="assets/${CHESTS[loot.from].img}.webp" alt=""><img class="body" src="assets/${CHESTS[loot.from].img}.webp" alt=""></div><div class="op-item" id="opIt"></div></div>
     <div class="op-left" id="opLeft"></div><div class="tap" id="opTap">Тап — открыть</div>`;
   o.className = 'opener on op2'; o.dataset.stage = 'drop';
   const fx = opSparks(o), ch = $('#opCh'), st = o.querySelector('.op-stage'), flash = o.querySelector('.op-flash');
@@ -681,7 +683,7 @@ async function chestFx(loot) {
   for (let q = 1; q <= 3 && !skip; q++) {
     ch.classList.remove('drop', 'shk', 'up'); void ch.offsetWidth;
     if (loot.path[q] !== loot.path[q - 1]) {
-      const t = loot.path[q]; doFlash('#fff3d0', 0.9); ch.querySelectorAll('img').forEach((im) => { im.src = `assets/${CHESTS[t].img}.webp`; });
+      const t = loot.path[q]; doFlash('#fff3d0', 0.9); ch.querySelectorAll('img').forEach((im) => { im.src = `assets/${CHESTS[t].img}.webp`; }); ch.style.setProperty('--seam', SEAM[t]);
       ch.classList.add('up'); $('#opT').textContent = `${CHESTS[t].name} сундук!`; $('#opT').classList.remove('pop'); void $('#opT').offsetWidth; $('#opT').classList.add('pop');
       const [x, y] = centre(); fx.burst(x, y, 40, '#ffd47a', 480, 80); buzz([30, 30, 60]); await nap(700);
     } else { ch.classList.add('shk'); buzz(15); await nap(430); }
