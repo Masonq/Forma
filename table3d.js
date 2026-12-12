@@ -25,7 +25,6 @@ const EX = 1.9;             // canvas extends this fraction of the bowl height a
 const UP = new THREE.Vector3(0, 1, 0);
 const HOLD_Y = 3.0;        // height the dice hover at while held in the hand
 
-const w_steps = (t) => t.world.stepnumber;
 export class Bowl {
   constructor(el, { faceUrl, onClack } = {}) {
     this.el = el; this.onClack = onClack || (() => {});
@@ -87,7 +86,6 @@ export class Bowl {
     const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(FA + 3, 0.5, FB + 3)) }); lid.position.set(CX, 12.5, CZ); w.addBody(lid);
     // hand: spring-damper forces every physics sub-step, so contacts between dice are always resolved (no dice merging)
     w.addEventListener('preStep', () => this._holdForces());
-    w.addEventListener('preStep', () => this._unstack());
   }
   setCount(n) {
     this.dice.forEach((d) => { this.scene.remove(d.mesh); this.scene.remove(d.hi); this._out(d); });
@@ -207,37 +205,6 @@ export class Bowl {
   }
   // every frame while held: pull each die towards its spot in the hand and keep it tumbling
   _holdStep() {}
-  // Real cubes do not balance on each other: a die that comes to rest on another one, or cocked against a neighbour or
-  // the wall, gets ONE small knock — it tumbles off by itself like a real die (no gliding, no slow sliding).
-  // Deterministic, so the throw preview gives the same result.
-  _unstack() {
-    if (this.rolling === 'hold') return;
-    const B = this.dice.filter((d) => d.inWorld).map((d) => d.body);
-    for (const a of B) {
-      if (a.velocity.length() > 0.45 || a.angularVelocity.length() > 1.2) continue;
-      const q = new THREE.Quaternion(a.quaternion.x, a.quaternion.y, a.quaternion.z, a.quaternion.w); let best = null, by = -2;
-      for (const ax of AXES) { const v = ax.clone().applyQuaternion(q); if (v.y > by) { by = v.y; best = v; } }
-      const high = a.position.y > HALF * 1.6, cocked = by < 0.96;
-      if (!high && !cocked) { a.knocks = 0; continue; }
-      if ((a.knocks || 0) >= 4 || (a.knockT || 0) > w_steps(this)) continue;
-      a.knocks = (a.knocks || 0) + 1; a.knockT = w_steps(this) + 18;
-      if (high) {
-        const under = B.find((b) => b !== a && b.position.y < a.position.y - HALF * 0.6 && Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z) < DIE * 1.3);
-        let dx = under ? a.position.x - under.position.x : 1, dz = under ? a.position.z - under.position.z : 0; const dd = Math.hypot(dx, dz) || 1;
-        if (Math.abs(dx / dd) < 0.35) { dx = a.position.x < CX ? 1 : -1; dz = 0; }
-        a.velocity.set(dx / Math.hypot(dx, dz) * 3.4, 2.6, dz / Math.hypot(dx, dz) * 1.2 + (PZ - a.position.z) * 1.5);
-        a.angularVelocity.set(-dz * 6, 0, dx * 6);
-      } else {
-        // cocked: fall away from what it leans on (the nearest die, or the wall)
-        let nb = null, nd = 9; for (const o of B) { if (o === a) continue; const dd = Math.hypot(a.position.x - o.position.x, a.position.z - o.position.z); if (dd < nd) { nd = dd; nb = o; } }
-        let dx, dz;
-        if (nb && nd < DIE * 1.5) { dx = a.position.x - nb.position.x; dz = a.position.z - nb.position.z; } else { dx = CX - a.position.x; dz = PZ - a.position.z; }
-        const dd = Math.hypot(dx, dz) || 1; dx /= dd; dz /= dd;
-        a.velocity.set(dx * 2.2, 1.8, dz * 2.2); a.angularVelocity.set(dz * 8, 0, -dx * 8);
-      }
-      a.wakeUp();
-    }
-  }
   _holdForces() {
     const h = this._hold; if (!h) return; const t = this.time, g = -this.world.gravity.y;
     for (const d of this.free()) {
@@ -284,12 +251,11 @@ export class Bowl {
   _decide() {
     const fr = this.free(), w = this.world, B = fr.map((d) => d.body);
     const snap = B.map((b) => ({ p: b.position.clone(), q: b.quaternion.clone(), v: b.velocity.clone(), a: b.angularVelocity.clone(), s: b.sleepState, t: b.timeLastSleepy }));
-    const t0 = w.time, n0 = w.stepnumber; this._sim = true; B.forEach((b) => { b.knocks = 0; b.knockT = 0; });
-    // the dice count as stopped only when they all lie on the velvet: one resting on another keeps sliding off first
-    const still = () => B.every((b) => (b.sleepState === CANNON.Body.SLEEPING || (b.velocity.length() < 0.18 && b.angularVelocity.length() < 0.3)) && b.position.y < HALF + 0.12);
+    const t0 = w.time, n0 = w.stepnumber; this._sim = true;
+    const still = () => B.every((b) => (b.sleepState === CANNON.Body.SLEEPING || (b.velocity.length() < 0.18 && b.angularVelocity.length() < 0.3)));
     let n = 0; while (n < 600) { w.step(1 / 120); n++; if (n > 42 && still()) break; }
     const up = B.map((b) => { const q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); let best = 0, by = -2; AXES.forEach((ax, i) => { const y = ax.clone().applyQuaternion(q).y; if (y > by) { by = y; best = i; } }); return best; });
-    B.forEach((b, i) => { const o = snap[i]; b.knocks = 0; b.knockT = 0; b.position.copy(o.p); b.quaternion.copy(o.q); b.velocity.copy(o.v); b.angularVelocity.copy(o.a); b.sleepState = o.s; b.timeLastSleepy = o.t; b.force.setZero(); b.torque.setZero(); });
+    B.forEach((b, i) => { const o = snap[i]; b.position.copy(o.p); b.quaternion.copy(o.q); b.velocity.copy(o.v); b.angularVelocity.copy(o.a); b.sleepState = o.s; b.timeLastSleepy = o.t; b.force.setZero(); b.torque.setZero(); });
     w.time = t0; w.stepnumber = n0; this._sim = false;
     this.settleAt = n0 + n;
     fr.forEach((d, i) => {
