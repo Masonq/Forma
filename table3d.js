@@ -74,7 +74,7 @@ export class Bowl {
     const w = this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -78, 0) });
     w.solver.iterations = 14; w.allowSleep = true;
     this.mDie = new CANNON.Material('die'); this.mWall = new CANNON.Material('wall'); this.mFloor = new CANNON.Material('floor');
-    w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mDie, { friction: 0.25, restitution: 0.35 }));
+    w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mDie, { friction: 0.04, restitution: 0.3 }));
     w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mWall, { friction: 0.15, restitution: 0.55 }));
     w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mFloor, { friction: 0.5, restitution: 0.3 }));
     const g = this.ground = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: this.mFloor }); g.quaternion.setFromEuler(-Math.PI / 2, 0, 0); w.addBody(g);
@@ -86,6 +86,7 @@ export class Bowl {
     const lid = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(FA + 3, 0.5, FB + 3)) }); lid.position.set(CX, 12.5, CZ); w.addBody(lid);
     // hand: spring-damper forces every physics sub-step, so contacts between dice are always resolved (no dice merging)
     w.addEventListener('preStep', () => this._holdForces());
+    w.addEventListener('preStep', () => this._unstack());
   }
   setCount(n) {
     this.dice.forEach((d) => { this.scene.remove(d.mesh); this.scene.remove(d.hi); this._out(d); });
@@ -205,6 +206,27 @@ export class Bowl {
   }
   // every frame while held: pull each die towards its spot in the hand and keep it tumbling
   _holdStep() {}
+  // a die that comes to rest on top of / leaning on another one slides off it by itself, in the physics,
+  // so nothing has to be corrected after the dice stop (deterministic: the throw preview gives the same result)
+  _unstack() {
+    if (this.rolling === 'hold') return;
+    const B = this.dice.filter((d) => d.inWorld).map((d) => d.body);
+    for (const a of B) {
+      // a die leaning on another one or on the wall tips over onto its nearest face by itself
+      if (a.velocity.length() < 0.6 && a.angularVelocity.length() < 1.5) {
+        const q = new THREE.Quaternion(a.quaternion.x, a.quaternion.y, a.quaternion.z, a.quaternion.w); let best = null, by = -2;
+        for (const ax of AXES) { const v = ax.clone().applyQuaternion(q); if (v.y > by) { by = v.y; best = v; } }
+        if (by < 0.97) { const t = new THREE.Vector3().crossVectors(best, UP).multiplyScalar(4); a.angularVelocity.x += t.x * 0.12; a.angularVelocity.z += t.z * 0.12; a.wakeUp(); }
+      }
+      if (a.position.y < HALF * 1.6) { a.slideDir = 0; continue; }
+      const under = B.find((b) => b !== a && a.position.y > b.position.y + HALF * 0.6 && Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z) < DIE * 1.3);
+      if (!under) continue;
+      // slide along the tray (it is wide left-right, shallow front-back) to the side with more free room
+      const room = (dir) => { let r = xLim(a.position.z) - dir * (a.position.x - CX); for (const b of B) { if (b === a || b === under || b.position.y > HALF * 1.6) continue; const dx = (b.position.x - a.position.x) * dir; if (dx > 0 && Math.abs(b.position.z - a.position.z) < DIE * 1.2) r = Math.min(r, dx); } return r; };
+      const dir = a.slideDir || (a.slideDir = room(1) >= room(-1) ? 1 : -1);   // the side is chosen once, so the die does not rock
+      if (a.velocity.x * dir < 2.2) a.velocity.x += dir * 0.35; a.velocity.z += (PZ - a.position.z) * 0.05; a.wakeUp();
+    }
+  }
   _holdForces() {
     const h = this._hold; if (!h) return; const t = this.time, g = -this.world.gravity.y;
     for (const d of this.free()) {
@@ -238,8 +260,8 @@ export class Bowl {
     }
     // flash of rings around the falling dice, like in the reference
     fr.slice(0, 3).forEach((d, k) => setTimeout(() => this._ring(d.body.position.x, d.body.position.z, 0.9, d.body.position.y, k % 2 ? 0x8fe6ff : 0xffc860), k * 40));
-    this._decide();
     this.rolling = 'settle'; this.rollStart = this.time;
+    this._decide();
   }
   // The result is chosen by chance first; the throw only shows it. Like other dice games we simulate this exact throw ahead
   // (the physics is deterministic), see which side of every die will land up, and swap that side's picture with the chosen one
@@ -247,11 +269,12 @@ export class Bowl {
   _decide() {
     const fr = this.free(), w = this.world, B = fr.map((d) => d.body);
     const snap = B.map((b) => ({ p: b.position.clone(), q: b.quaternion.clone(), v: b.velocity.clone(), a: b.angularVelocity.clone(), s: b.sleepState, t: b.timeLastSleepy }));
-    const t0 = w.time, n0 = w.stepnumber; this._sim = true;
-    const still = () => B.every((b) => b.sleepState === CANNON.Body.SLEEPING || (b.velocity.length() < 0.18 && b.angularVelocity.length() < 0.3));
+    const t0 = w.time, n0 = w.stepnumber; this._sim = true; B.forEach((b) => (b.slideDir = 0));
+    // the dice count as stopped only when they all lie on the velvet: one resting on another keeps sliding off first
+    const still = () => B.every((b) => (b.sleepState === CANNON.Body.SLEEPING || (b.velocity.length() < 0.18 && b.angularVelocity.length() < 0.3)) && b.position.y < HALF + 0.12);
     let n = 0; while (n < 600) { w.step(1 / 120); n++; if (n > 42 && still()) break; }
     const up = B.map((b) => { const q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); let best = 0, by = -2; AXES.forEach((ax, i) => { const y = ax.clone().applyQuaternion(q).y; if (y > by) { by = y; best = i; } }); return best; });
-    B.forEach((b, i) => { const o = snap[i]; b.position.copy(o.p); b.quaternion.copy(o.q); b.velocity.copy(o.v); b.angularVelocity.copy(o.a); b.sleepState = o.s; b.timeLastSleepy = o.t; b.force.setZero(); b.torque.setZero(); });
+    B.forEach((b, i) => { const o = snap[i]; b.slideDir = 0; b.position.copy(o.p); b.quaternion.copy(o.q); b.velocity.copy(o.v); b.angularVelocity.copy(o.a); b.sleepState = o.s; b.timeLastSleepy = o.t; b.force.setZero(); b.torque.setZero(); });
     w.time = t0; w.stepnumber = n0; this._sim = false;
     this.settleAt = n0 + n;
     fr.forEach((d, i) => {
@@ -284,8 +307,9 @@ export class Bowl {
     if (this.world.stepnumber < this.settleAt) return;
     // Upright every die where it lies. The tray is one die deep, so dice resting on or against each other are spread
     // left/right by the smallest amount that frees them (no jumping across the tray).
-    const res = {}, GAP = DIE * 1.42;   // turned cubes need their diagonal
-    const it = fr.map((d) => { const fi = d.upIdx != null ? d.upIdx : this._face(d), p = d.mesh.position.clone(); p.y = HALF; p.z = Math.max(PZ - PD + HALF * 1.05, Math.min(PZ + PD - HALF * 1.4, p.z)); return { d, fi, p, x0: p.x, z0: p.z }; });
+    const res = {}, GAP = DIE * 1.16;   // the physics already keeps them apart: only nudge dice that touch
+    // the side that is really up counts: a die is never turned over after it stops
+    const it = fr.map((d) => { const fi = this._face(d), p = d.mesh.position.clone(); p.y = HALF; p.z = Math.max(PZ - PD + HALF * 1.05, Math.min(PZ + PD - HALF * 1.4, p.z)); return { d, fi, p, x0: p.x, z0: p.z }; });
     const inside = (p) => { p.z = Math.max(PZ - PD + HALF * 1.05, Math.min(PZ + PD - HALF * 1.4, p.z)); const L = xLim(p.z) - HALF * 1.35; p.x = Math.max(CX - L, Math.min(CX + L, p.x)); };
     for (let pass = 0; pass < 60; pass++) {
       let moved = false;
