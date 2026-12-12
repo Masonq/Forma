@@ -47,6 +47,11 @@ run nginx -t && run systemctl reload nginx
 cat > /usr/local/bin/demons-pull <<'PULL'
 #!/usr/bin/env bash
 cd /opt/demons || exit 0
+# keep the game server alive and leave its log where Claude can read it (no secrets are logged)
+if systemctl is-enabled --quiet grimroll 2>/dev/null; then
+  if ! systemctl is-active --quiet grimroll && [ -f /opt/demons/server/grimroll.py ]; then systemctl reset-failed grimroll; systemctl restart grimroll; echo "[$(date -u +%FT%TZ)] grimroll restarted" >> /var/www/demons-status/status.txt; fi
+  journalctl -u grimroll -n 40 --no-pager -o short-iso > /var/www/demons-status/grimroll.txt 2>&1
+fi
 git fetch -q --depth 1 origin demons || exit 0
 [ "$(git rev-parse HEAD)" = "$(git rev-parse origin/demons)" ] && exit 0
 git reset -q --hard origin/demons
@@ -56,7 +61,7 @@ chmod +x /usr/local/bin/demons-pull
 echo "* * * * * root /usr/local/bin/demons-pull" > /etc/cron.d/demons
 # game server: saves, admin API, Telegram bot (token in /root/.grimroll_tok, never in the repo)
 systemctl disable --now grimroll-bot >/dev/null 2>&1; rm -f /etc/systemd/system/grimroll-bot.service
-printf '[Unit]\nDescription=Grimroll server\nAfter=network-online.target\n[Service]\nExecStart=/usr/bin/python3 /opt/demons/server/grimroll.py\nRestart=always\nRestartSec=3\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/grimroll.service
+printf '[Unit]\nDescription=Grimroll server\nAfter=network-online.target\nStartLimitIntervalSec=0\n[Service]\nExecStart=/usr/bin/python3 /opt/demons/server/grimroll.py\nRestart=always\nRestartSec=3\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/grimroll.service
 if [ -f /root/.grimroll_tok ]; then run systemctl daemon-reload; run systemctl enable grimroll; run systemctl restart grimroll; sleep 6; else say "НЕТ ТОКЕНА: /root/.grimroll_tok"; fi
 sleep 2
 say "api: $(curl -s -m 10 https://$DOMAIN/api/config)"
