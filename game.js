@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=152';
-import { Ambient } from './ambient.js?v=152';
-import { Fx, COL } from './fx.js?v=152';
+import { Bowl } from './table3d.js?v=153';
+import { Ambient } from './ambient.js?v=153';
+import { Fx, COL } from './fx.js?v=153';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -327,7 +327,7 @@ function cardHTML(id, o = {}) {
 
 /* ================= loading ================= */
 const ASSETS = ['bg_lair', 'bg_battle', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
-  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'altar_front', 'ui_round', ...CIRCLES.filter((c) => circleOpen(c.id)).flatMap((c) => c.demons).flatMap((d) => [artId(d.id), artId(d.id) + '2', 'hall_' + artId(d.id)]), ...CH_ORDER.map((t) => CHESTS[t].img), ...CARD_ORDER.map((k) => CARDS[k].art), 'ev_night', 'ev_moon', 'promo_mammon', 'chest_open', 'ui_chalice', ...SYM.map((k) => 'dsym_' + k)].map((n) => `assets/${n}.webp`)
+  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'altar_front', 'ui_round', ...CIRCLES.filter((c) => circleOpen(c.id)).flatMap((c) => c.demons).flatMap((d) => [artId(d.id), artId(d.id) + '2', 'hall_' + artId(d.id)]), ...CH_ORDER.flatMap((t) => [CHESTS[t].img, CHESTS[t].img + '_o']), ...CARD_ORDER.map((k) => CARDS[k].art), 'ev_night', 'ev_moon', 'promo_mammon', 'chest_open', 'ui_chalice', ...SYM.map((k) => 'dsym_' + k)].map((n) => `assets/${n}.webp`)
   .concat(['assets/lair_altar.png?v=2', 'assets/lair_shelf.png', 'assets/btn_main.png?v=1', 'assets/btn_gold.png?v=1', 'assets/btn_dark.png?v=1']);
 const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Точим клинки…', 'Тасуем карты…', 'Будим демонов…'];
 async function boot() {
@@ -454,7 +454,7 @@ function renderChests(force) {
     if (!c) return `<button class="sc empty" data-i="${i}"><span class="cimg">${PED}</span></button>`;
     const C = CHESTS[c.t], ready = c.u && c.u <= Date.now(), going = c.u && !ready, mg = canMerge(i) >= 0;
     const fx = ready ? '<span class="rays2"></span><span class="spk"><i></i><i></i><i></i><i></i><i></i><i></i></span>' : going ? '<span class="tring"></span>' : '';
-    return `<button class="sc ${ready ? 'ready' : going ? 'going' : 'idle'} c-${c.t}" data-i="${i}">${fx}<span class="cimg">${PED}<img src="assets/${ready ? 'chest_open' : C.img}.webp" alt=""></span>${mg ? '<span class="mg">×2</span>' : ''}<span class="cpill">${ready ? 'Открыть!' : going ? ICO.clock + fmtShort(c.u - Date.now()) : C.name}</span></button>`;
+    return `<button class="sc ${ready ? 'ready' : going ? 'going' : 'idle'} c-${c.t}" data-i="${i}">${fx}<span class="cimg">${PED}<img src="assets/${ready ? C.img + '_o' : C.img}.webp" alt=""></span>${mg ? '<span class="mg">×2</span>' : ''}<span class="cpill">${ready ? 'Открыть!' : going ? ICO.clock + fmtShort(c.u - Date.now()) : C.name}</span></button>`;
   }).join('');
   row.querySelectorAll('.sc:not(.empty)').forEach((b) => b.addEventListener('click', () => { buzz(6); chestModal(+b.dataset.i); }));
   row.querySelectorAll('.sc.empty').forEach((b) => b.addEventListener('click', () => toast('Побеждай демонов — сундуки появятся здесь')));
@@ -630,7 +630,7 @@ function chestModal(i) {
 // Chest opening: the chest falls in, the player taps it open, the lid flies off in a burst of light,
 // then every reward rises out of the chest one by one (cards flip, rare ones flare in their colour), then the summary.
 // where the lid meets the body on each chest picture (share of the height): the lid is cut there and swings open on its hinge
-const SEAM = { bone: 0.42, iron: 0.43, gold: 0.43, hell: 0.46, prince: 0.49 };
+const MOUTH = { bone: 0.5, iron: 0.53, gold: 0.52, hell: 0.55, prince: 0.52 };
 const RCOL = { common: '#d9c8a6', rare: '#5fb0ff', epic: '#c46bff', legend: '#ffc548' };
 function opSparks(o) {
   const cv = document.createElement('canvas'); cv.className = 'op-fx'; o.appendChild(cv);
@@ -663,7 +663,7 @@ async function chestFx(loot) {
   for (const [k, n] of Object.entries(loot.cards).sort((a, b) => RARS.indexOf(CARDS[a[0]].rar) - RARS.indexOf(CARDS[b[0]].rar))) steps.push({ kind: 'card', k, n });
   o.innerHTML = `<div class="rays"></div><div class="op-flash"></div><button class="op-skip">Пропустить</button>
     <div class="ct" id="opT">${CHESTS[loot.from].name} сундук</div>
-    <div class="op-stage"><div class="op-glow"></div><div class="op-beam"></div><div class="op-chest drop" id="opCh" style="--seam:${SEAM[loot.from]}"><img class="lid" src="assets/${CHESTS[loot.from].img}.webp" alt=""><img class="body" src="assets/${CHESTS[loot.from].img}.webp" alt=""></div><div class="op-item" id="opIt"></div></div>
+    <div class="op-stage"><div class="op-glow"></div><div class="op-beam"></div><div class="op-chest drop" id="opCh" style="--mouth:${MOUTH[loot.from]}"><img class="cl" src="assets/op_${loot.from}_c.webp" alt=""><img class="opn" src="assets/op_${loot.from}_o.webp" alt=""></div><div class="op-item" id="opIt"></div></div>
     <div class="op-left" id="opLeft"></div><div class="tap" id="opTap">Тап — открыть</div>`;
   o.className = 'opener on op2'; o.dataset.stage = 'drop';
   const fx = opSparks(o), ch = $('#opCh'), st = o.querySelector('.op-stage'), flash = o.querySelector('.op-flash');
@@ -683,13 +683,14 @@ async function chestFx(loot) {
   for (let q = 1; q <= 3 && !skip; q++) {
     ch.classList.remove('drop', 'shk', 'up'); void ch.offsetWidth;
     if (loot.path[q] !== loot.path[q - 1]) {
-      const t = loot.path[q]; doFlash('#fff3d0', 0.9); ch.querySelectorAll('img').forEach((im) => { im.src = `assets/${CHESTS[t].img}.webp`; }); ch.style.setProperty('--seam', SEAM[t]);
+      const t = loot.path[q]; doFlash('#fff3d0', 0.9); ch.querySelector('.cl').src = `assets/op_${t}_c.webp`; ch.querySelector('.opn').src = `assets/op_${t}_o.webp`; ch.style.setProperty('--mouth', MOUTH[t]);
       ch.classList.add('up'); $('#opT').textContent = `${CHESTS[t].name} сундук!`; $('#opT').classList.remove('pop'); void $('#opT').offsetWidth; $('#opT').classList.add('pop');
       const [x, y] = centre(); fx.burst(x, y, 40, '#ffd47a', 480, 80); buzz([30, 30, 60]); await nap(700);
     } else { ch.classList.add('shk'); buzz(15); await nap(430); }
   }
-  // 3 — the lid flies off, light pours out
-  o.dataset.stage = 'open'; ch.classList.remove('shk', 'up', 'drop'); ch.classList.add('open'); doFlash('#fff6dc', 1);
+  // 3 — the chest squats, bursts open, light pours out
+  ch.classList.remove('shk', 'up', 'drop'); void ch.offsetWidth; ch.classList.add('pre'); buzz(12); await nap(210);
+  o.dataset.stage = 'open'; ch.classList.remove('pre'); ch.classList.add('open'); doFlash('#fff6dc', 1);
   { const [x, y] = centre(); fx.burst(x, y - 20, 90, '#ffcf6a', 620, 200); fx.rise(x, y, 120, 30, '#ffe3a0'); }
   buzz([30, 20, 80]); await nap(650);
   // 4 — rewards one by one

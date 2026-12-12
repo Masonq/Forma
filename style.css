@@ -2047,3 +2047,17 @@ html{font-variant-numeric:lining-nums}
 #mbox .lack,#mbox b.lack{color:#ff8a72}
 #mbox p.small.lack{margin-top:-4px}
 .dc .dc-v{padding:0 max(4px,1.1cqw);letter-spacing:-.02em}
+/* v153 chest opening: closed → open art swap */
+.op-chest{width:260px;height:260px;margin:-150px 0 0 -130px;transform-origin:50% 92%;perspective:none}
+.op-chest img{clip-path:none!important;transform:none;filter:drop-shadow(0 10px 12px rgba(0,0,0,.7))}
+.op-chest .opn{opacity:0}
+.op-chest.open .cl{opacity:0}
+.op-chest.open .opn{opacity:1}
+.op-chest.pre{animation:chpre .21s cubic-bezier(.5,0,.8,.4) forwards}
+@keyframes chpre{0%{transform:none}100%{transform:scale(1.07,.86)}}
+.op-chest.open{animation:chpop .6s cubic-bezier(.25,1.6,.45,1) both}
+@keyframes chpop{0%{transform:scale(.92,1.16) translateY(-4%)}100%{transform:none}}
+.op-chest.open .opn{animation:opnlit 1.2s ease-out both}
+@keyframes opnlit{0%{filter:drop-shadow(0 10px 12px rgba(0,0,0,.7)) brightness(1.7)}100%{filter:drop-shadow(0 10px 12px rgba(0,0,0,.7)) brightness(1)}}
+.op-chest.open::after{top:calc(var(--mouth,.52) * 100% - 12%);height:16%;left:22%;right:22%;z-index:3;mix-blend-mode:screen;opacity:.8;animation:mouthin .5s ease-out both,mouth 1.6s .5s ease-in-out infinite}
+.op2 .op-beam{bottom:calc(45% + 10px)}
