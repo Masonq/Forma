@@ -36,6 +36,8 @@ export class Chest3D {
     // baked glow is near-white where it is strong: tint it hell-orange here
     this.glow = []; scene.traverse((o) => { if (o.isMesh && o.material && o.material.emissiveMap) { o.material.emissive = new THREE.Color(1.0, 0.27, 0.06); this.glow.push(o.material); } });
     this.glowK = 1.2; this.t = 0; this.live = true; this.last = performance.now();
+    // the open chest's outline (lid thrown back), measured once: the reward floating above is placed clear of it
+    { const a = this._act('Open', false); if (a) { a.play(); this.mixer.setTime(a.getClip().duration); scene.updateMatrixWorld(true); this.openBox = new THREE.Box3().setFromObject(scene, true); a.stop(); this.mixer.setTime(0); } }
     this.idle = this._act('Idle', true); this.idle && this.idle.play();
     this.resize(); this._ro = new ResizeObserver(() => this.resize()); this._ro.observe(host);
     this._loop = this._loop.bind(this); requestAnimationFrame(this._loop);
@@ -55,6 +57,10 @@ export class Chest3D {
       if (t - t0 > 0.9) { this.root.position.y = 0; this.root.scale.set(1, 1, 1); this._drop = null; } };
   }
   shake() { this._play('Shake'); }
+  // screen y (px from the top of the host) of the highest point of the open chest
+  openTopPx() { const b = this.openBox; if (!b) return null; this.cam.updateMatrixWorld(); let top = Infinity; const v = new THREE.Vector3();
+    for (const x of [b.min.x, b.max.x]) for (const y of [b.min.y, b.max.y]) for (const z of [b.min.z, b.max.z]) { v.set(x, y, z).project(this.cam); top = Math.min(top, (1 - v.y) / 2 * this.host.clientHeight); }
+    return top; }
   // a grown chest appears in place with a bounce
   pop() { const t0 = this.t; this._drop = (t) => { const k = Math.min(1, (t - t0) / 0.45); const e = 1 + Math.sin(k * Math.PI) * 0.18 * (1 - k) - (1 - k) * 0.35; this.root.scale.setScalar(Math.max(0.01, e)); if (k >= 1) { this.root.scale.setScalar(1); this._drop = null; } }; }
   // the hasp flips up, the lid bursts open, light pours out, the gold rises

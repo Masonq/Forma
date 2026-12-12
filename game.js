@@ -634,8 +634,8 @@ function chestModal(i) {
 // where the lid meets the body on each chest picture (share of the height): the lid is cut there and swings open on its hinge
 const MOUTH = { bone: 0.5, iron: 0.53, gold: 0.52, hell: 0.55, prince: 0.52 };
 // chests that have a real 3D model (Blender -> GLB); the others still open as painted pictures
-const CH3D = Object.fromEntries(['bone', 'iron', 'gold', 'hell', 'prince'].map((t) => [t, `assets/3d/chest_${t}.glb?v=3`]));
-const chest3dMod = () => import('./chest3d.js?v=157');
+const CH3D = Object.fromEntries(['bone', 'iron', 'gold', 'hell', 'prince'].map((t) => [t, `assets/3d/chest_${t}.glb?v=4`]));
+const chest3dMod = () => import('./chest3d.js?v=158');
 // load the models of the chests on the shelf (and the grade each can grow into) in the background
 const preload3d = () => chest3dMod().then((m) => { const ts = new Set(); (M.chests || []).forEach((c) => { if (c) { ts.add(c.t); if (CHESTS[c.t].next) ts.add(CHESTS[c.t].next); } }); ts.forEach((t) => CH3D[t] && m.preloadChest(CH3D[t])); }).catch(() => {});
 setTimeout(preload3d, 3000);
@@ -722,6 +722,9 @@ async function chestFx(loot) {
     it.innerHTML = S.kind === 'souls'
       ? `<div class="op-res"><img src="assets/ic_soul.webp" alt=""></div><div class="op-cap"><b class="op-n" style="visibility:hidden">+0</b><span style="visibility:hidden">${plural(S.n, 'душа', 'души', 'душ')}</span></div>`
       : `<div class="op-flip"><div class="op-back"></div><div class="op-front card r-${rar}">${cardHTML(S.k, { sub: RAR[rar] })}</div></div><div class="op-cap"><b class="op-n">×${S.n}</b>${loot.fresh.includes(S.k) ? '<em class="new">Новая</em>' : ''}</div>`;
+    // keep the reward (and its count) clear of the thrown-back lid of the 3D chest: lift it, and if there is no room, shrink it
+    it.style.top = ''; it.style.scale = '';
+    if (c3) { const top = c3.openTopPx(); if (top != null) { const h = it.offsetHeight, room = top - 14, k = Math.max(0.6, Math.min(1, room / h)); it.style.transformOrigin = '50% 0'; it.style.scale = k < 1 ? String(k) : ''; it.style.top = Math.max(0, Math.min(room - h * k, st.clientHeight * 0.06)) + 'px'; } }
     o.dataset.stage = 'item'; it.classList.add('rise');
     const [x, y] = centre(); fx.rise(x, y, 70, 14, col);
     await nap(380);

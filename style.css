@@ -2065,3 +2065,7 @@ html{font-variant-numeric:lining-nums}
 .d-top .gpill:first-child{justify-content:center;padding:0 2.4cqw}.d-top .gpill:first-child span{flex:none}
 /* v155 3D chest in the opening */
 .op2 .op-3d{position:absolute;inset:0;z-index:2;pointer-events:none}
+/* v157 chest summary: a two-line card name never runs under the art or the level ribbon */
+.loot .card img.art{top:23%;max-height:19%;width:54%}
+.loot .it .card .nm{position:relative;z-index:2;font-size:12px;line-height:1.05}
+.loot .it .card .val{z-index:3}
