@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=151';
-import { Ambient } from './ambient.js?v=151';
-import { Fx, COL } from './fx.js?v=151';
+import { Bowl } from './table3d.js?v=152';
+import { Ambient } from './ambient.js?v=152';
+import { Fx, COL } from './fx.js?v=152';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -781,7 +781,7 @@ function cardModal(id) {
   const c = CARDS[id], have = owned(id), L = lv(id), max = L >= MAX_LV, up = canUp(id);
   const fx = []; if (c.dmg) fx.push(`урон <b>${st(id, 'dmg')}</b>`); const sub = cardSub(id); if (sub) fx.push(sub);
   let info = `<p class="cm-kind"><b class="rar ${c.rar}">${RAR[c.rar]}</b> · ${c.kind === 'strike' ? 'удар' : 'уловка'} · ${have ? `${L}-й уровень` : 'ещё нет в коллекции'}</p><p>${fx.join(' · ')}</p>`;
-  if (have && !max) info += `<p class="small">Следующий уровень: ${Object.entries(c.up).map(([k, v]) => `${UPLBL[k]} +${v}`).join(', ')}. Нужно копий: <b class="num">${M.cards[id].n}/${needN(id)}</b>, души: <b class="num">${COST[L - 1]}</b>.</p>`;
+  if (have && !max) info += `<p class="small">Следующий уровень: ${Object.entries(c.up).map(([k, v]) => `${UPLBL[k]} +${v}`).join(', ')}. Нужно копий: <b class="num${M.cards[id].n < needN(id) ? ' lack' : ''}">${M.cards[id].n}/${needN(id)}</b>, души: <b class="num${M.souls < COST[L - 1] ? ' lack' : ''}">${COST[L - 1]}</b>.</p>${M.cards[id].n >= needN(id) && M.souls < COST[L - 1] ? `<p class="small lack">Не хватает ${COST[L - 1] - M.souls} душ — они даются за победы и из сундуков.</p>` : ''}`;
   else if (have) info += '<p class="small">Карта улучшена до максимума.</p>';
   else info += '<p class="small">Выпадает из сундуков.</p>';
   let btns = '';

@@ -2044,3 +2044,6 @@ html{font-variant-numeric:lining-nums}
 .op-chest .lid{transform-origin:50% calc(var(--seam,.45) * 100%)}
 @keyframes lidopen{0%{transform:none;filter:none}14%{transform:translateY(-3%) rotateX(8deg);filter:brightness(1.5)}100%{transform:translateY(-9%) rotateX(68deg);filter:brightness(.5)}}
 @keyframes lidopen{0%{transform:none;filter:none}14%{transform:translateY(-3%) rotateX(8deg);filter:brightness(1.5)}100%{transform:translateY(-11%) rotateX(76deg);filter:brightness(.5)}}
+#mbox .lack,#mbox b.lack{color:#ff8a72}
+#mbox p.small.lack{margin-top:-4px}
+.dc .dc-v{padding:0 max(4px,1.1cqw);letter-spacing:-.02em}
