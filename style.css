@@ -2013,3 +2013,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .gnav::after{background:linear-gradient(90deg,transparent,rgba(226,174,76,.28) 20%,rgba(226,174,76,.28) 40%,transparent 44%,transparent 56%,rgba(226,174,76,.28) 60%,rgba(226,174,76,.28) 80%,transparent)}
 .gnav .t-lair .ni::after{content:'';position:absolute;inset:-9%;border-radius:50%;box-shadow:0 0 0 1.5px rgba(226,174,76,.7),0 0 0 4px rgba(10,8,8,.9);-webkit-mask:linear-gradient(180deg,#000 0,#000 34%,transparent 36%);mask:linear-gradient(180deg,#000 0,#000 34%,transparent 36%);z-index:-1}
 #s-lair .l-bar{margin-bottom:5.5cqw}
+.lbar i{transition:none}
+.lrow{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-top:10px}
+.lrow .lhint{margin:0}
+.lpct{font:700 15px/1 "Cormorant Garamond",Georgia,serif;color:#f6d58a;text-shadow:0 0 8px rgba(226,174,76,.5);font-feature-settings:"lnum"}
+.lrow{justify-content:center}

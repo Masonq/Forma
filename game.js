@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=118';
-import { Ambient } from './ambient.js?v=118';
-import { Fx, COL } from './fx.js?v=118';
+import { Bowl } from './table3d.js?v=119';
+import { Ambient } from './ambient.js?v=119';
+import { Fx, COL } from './fx.js?v=119';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -286,11 +286,25 @@ function cardHTML(id, o = {}) {
 const ASSETS = ['bg_lair', 'bg_battle', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
   'face_blade', 'face_fire', 'face_seal', 'face_eye', 'altar_front', 'ui_round', ...CIRCLES.filter((c) => circleOpen(c.id)).flatMap((c) => c.demons).flatMap((d) => [artId(d.id), artId(d.id) + '2', 'hall_' + artId(d.id)]), ...CH_ORDER.map((t) => CHESTS[t].img), ...CARD_ORDER.map((k) => CARDS[k].art), 'ev_night', 'ev_moon', 'promo_mammon', 'chest_open', 'ui_chalice', ...SYM.map((k) => 'dsym_' + k)].map((n) => `assets/${n}.webp`)
   .concat(['assets/lair_altar.png?v=2', 'assets/lair_shelf.png', 'assets/btn_main.png?v=1', 'assets/btn_gold.png?v=1', 'assets/btn_dark.png?v=1']);
-const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Тасуем карты…', 'Демоны занимают места…'];
+const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Точим клинки…', 'Тасуем карты…', 'Будим демонов…'];
 async function boot() {
-  let done = 0; const fill = $('#lfill'), hint = $('#lhint'), t0 = performance.now();
-  await Promise.all(ASSETS.map((src) => new Promise((res) => { const i = new Image(); i.onload = i.onerror = () => { done++; fill.style.width = (done / ASSETS.length * 100) + '%'; hint.textContent = HINTS[Math.min(3, Math.floor(done / ASSETS.length * 4))]; res(); }; i.src = src; })));
-  await wait(Math.max(0, 800 - (performance.now() - t0)));
+  // the bar fills smoothly towards the real progress (assets + fonts); it never jumps straight to 100%
+  const fill = $('#lfill'), hint = $('#lhint'), pct = $('#lpct');
+  let done = 0, fonts = 0, shown = 0, last = performance.now(), fin;
+  const finished = new Promise((r) => (fin = r));
+  const tick = (t) => {
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    const target = 4 + (done / ASSETS.length) * 84 + fonts * 12;
+    shown = Math.min(target, shown + dt * (shown < 70 ? 46 : 30));
+    fill.style.width = shown.toFixed(1) + '%'; pct.textContent = Math.floor(shown) + '%';
+    hint.textContent = HINTS[Math.min(HINTS.length - 1, Math.floor(shown / 100 * HINTS.length))];
+    if (shown >= 99.9) fin(); else requestAnimationFrame(tick);
+  };
+  requestAnimationFrame(tick);
+  (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => (fonts = 1));
+  setTimeout(() => (fonts = 1), 4000);
+  ASSETS.forEach((src) => { const i = new Image(); i.onload = i.onerror = () => done++; i.src = src; });
+  await finished; await wait(250);
   openLair();
 }
 
