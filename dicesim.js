@@ -98,7 +98,7 @@ export function makeSim(CANNON) {
   const w = new CANNON.World({ gravity: new CANNON.Vec3(0, -G, 0) });
   w.solver.iterations = 14; w.allowSleep = false;
   const mDie = new CANNON.Material('die'), mWall = new CANNON.Material('wall'), mFloor = new CANNON.Material('floor');
-  w.addContactMaterial(new CANNON.ContactMaterial(mDie, mDie, { friction: 0.2, restitution: 0.3 }));
+  w.addContactMaterial(new CANNON.ContactMaterial(mDie, mDie, { friction: 0.05, restitution: 0.1 }));
   w.addContactMaterial(new CANNON.ContactMaterial(mDie, mWall, { friction: 0, restitution: 0.4 }));
   w.addContactMaterial(new CANNON.ContactMaterial(mDie, mFloor, { friction: MU, restitution: 0.3 }));
   const ground = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: mFloor }); ground.quaternion.setFromEuler(-Math.PI / 2, 0, 0); w.addBody(ground);
@@ -113,14 +113,14 @@ export function makeSim(CANNON) {
   const getBody = (i) => {
     while (bodies.length <= i) {
       const k = bodies.length, b = new CANNON.Body({ mass: 1, material: mDie, shape: new CANNON.Box(new CANNON.Vec3(HALF, HALF, HALF)), linearDamping: 0.12, angularDamping: 0.3 });
-      b.addEventListener('collide', (e) => { if (!sim.rec) return; const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 4) sim.rec.push({ s: sim.step, i: k, v, ground: e.body === ground, x: b.position.x, z: b.position.z }); });
+      b.addEventListener('collide', (e) => { if (e.body === ground) b.landed = true; if (!sim.rec) return; const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (v > 4) sim.rec.push({ s: sim.step, i: k, v, ground: e.body === ground, x: b.position.x, z: b.position.z }); });
       bodies.push(b);
     }
     return bodies[i];
   };
   const sim = { step: 0, rec: null, assist: null }, PUSH = new CANNON.Vec3(), LOW = new CANNON.Vec3(0, -HALF * 0.7, 0);
   w.addEventListener('postStep', () => { for (const b of sim.live || []) { const v = b.velocity.length(); if (v > VMAX) b.velocity.scale(VMAX / v, b.velocity); } });
-  w.addEventListener('preStep', () => sim.assist && sim.assist());
+  w.addEventListener('preStep', () => { if (sim.air) sim.air(); if (sim.assist) sim.assist(); });
 
   // where the centres of the dice should be in the row so nobody covers anybody (1-D, along x)
   function rowTargets(B, cols) { return packRow(B.map((b) => ({ p: b.position, q: b.quaternion })), cols); }
@@ -132,10 +132,13 @@ export function makeSim(CANNON) {
     sim.live = B;
     // a handful spreads out: every die gets its own target spot on the free part of the velvet, its own speed and spin
     const segs = freeSegments(cols), span = segs.reduce((s, q) => s + q[1] - q[0], 0);
-    const pickX = () => { let r = R() * span; for (const [a, b] of segs) { if (r <= b - a) return a + r; r -= b - a; } return CX; };
+    const atX = (r) => { for (const [a, b] of segs) { if (r <= b - a) return a + r; r -= b - a; } return CX; };
+    // spread the handful: each die aims at its own share of the free velvet (dice keep their left-to-right order from the hand)
+    const ord = start.map((_, i) => i).sort((a, c) => start[a].p.x - start[c].p.x), share = [];
+    ord.forEach((i, k) => (share[i] = atX(span * (k + 0.5 + (R() - 0.5) * 0.5) / n)));
     start.forEach((s, i) => {
       const b = B[i]; b.position.set(s.p.x, s.p.y, s.p.z); b.quaternion.set(s.q.x, s.q.y, s.q.z, s.q.w); b.velocity.setZero(); b.angularVelocity.setZero(); b.force.setZero(); b.torque.setZero(); w.addBody(b);
-      const tx = pickX(), T = 0.24 + R() * 0.1, tz = PZ + (R() - 0.5) * PD * 0.8;
+      const tx = share[i], T = 0.24 + R() * 0.1, tz = PZ + (R() - 0.5) * PD * 0.8;
       b.velocity.set((tx - b.position.x) / T + g.hx * 0.3 + (R() - 0.5) * 1.5, -7 - g.down * 0.5 - R() * 2, (tz - b.position.z) / T);
       const sg = () => (R() < 0.5 ? -1 : 1), S = 9 + g.pw * 6, w0 = s.w || { x: 0, y: 0, z: 0 };
       b.angularVelocity.set(w0.x * 0.4 + sg() * (S * 0.6 + R() * 4), w0.y * 0.3 + sg() * (1 + R() * 3), w0.z * 0.4 + sg() * (S * 0.6 + R() * 4));
@@ -143,7 +146,12 @@ export function makeSim(CANNON) {
     // settling help: once a die rests on the velvet and dice still cover each other (or a kept die), it is rolled along the
     // velvet to the nearest free spot of the row by a force (never moved by hand), so physics still decides how it comes to rest
     let tgt = null, helped = false; const gain = B.map(() => 1);
-    sim.assist = () => {
+    B.forEach((b, i) => { b.landed = false; b.tx = g.tx ? g.tx[i] : share[i]; b.tz = PZ + (R() - 0.5) * PD * 0.5; });
+    // in the air the dice are steered toward their own share of the velvet (a gentle pull, unseen in a fast throw);
+    // from the first touch of the velvet only real physics acts
+    sim.air = () => { for (const b of B) { if (b.landed) continue;
+      const k = 0.18; b.velocity.x += ((b.tx - b.position.x) * 6 - b.velocity.x) * k; b.velocity.z += ((b.tz - b.position.z) * 6 - b.velocity.z) * k; } };
+    sim.assist = g.free ? null : () => {
       if (sim.step < 34) return;
       const slow = B.every((b) => b.velocity.length() < 3.5);
       if (!slow) return;
@@ -169,12 +177,12 @@ export function makeSim(CANNON) {
       const still = B.every((b) => b.velocity.length() < 0.15 && b.angularVelocity.length() < 0.25 && b.position.y < HALF + 0.03);
       quiet = still ? quiet + 1 : 0; if (s > 40 && quiet >= 6) break;
     }
-    sim.assist = null; sim.rec = null; sim.live = null;
+    sim.assist = null; sim.air = null; sim.rec = null; sim.live = null;
     const final = B.map((b) => ({ p: { x: b.position.x, y: b.position.y, z: b.position.z }, q: { x: b.quaternion.x, y: b.quaternion.y, z: b.quaternion.z, w: b.quaternion.w } }));
     const bad = checkLayout(final, cols); if (s >= MAX_STEPS) bad.push('did not stop in 1.5 s');
     if (n >= 3) { const xs = final.map((d) => d.p.x); if (Math.max(...xs) - Math.min(...xs) < 2) bad.push('dice in one heap'); }
     for (const b of B) w.removeBody(b);
-    return { seed, frames, events: rec, final, bad, steps: frames.length, helped };
+    return { seed, frames, events: rec, final, bad, steps: frames.length, helped, tx: B.map((b) => b.tx) };
   }
   // x ranges (for centres) of the play area that are not in front of a kept die
   function freeSegments(cols) {
@@ -182,15 +190,25 @@ export function makeSim(CANNON) {
     for (const c of cols) segs = segs.flatMap(([a, b]) => [[a, Math.min(b, c - COL_W - 0.05)], [Math.max(a, c + COL_W + 0.05), b]]).filter(([a, b]) => b - a > 0.05);
     return segs.length ? segs : [[CX - L, CX + L]];
   }
-  // throw with the given seed; if the layout fails, throw again with seed+1… (up to `tries`, or `ms` milliseconds)
-  function throwDice(start, { cols = [], seed = 1, hx = 0, down = 0, pw = 1, tries = 12, ms = 150 } = {}) {
-    const t0 = (globalThis.performance || Date).now(); let best = null;
-    for (let k = 0; k < tries; k++) {
-      const r = attempt(start, cols, seed + k, { hx, down, pw }); r.tries = k + 1;
-      if (!r.bad.length) return r;
-      if (!best || r.bad.length < best.bad.length) best = r;
-      if ((globalThis.performance || Date).now() - t0 > ms && k >= 1) break;
+  // A throw is pure physics from the first touch of the velvet: nothing moves the dice after they land.
+  // The layout is found by aiming, not by pushing: if dice end up covering each other, the same throw is re-aimed
+  // (each die's target corrected by how far it missed its spot in the row) and simulated again; then a new seed.
+  // Only if nothing passes within the time budget, the old settling help is used as a last resort.
+  function throwDice(start, { cols = [], seed = 1, hx = 0, down = 0, pw = 1, ms = 220, aims = 5 } = {}) {
+    const t0 = (globalThis.performance || Date).now(), now = () => (globalThis.performance || Date).now(); let best = null, tries = 0;
+    for (let k = 0; k < 40; k++) {
+      let g = { hx, down, pw, free: 1 };
+      for (let a = 0; a < aims; a++) {
+        const r = attempt(start, cols, seed + k, g); r.tries = ++tries;
+        if (!r.bad.length) return r;
+        if (!best || r.bad.length < best.bad.length) best = r;
+        if (now() - t0 > ms) break;
+        const want = packRow(r.final.map((d) => ({ p: { x: d.p.x, y: HALF, z: d.p.z }, q: d.q })), cols);
+        g = { hx, down, pw, free: 1, tx: r.tx.map((x, i) => x + (want[i] - r.final[i].p.x) * 0.9) };
+      }
+      if (now() - t0 > ms) break;
     }
+    for (let k = 0; k < 4; k++) { const r = attempt(start, cols, seed + 500 + k, { hx, down, pw }); r.tries = ++tries; if (!r.bad.length) return r; if (r.bad.length < best.bad.length) best = r; }
     return best;
   }
   // a free spot in the row for one more resting die (kept die put back, or a die standing in front of a newly kept one):

@@ -55,6 +55,8 @@ export class Chest3D {
       if (t - t0 > 0.9) { this.root.position.y = 0; this.root.scale.set(1, 1, 1); this._drop = null; } };
   }
   shake() { this._play('Shake'); }
+  // a grown chest appears in place with a bounce
+  pop() { const t0 = this.t; this._drop = (t) => { const k = Math.min(1, (t - t0) / 0.45); const e = 1 + Math.sin(k * Math.PI) * 0.18 * (1 - k) - (1 - k) * 0.35; this.root.scale.setScalar(Math.max(0.01, e)); if (k >= 1) { this.root.scale.setScalar(1); this._drop = null; } }; }
   // the hasp flips up, the lid bursts open, light pours out, the gold rises
   async open() {
     const d = this._play('Unlock'); this.idle && this.idle.fadeOut(0.2);
@@ -65,7 +67,7 @@ export class Chest3D {
   }
   _loop(now) {
     if (!this.live) return; requestAnimationFrame(this._loop);
-    const dt = Math.min(0.05, (now - this.last) / 1000); this.last = now; this.t += dt;
+    const dt = Math.min(0.1, (now - this.last) / 1000); this.last = now; this.t += dt;
     this._drop && this._drop(this.t); this._flare && this._flare(this.t);
     const pulse = 0.85 + 0.15 * Math.sin(this.t * 2.6);
     for (const m of this.glow) m.emissiveIntensity = this.glowK * pulse;

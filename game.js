@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=155';
+import { Bowl } from './table3d.js?v=157';
 import { Ambient } from './ambient.js?v=155';
 import { Fx, COL } from './fx.js?v=155';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
@@ -423,7 +423,7 @@ function renderDemon(dir) {
   $('#lname').textContent = d.name;
   $('#lstars').innerHTML = selIdx < prog() ? starsRow(M.stars[d.id] || 0) : '';
   $('#dbarfill').style.width = prog() / c.demons.length * 100 + '%';
-  { const st = c.demons.reduce((a, d) => a + (M.stars[d.id] || 0), 0); $('#l-circ').innerHTML = `Круг ${c.roman} · повержено ${Math.min(prog(), c.demons.length)} из ${c.demons.length} · <span class="lst">★ ${st}/${c.demons.length * 3}</span>`; }
+  { const st = c.demons.reduce((a, d) => a + (M.stars[d.id] || 0), 0); $('#l-circ').innerHTML = `Круг ${c.roman} · повержено <span class="num">${Math.min(prog(), c.demons.length)}</span> из <span class="num">${c.demons.length}</span> · <span class="lst">★ ${st}/${c.demons.length * 3}</span>`; }
   $('#l-prev').hidden = $('#l-next').hidden = unlocked() < 1;
   { const u = unlocked(); $('#ddots').innerHTML = c.demons.map((_, i) => `<i class="${i === selIdx ? 'on' : i > u ? 'lk' : ''}"></i>`).join(''); }
   const oc = openCircles().length > 1; $('#l-cpill').hidden = !oc; $('#l-cname').textContent = `Круг ${c.roman} · ${c.name}`;
@@ -634,9 +634,11 @@ function chestModal(i) {
 // where the lid meets the body on each chest picture (share of the height): the lid is cut there and swings open on its hinge
 const MOUTH = { bone: 0.5, iron: 0.53, gold: 0.52, hell: 0.55, prince: 0.52 };
 // chests that have a real 3D model (Blender -> GLB); the others still open as painted pictures
-const CH3D = { iron: 'assets/3d/chest_iron.glb?v=1' };
-const chest3dMod = () => import('./chest3d.js?v=155');
-setTimeout(() => chest3dMod().then((m) => Object.values(CH3D).forEach((u) => m.preloadChest(u))).catch(() => {}), 3000);
+const CH3D = Object.fromEntries(['bone', 'iron', 'gold', 'hell', 'prince'].map((t) => [t, `assets/3d/chest_${t}.glb?v=3`]));
+const chest3dMod = () => import('./chest3d.js?v=157');
+// load the models of the chests on the shelf (and the grade each can grow into) in the background
+const preload3d = () => chest3dMod().then((m) => { const ts = new Set(); (M.chests || []).forEach((c) => { if (c) { ts.add(c.t); if (CHESTS[c.t].next) ts.add(CHESTS[c.t].next); } }); ts.forEach((t) => CH3D[t] && m.preloadChest(CH3D[t])); }).catch(() => {});
+setTimeout(preload3d, 3000);
 const RCOL = { common: '#d9c8a6', rare: '#5fb0ff', epic: '#c46bff', legend: '#ffc548' };
 function opSparks(o) {
   const cv = document.createElement('canvas'); cv.className = 'op-fx'; o.appendChild(cv);
@@ -675,7 +677,7 @@ async function chestFx(loot) {
   const fx = opSparks(o), ch = $('#opCh'), st = o.querySelector('.op-stage'), flash = o.querySelector('.op-flash');
   // a 3D chest when this chest has a model and stays the same chest through the taps (a chest that grows keeps the pictures)
   let c3 = null;
-  if (CH3D[loot.from] && loot.path.every((t) => t === loot.from)) {
+  if (CH3D[loot.from]) {
     try { c3 = await Promise.race([chest3dMod().then((m) => m.Chest3D.create(st, CH3D[loot.from])), wait(2500).then(() => null)]); } catch (e) { c3 = null; }
     if (c3) { ch.style.visibility = 'hidden'; c3.drop(); }
   }
@@ -695,7 +697,9 @@ async function chestFx(loot) {
   for (let q = 1; q <= 3 && !skip; q++) {
     ch.classList.remove('drop', 'shk', 'up'); void ch.offsetWidth;
     if (loot.path[q] !== loot.path[q - 1]) {
-      const t = loot.path[q]; doFlash('#fff3d0', 0.9); ch.querySelector('.cl').src = `assets/op_${t}_c.webp`; ch.querySelector('.opn').src = `assets/op_${t}_o.webp`; ch.style.setProperty('--mouth', MOUTH[t]);
+      const t = loot.path[q]; doFlash('#fff3d0', 0.9);
+      if (c3) { const old = c3; c3 = null; try { c3 = await Promise.race([chest3dMod().then((m) => m.Chest3D.create(st, CH3D[t])), wait(2500).then(() => null)]); } catch (e) { c3 = null; } old.dispose(); if (c3) c3.pop(); else ch.style.visibility = ''; }
+      ch.querySelector('.cl').src = `assets/op_${t}_c.webp`; ch.querySelector('.opn').src = `assets/op_${t}_o.webp`; ch.style.setProperty('--mouth', MOUTH[t]);
       ch.classList.add('up'); $('#opT').textContent = `${CHESTS[t].name} сундук!`; $('#opT').classList.remove('pop'); void $('#opT').offsetWidth; $('#opT').classList.add('pop');
       const [x, y] = centre(); fx.burst(x, y, 40, '#ffd47a', 480, 80); buzz([30, 30, 60]); await nap(700);
     } else { ch.classList.add('shk'); if (c3) c3.shake(); buzz(15); await nap(430); }
@@ -716,15 +720,17 @@ async function chestFx(loot) {
     if (big) { o.dataset.stage = 'tense'; ch.classList.add('tense'); buzz([15, 40, 15, 40, 15]); await nap(rar === 'legend' ? 1100 : 750); ch.classList.remove('tense'); }
     it.className = 'op-item'; void it.offsetWidth;
     it.innerHTML = S.kind === 'souls'
-      ? `<div class="op-res"><img src="assets/ic_soul.webp" alt=""></div><div class="op-cap"><b class="op-n">+0</b><span>душ</span></div>`
-      : `<div class="op-flip"><div class="op-back"></div><div class="op-front card r-${rar}">${cardHTML(S.k, { sub: RAR[rar] })}</div></div><div class="op-cap"><b class="op-n">×0</b>${loot.fresh.includes(S.k) ? '<em class="new">Новая</em>' : ''}</div>`;
+      ? `<div class="op-res"><img src="assets/ic_soul.webp" alt=""></div><div class="op-cap"><b class="op-n" style="visibility:hidden">+0</b><span style="visibility:hidden">${plural(S.n, 'душа', 'души', 'душ')}</span></div>`
+      : `<div class="op-flip"><div class="op-back"></div><div class="op-front card r-${rar}">${cardHTML(S.k, { sub: RAR[rar] })}</div></div><div class="op-cap"><b class="op-n">×${S.n}</b>${loot.fresh.includes(S.k) ? '<em class="new">Новая</em>' : ''}</div>`;
     o.dataset.stage = 'item'; it.classList.add('rise');
     const [x, y] = centre(); fx.rise(x, y, 70, 14, col);
     await nap(380);
     if (S.kind === 'card') { it.classList.add('flip'); await nap(260); doFlash(col, big ? 0.85 : 0.35); fx.burst(x, y - 90, big ? 80 : 28, col, big ? 560 : 360, 120); buzz(big ? [40, 30, 90] : 18); }
     else { fx.burst(x, y - 90, 30, col, 380, 120); buzz(18); }
     const nEl = it.querySelector('.op-n'), tot = S.n, pre = S.kind === 'souls' ? '+' : '×', t0 = performance.now(), dur = Math.min(900, 250 + tot * 25);
-    await new Promise((r) => { const f = (t) => { const p = Math.max(0, Math.min(1, (t - t0) / dur)); nEl.textContent = pre + Math.round(tot * (1 - Math.pow(1 - p, 3))); if (p < 1 && !skip) requestAnimationFrame(f); else { nEl.textContent = pre + tot; r(); } }; requestAnimationFrame(f); });
+    // a card shows its final count from the first frame; souls count up only once the jar has risen clear of the lid
+    if (S.kind === 'souls') it.querySelectorAll('.op-cap > *').forEach((e) => { e.style.visibility = ''; });
+    if (S.kind === 'souls') await new Promise((r) => { const f = (t) => { const p = Math.max(0, Math.min(1, (t - t0) / dur)); nEl.textContent = pre + Math.round(tot * (1 - Math.pow(1 - p, 3))); if (p < 1 && !skip) requestAnimationFrame(f); else { nEl.textContent = pre + tot; r(); } }; requestAnimationFrame(f); });
     it.classList.add('done');
     if (!skip) { $('#opTap').textContent = 'Тап — дальше'; await tap(); $('#opTap').textContent = ''; it.classList.add('away'); await nap(220); }
   }
@@ -795,7 +801,7 @@ function cardModal(id) {
   const c = CARDS[id], have = owned(id), L = lv(id), max = L >= MAX_LV, up = canUp(id);
   const fx = []; if (c.dmg) fx.push(`урон <b>${st(id, 'dmg')}</b>`); const sub = cardSub(id); if (sub) fx.push(sub);
   let info = `<p class="cm-kind"><b class="rar ${c.rar}">${RAR[c.rar]}</b> · ${c.kind === 'strike' ? 'удар' : 'уловка'} · ${have ? `${L}-й уровень` : 'ещё нет в коллекции'}</p><p>${fx.join(' · ')}</p>`;
-  if (have && !max) info += `<p class="small">Следующий уровень: ${Object.entries(c.up).map(([k, v]) => `${UPLBL[k]} +${v}`).join(', ')}. Нужно копий: <b class="num${M.cards[id].n < needN(id) ? ' lack' : ''}">${M.cards[id].n}/${needN(id)}</b>, души: <b class="num${M.souls < COST[L - 1] ? ' lack' : ''}">${COST[L - 1]}</b>.</p>${M.cards[id].n >= needN(id) && M.souls < COST[L - 1] ? `<p class="small lack">Не хватает ${COST[L - 1] - M.souls} душ — они даются за победы и из сундуков.</p>` : ''}`;
+  if (have && !max) info += `<p class="small">Следующий уровень: ${Object.entries(c.up).map(([k, v]) => `${UPLBL[k]} +${v}`).join(', ')}. Нужно копий: <b class="num${M.cards[id].n < needN(id) ? ' lack' : ''}">${M.cards[id].n}/${needN(id)}</b>, души: <b class="num${M.souls < COST[L - 1] ? ' lack' : ''}">${COST[L - 1]}</b>.</p>${M.cards[id].n >= needN(id) && M.souls < COST[L - 1] ? `<p class="small lack">Не хватает ${COST[L - 1] - M.souls} ${plural(COST[L - 1] - M.souls, 'души', 'душ', 'душ')} — они даются за победы и из сундуков.</p>` : ''}`;
   else if (have) info += '<p class="small">Карта улучшена до максимума.</p>';
   else info += '<p class="small">Выпадает из сундуков.</p>';
   let btns = '';
@@ -1003,9 +1009,10 @@ function layoutHand() {
   if (els.some((el, i) => el.dataset.slot !== undefined && +el.dataset.slot !== slot[i])) { fan.classList.add('reorder'); clearTimeout(fan._ro); fan._ro = setTimeout(() => fan.classList.remove('reorder'), 650); }
   els.forEach((el, i) => (el.dataset.slot = slot[i]));
   // final layout: collected cards side by side in the middle without covering each other, the rest packed under them at the edges
-  const fx = [];
+  // 4-5 collected cards may not fit side by side at full size: shrink them just enough that none covers another
+  const fx = [], scm = final && k > 1 ? Math.min(1, (W + 8 - 6 * (k - 1)) / (k * cw)) : 1;
   if (final) {
-    const cs = cw * 0.84, sm = k > 1 ? Math.min(cw + 6, (W - cw) / (k - 1)) : 0, half = (k - 1) * sm / 2;
+    const cs = cw * 0.84, sm = k > 1 ? cw * scm + Math.min(6, (W - k * cw * scm) / (k - 1)) : 0, half = (k - 1) * sm / 2;
     const left = [], right = [], mids = [];
     els.forEach((el, i) => { if (can[i]) mids.push(i); else (slot[i] < c0 ? left : right).push(i); });
     mids.sort((a, b) => slot[a] - slot[b]).forEach((i, m) => (fx[i] = -half + m * sm));
@@ -1019,7 +1026,7 @@ function layoutHand() {
     let x = final ? fx[i] : kk * step, y = Math.abs(kk) * Math.abs(kk) * 1.6, rot = kk * 2.2, sc = 1, z = 10 + s;  // plain fan order: each card lies over the one to its left
     if (fs >= 0) { if (s < fs) x -= gap * 0.55; if (s > fs) x += gap * 0.55; }
     if (i === handFocus) { y -= cw * 0.42; rot = 0; sc = 1.16; z = 60; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
-    else if (can[i] && final) { y = -10; rot = 0; z = 40 + s; }
+    else if (can[i] && final) { y = -10 + cw * 1.4 * (1 - scm) / 2; rot = 0; sc = scm; z = 40 + s; }
     else if (final) { sc = 0.84; y += 16; z = 10 + (x < 0 ? s : n - s); }
     el.classList.toggle('dimmed', final && !can[i] && i !== handFocus);
     el.classList.toggle('blink', can[i] && !final);
