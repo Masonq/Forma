@@ -2063,3 +2063,5 @@ html{font-variant-numeric:lining-nums}
 .op2 .op-beam{bottom:calc(45% + 10px)}
 *,*::before,*::after{font-feature-settings:"lnum" 1}
 .d-top .gpill:first-child{justify-content:center;padding:0 2.4cqw}.d-top .gpill:first-child span{flex:none}
+/* v155 3D chest in the opening */
+.op2 .op-3d{position:absolute;inset:0;z-index:2;pointer-events:none}

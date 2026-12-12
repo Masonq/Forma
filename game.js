@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=154';
-import { Ambient } from './ambient.js?v=154';
-import { Fx, COL } from './fx.js?v=154';
+import { Bowl } from './table3d.js?v=155';
+import { Ambient } from './ambient.js?v=155';
+import { Fx, COL } from './fx.js?v=155';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -631,6 +631,10 @@ function chestModal(i) {
 // then every reward rises out of the chest one by one (cards flip, rare ones flare in their colour), then the summary.
 // where the lid meets the body on each chest picture (share of the height): the lid is cut there and swings open on its hinge
 const MOUTH = { bone: 0.5, iron: 0.53, gold: 0.52, hell: 0.55, prince: 0.52 };
+// chests that have a real 3D model (Blender -> GLB); the others still open as painted pictures
+const CH3D = { iron: 'assets/3d/chest_iron.glb?v=1' };
+const chest3dMod = () => import('./chest3d.js?v=155');
+setTimeout(() => chest3dMod().then((m) => Object.values(CH3D).forEach((u) => m.preloadChest(u))).catch(() => {}), 3000);
 const RCOL = { common: '#d9c8a6', rare: '#5fb0ff', epic: '#c46bff', legend: '#ffc548' };
 function opSparks(o) {
   const cv = document.createElement('canvas'); cv.className = 'op-fx'; o.appendChild(cv);
@@ -667,6 +671,12 @@ async function chestFx(loot) {
     <div class="op-left" id="opLeft"></div><div class="tap" id="opTap">Тап — открыть</div>`;
   o.className = 'opener on op2'; o.dataset.stage = 'drop';
   const fx = opSparks(o), ch = $('#opCh'), st = o.querySelector('.op-stage'), flash = o.querySelector('.op-flash');
+  // a 3D chest when this chest has a model and stays the same chest through the taps (a chest that grows keeps the pictures)
+  let c3 = null;
+  if (CH3D[loot.from] && loot.path.every((t) => t === loot.from)) {
+    try { c3 = await Promise.race([chest3dMod().then((m) => m.Chest3D.create(st, CH3D[loot.from])), wait(2500).then(() => null)]); } catch (e) { c3 = null; }
+    if (c3) { ch.style.visibility = 'hidden'; c3.drop(); }
+  }
   let skip = false, tapR = null;
   const tap = () => new Promise((r) => { tapR = r; });
   const onTap = (e) => { if (e.target.closest('.op-skip')) { skip = true; } if (tapR) { const r = tapR; tapR = null; r(); } };
@@ -686,10 +696,11 @@ async function chestFx(loot) {
       const t = loot.path[q]; doFlash('#fff3d0', 0.9); ch.querySelector('.cl').src = `assets/op_${t}_c.webp`; ch.querySelector('.opn').src = `assets/op_${t}_o.webp`; ch.style.setProperty('--mouth', MOUTH[t]);
       ch.classList.add('up'); $('#opT').textContent = `${CHESTS[t].name} сундук!`; $('#opT').classList.remove('pop'); void $('#opT').offsetWidth; $('#opT').classList.add('pop');
       const [x, y] = centre(); fx.burst(x, y, 40, '#ffd47a', 480, 80); buzz([30, 30, 60]); await nap(700);
-    } else { ch.classList.add('shk'); buzz(15); await nap(430); }
+    } else { ch.classList.add('shk'); if (c3) c3.shake(); buzz(15); await nap(430); }
   }
   // 3 — the chest squats, bursts open, light pours out
-  ch.classList.remove('shk', 'up', 'drop'); void ch.offsetWidth; ch.classList.add('pre'); buzz(12); await nap(210);
+  ch.classList.remove('shk', 'up', 'drop'); void ch.offsetWidth; ch.classList.add('pre'); buzz(12);
+  if (c3) await c3.open(); else await nap(210);
   o.dataset.stage = 'open'; ch.classList.remove('pre'); ch.classList.add('open'); doFlash('#fff6dc', 1);
   { const [x, y] = centre(); fx.burst(x, y - 20, 90, '#ffcf6a', 620, 200); fx.rise(x, y, 120, 30, '#ffe3a0'); }
   buzz([30, 20, 80]); await nap(650);
@@ -716,7 +727,7 @@ async function chestFx(loot) {
     if (!skip) { $('#opTap').textContent = 'Тап — дальше'; await tap(); $('#opTap').textContent = ''; it.classList.add('away'); await nap(220); }
   }
   // 5 — summary
-  o.removeEventListener('pointerup', onTap); fx.stop();
+  o.removeEventListener('pointerup', onTap); fx.stop(); if (c3) c3.dispose();
   const items = [`<div class="it"><div class="res1"><img src="assets/ic_soul.webp" alt=""><span>душ</span></div><b class="num">+${loot.souls + loot.conv}</b>${loot.conv ? `<span class="conv">из них ${loot.conv} — за лишние копии</span>` : ''}</div>`];
   for (const [k, n] of Object.entries(loot.cards).sort((a, b) => RARS.indexOf(CARDS[b[0]].rar) - RARS.indexOf(CARDS[a[0]].rar))) {
     items.push(`<div class="it" style="animation-delay:${items.length * 0.07}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k, { sub: RAR[CARDS[k].rar] })}${loot.fresh.includes(k) ? '<span class="new">Новая</span>' : ''}</div><b class="num">×${n}</b>${loot.over && loot.over[k] ? `<span class="conv">${loot.over[k] === n ? 'уже максимум' : `${loot.over[k]} лишних`} → в души</span>` : ''}</div>`);
