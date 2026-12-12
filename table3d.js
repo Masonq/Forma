@@ -181,12 +181,17 @@ export class Bowl {
   _declump() {
     if (this.rolling) return;
     const fr = this.free().filter((d) => d.mesh.visible && !this.tweens.some((t) => t.obj === d.mesh));
+    // a die that ended up over the rim (outside the velvet) is put back inside
+    for (const d of fr) {
+      const P = d.mesh.position, q = P.clone(); q.y = HALF; q.z = Math.max(PZ - PD + HALF * 1.05, Math.min(PZ + PD - HALF * 1.4, q.z)); const L = xLim(q.z) - HALF * 1.35; q.x = Math.max(CX - L, Math.min(CX + L, q.x));
+      if (Math.hypot(q.x - P.x, q.z - P.z) > 0.04 || Math.abs(P.y - HALF) > 0.15) { if (d.home) d.home.p.copy(q); this.tween(d.mesh, q, this.upQuat(d), 0.25, () => this._resync(d), 0.3); }
+    }
     for (let i = 0; i < fr.length; i++) for (let j = i + 1; j < fr.length; j++) {
       const A = fr[i].mesh.position, B = fr[j].mesh.position;
       if (Math.hypot(A.x - B.x, A.z - B.z) >= DIE * 1.05) continue;
       const d = fr[j]; let p = null;
       for (let t = 0; t < 60 && !p; t++) {
-        const z = PZ + (Math.random() * 2 - 1) * (PD - HALF * 1.1), q = new THREE.Vector3(CX + (Math.random() * 2 - 1) * (xLim(z) - DIE), HALF, z);
+        const z = PZ + (Math.random() * 2 - 1) * (PD - HALF * 1.4), q = new THREE.Vector3(CX + (Math.random() * 2 - 1) * (xLim(z) - DIE), HALF, z);
         if (fr.every((o) => o === d || o.mesh.position.distanceTo(q) > DIE * 1.45) && !this._cols().some((c) => Math.abs(q.x - c) < DIE * 1.08)) p = q;
       }
       if (p) { if (d.home) d.home.p.copy(p); d.mesh.position.copy(p).setY(HALF + 0.5); this.tween(d.mesh, p, d.mesh.quaternion.clone(), 0.22, () => this._resync(d), 0.3); }
@@ -280,8 +285,8 @@ export class Bowl {
     // Upright every die where it lies. The tray is one die deep, so dice resting on or against each other are spread
     // left/right by the smallest amount that frees them (no jumping across the tray).
     const res = {}, GAP = DIE * 1.42;   // turned cubes need their diagonal
-    const it = fr.map((d) => { const fi = d.upIdx != null ? d.upIdx : this._face(d), p = d.mesh.position.clone(); p.y = HALF; p.z = Math.max(PZ - PD + HALF * 1.05, Math.min(PZ + PD - HALF * 1.05, p.z)); return { d, fi, p, x0: p.x, z0: p.z }; });
-    const inside = (p) => { p.z = Math.max(PZ - PD + HALF * 1.05, Math.min(PZ + PD - HALF * 1.05, p.z)); const L = xLim(p.z) - HALF * 1.35; p.x = Math.max(CX - L, Math.min(CX + L, p.x)); };
+    const it = fr.map((d) => { const fi = d.upIdx != null ? d.upIdx : this._face(d), p = d.mesh.position.clone(); p.y = HALF; p.z = Math.max(PZ - PD + HALF * 1.05, Math.min(PZ + PD - HALF * 1.4, p.z)); return { d, fi, p, x0: p.x, z0: p.z }; });
+    const inside = (p) => { p.z = Math.max(PZ - PD + HALF * 1.05, Math.min(PZ + PD - HALF * 1.4, p.z)); const L = xLim(p.z) - HALF * 1.35; p.x = Math.max(CX - L, Math.min(CX + L, p.x)); };
     for (let pass = 0; pass < 60; pass++) {
       let moved = false;
       for (let a = 0; a < it.length; a++) for (let b = a + 1; b < it.length; b++) {
@@ -309,12 +314,12 @@ export class Bowl {
     for (const o of it) {
       if (!cols.some((c) => Math.abs(o.p.x - c) < W)) continue;
       let best = null, bd = 1e9;
-      for (let z = PZ - PD + HALF * 1.05; z <= PZ + PD - HALF * 1.05 + 1e-6; z += 0.1) { const L = xLim(z) - HALF * 1.35;
+      for (let z = PZ - PD + HALF * 1.05; z <= PZ + PD - HALF * 1.4 + 1e-6; z += 0.1) { const L = xLim(z) - HALF * 1.35;
         for (let x = CX - L; x <= CX + L; x += 0.08) {
           if (cols.some((c) => Math.abs(x - c) < W)) continue;
           if (it.some((q) => q !== o && Math.hypot(q.p.x - x, q.p.z - z) < DIE * 1.42)) continue;
           const dd = Math.hypot(x - o.p.x, z - o.p.z); if (dd < bd) { bd = dd; best = [x, z]; } } }
-      if (best) { o.p.x = best[0]; o.p.z = best[1]; } else o.p.z = PZ + PD - HALF * 1.05;
+      if (best) { o.p.x = best[0]; o.p.z = best[1]; } else o.p.z = PZ + PD - HALF * 1.4;
     }
   }
   // x-ranges in front of kept dice: a thrown die standing there would hide the kept one
@@ -325,7 +330,7 @@ export class Bowl {
     const L = xLim(p.z) - HALF * 1.35, cand = [];
     for (const c of cols) cand.push(c - W - 0.01, c + W + 0.01);
     let best = null; for (const x of cand) if (Math.abs(x - CX) <= L && !cols.some((c) => Math.abs(x - c) < W - 0.001)) if (best == null || Math.abs(x - p.x) < Math.abs(best - p.x)) best = x;
-    if (best != null) p.x = best; else p.z = PZ + PD - HALF * 1.05;
+    if (best != null) p.x = best; else p.z = PZ + PD - HALF * 1.4;
     return true;
   }
   // after a die is kept or returned: free dice standing in front of a kept one roll aside
@@ -349,7 +354,7 @@ export class Bowl {
   _clip() {}
   give(id) {
     const d = this.dice[id]; d.state = 'bowl'; d.mesh.visible = true; this._clip(d, false);
-    let p; for (let t = 0; t < 40; t++) { const z = PZ + (Math.random() * 2 - 1) * (PD - HALF * 1.1); p = new THREE.Vector3(CX + (Math.random() * 2 - 1) * (xLim(z) - DIE), HALF, z); if (this.free().every((o) => o === d || o.mesh.position.distanceTo(p) > DIE * 1.45) && !this._cols().some((c) => Math.abs(p.x - c) < DIE * 1.08)) break; }
+    let p; for (let t = 0; t < 40; t++) { const z = PZ + (Math.random() * 2 - 1) * (PD - HALF * 1.4); p = new THREE.Vector3(CX + (Math.random() * 2 - 1) * (xLim(z) - DIE), HALF, z); if (this.free().every((o) => o === d || o.mesh.position.distanceTo(p) > DIE * 1.45) && !this._cols().some((c) => Math.abs(p.x - c) < DIE * 1.08)) break; }
     const fi = d.faces.indexOf(d.value); const q = new THREE.Quaternion().setFromAxisAngle(UP, Math.random() * 6.28).multiply(new THREE.Quaternion().setFromUnitVectors(AXES[fi >= 0 ? fi : 2], UP));
     d.slot = -1; this.tween(d.mesh, p, q, 0.3, () => this._resync(d), 0.9, 1);
   }
