@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=153';
-import { Ambient } from './ambient.js?v=153';
-import { Fx, COL } from './fx.js?v=153';
+import { Bowl } from './table3d.js?v=154';
+import { Ambient } from './ambient.js?v=154';
+import { Fx, COL } from './fx.js?v=154';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -88,13 +88,13 @@ const MILL_MAX = 8; let MILL_DMG = 12;
 const DEMONS1 = [
   { id: 'baal', name: 'Баал', gen: 'Баала', sub: 'Король Востока · 1-й дух', hp: 105, best: 6,
     moves: [[{ t: 'atk', v: 9 }], [{ t: 'atk', v: 5, n: 2 }], [{ t: 'atk', v: 13 }]],
-    rule: 'Невидимка', text: 'В чётные ходы (2-й, 4-й, 6-й…) я невидим: все твои удары по мне наносят вдвое меньше урона.', strip: 'Чётный ход: я невидим — урон ×0,5', tip: 'В чётные ходы ставь щит «Печатью» и не трать сильные удары, а в нечётные бей самыми сильными картами и «Подрезом».' },
+    rule: 'Невидимка', text: 'В чётные ходы (2-й, 4-й, 6-й…) я невидим: твои удары картами наносят мне вдвое меньше урона, и ты не видишь, как я ударю.', strip: 'Чётный ход: я невидим — урон ×0,5', tip: 'В чётные ходы ставь щит «Печатью» и не трать сильные удары, а в нечётные сначала сыграй «Подрез», потом самый сильный удар.' },
   { id: 'agares', name: 'Агарес', gen: 'Агареса', sub: 'Герцог · 2-й дух', hp: 110, best: 7,
     moves: [[{ t: 'atk', v: 10 }], [{ t: 'shield', v: 8 }, { t: 'atk', v: 8 }], [{ t: 'atk', v: 16 }]],
     rule: 'Дрожь земли', text: 'Каждый 3-й ход (3-й, 6-й, 9-й…) земля дрожит: у тебя только 2 броска вместо 3.', strip: 'Ходы 3, 6, 9…: земля дрожит — 2 броска', tip: 'В такой ход сразу после первого броска откладывай все нужные кубики.' },
   { id: 'amon', name: 'Амон', gen: 'Амона', sub: 'Маркиз · 7-й дух', hp: 115, best: 6,
     moves: [[{ t: 'atk', v: 9 }], [{ t: 'atk', v: 18 }], [{ t: 'atk', v: 6, n: 2 }]],
-    rule: 'Огненная пасть', text: 'Если за ход ты не сыграешь ни одной карты «Удар», я тебя подожгу. Огонь жжёт 4 хода подряд: −4, −3, −2 и −1 здоровья (всего −10).', strip: 'Ход без «Удара» — подожжёт', tip: 'Каждый ход играй хотя бы одну карту «Удар». Если уже горишь — огонь тушит легендарная карта «Святыня» из сундуков.' },
+    rule: 'Огненная пасть', text: 'Если за ход ты не сыграешь ни одной карты «Удар», я тебя подожгу. Огонь жжёт 4 хода подряд: −4, −3, −2 и −1 здоровья (всего −10). Щит от огня не спасает.', strip: 'Ход без «Удара» — подожжёт', tip: 'Каждый ход играй хотя бы один «Удар», даже слабый: он дешевле 10 урона огнём. Загорелся — щит не поможет, тушит только легендарная «Святыня».' },
   { id: 'belphegor', name: 'Бельфегор', gen: 'Бельфегора', sub: 'Князь Лени', hp: 135, best: 10, prince: true,
     moves: [[{ t: 'atk', v: 10 }], [{ t: 'atk', v: 17 }], [{ t: 'sleep', v: 16 }]],
     rule: 'Лень', text: 'У тебя всегда только 2 броска вместо 3. В конце каждого 3-го хода я засыпаю под щитом 16 — он поглощает твой урон в следующий ход.', strip: 'Лень: 2 броска вместо 3', tip: 'Откладывай нужные кубики уже после первого броска. Пока я сплю, бей «Клеймом» — оно проходит сквозь щит.' },
@@ -104,7 +104,7 @@ const DEMONS2 = [
   { id: 'plutus', name: 'Плутус', gen: 'Плутуса', sub: 'Страж Жадности · сборщик пошлин', hp: 125, best: 6, toll: 2,
     moves: [[{ t: 'atk', v: 11 }], [{ t: 'atk', v: 7, n: 2 }], [{ t: 'shield', v: 8 }, { t: 'atk', v: 12 }]],
     rule: 'Пошлина', text: 'Первый бросок за ход — бесплатно. За каждый следующий бросок ты платишь мне 2 здоровья.', strip: 'Каждый бросок после первого — −2 здоровья', tip: 'Откладывай нужные кубики уже после первого броска и перебрасывай только ради сильной карты. Иногда выгоднее сразу сыграть то, что выпало.' },
-  { id: 'gaap', name: 'Гаап', gen: 'Гаапа', sub: 'Князь-председатель · 33-й дух', hp: 130, best: 6, chainEvery: 2,
+  { id: 'gaap', name: 'Гаап', gen: 'Гаапа', sub: 'Председатель · 33-й дух', hp: 130, best: 6, chainEvery: 2,
     moves: [[{ t: 'atk', v: 11 }], [{ t: 'atk', v: 7, n: 2 }], [{ t: 'atk', v: 17 }]],
     rule: 'Оковы', text: 'Каждый 2-й ход (2-й, 4-й, 6-й…) я заковываю один твой кубик в цепи: его нельзя отложить и нельзя потратить на карту.', strip: 'Чётный ход: один кубик в оковах', tip: 'В ход оков у тебя только 4 кубика: собирай карты на 2–3 символа, а удары на 4 кубика оставь на нечётные ходы.' },
   { id: 'aim', name: 'Аим', gen: 'Аима', sub: 'Герцог · 23-й дух', hp: 118, best: 6, unusedDmg: 3,
@@ -112,7 +112,7 @@ const DEMONS2 = [
     rule: 'Поджог казны', text: 'В конце хода я сжигаю каждый кубик, который ты не потратил на карты: за каждый — 3 урона тебе. Щит от этого огня не спасает.', strip: 'Каждый непотраченный кубик — −3 здоровья', tip: 'Трать как можно больше кубиков за ход: две дешёвые карты лучше одной. Даже «Печать» на 2 кубика спасает от 6 урона огнём.' },
   { id: 'mammon', name: 'Маммон', gen: 'Маммона', sub: 'Князь Жадности', hp: 160, best: 9, prince: true, skin: 6, steal: 0.2, stealEvery: 3, stealStop: 0.3,
     moves: [[{ t: 'atk', v: 12 }], [{ t: 'shield', v: 12 }, { t: 'atk', v: 10 }], [{ t: 'atk', v: 20 }]],
-    rule: 'Золотая кожа', text: 'Удар, который доходит до меня слабее 6, отскакивает от золотой кожи — 0 урона. Каждый 3-й ход я краду 20% душ, что ты носишь с собой, но только пока у меня не меньше 30% здоровья. Победишь — вернёшь украденное.', strip: 'Удары слабее 6 — 0 урона · кража душ', tip: 'Бей крупными ударами и не трать мелкие по моему щиту. Чем быстрее собьёшь мне здоровье ниже трети, тем меньше душ я унесу.' },
+    rule: 'Золотая кожа', text: 'Удар, который доходит до меня слабее 6, отскакивает от золотой кожи — 0 урона. Каждый 3-й ход я краду 20% твоих душ, но только пока у меня не меньше 30% здоровья. Победишь — вернёшь украденное.', strip: 'Удары слабее 6 — 0 урона · кража душ', tip: 'Бей крупными ударами и не трать мелкие по моему щиту. Чем быстрее собьёшь мне здоровье ниже 30%, тем меньше душ я унесу.' },
 ];
 // Circles of hell: each has its demons, its own progress, path of the circle and rewards.
 // rew: souls for a win (prince / others) + per turn under the 3-star limit, brimstone, chestUp — chests one grade better, pmin — the least chest a prince gives.
@@ -976,7 +976,7 @@ function layoutHand() {
   // Out of rolls (or after the first card): playable cards move to the middle, keeping their side
   // (a single card on the left half goes to the left-middle slot, on the right half to the right-middle), the rest shrink aside.
   const can = els.map((el) => canPlay(el.dataset.id)), c0 = (n - 1) / 2, k = can.filter(Boolean).length;
-  const final = F && F.rolled && (F.rollsLeft <= 0 || F.played.length > 0) && k > 0;
+  const final = F && F.rolled && k > 0;   // collected cards always come to the middle and show whole
   const slot = [];
   if (!final) els.forEach((el, i) => (slot[i] = i));
   else {
@@ -989,13 +989,25 @@ function layoutHand() {
   // a smooth, slower glide when the order changes (after a throw), quick response while browsing
   if (els.some((el, i) => el.dataset.slot !== undefined && +el.dataset.slot !== slot[i])) { fan.classList.add('reorder'); clearTimeout(fan._ro); fan._ro = setTimeout(() => fan.classList.remove('reorder'), 650); }
   els.forEach((el, i) => (el.dataset.slot = slot[i]));
+  // final layout: collected cards side by side in the middle without covering each other, the rest packed under them at the edges
+  const fx = [];
+  if (final) {
+    const cs = cw * 0.84, sm = k > 1 ? Math.min(cw + 6, (W - cw) / (k - 1)) : 0, half = (k - 1) * sm / 2;
+    const left = [], right = [], mids = [];
+    els.forEach((el, i) => { if (can[i]) mids.push(i); else (slot[i] < c0 ? left : right).push(i); });
+    mids.sort((a, b) => slot[a] - slot[b]).forEach((i, m) => (fx[i] = -half + m * sm));
+    const edge = W / 2 - cs / 2, inL = -half - cw * 0.3, inR = half + cw * 0.3;
+    const pack = (g, from, to) => { g.sort((a, b) => slot[a] - slot[b]); g.forEach((i, m) => (fx[i] = g.length > 1 ? from + (to - from) * m / (g.length - 1) : (from + to) / 2)); };
+    pack(left, -edge, Math.max(-edge, Math.min(inL, -edge + cs * 0.55 * Math.max(0, left.length - 1))));
+    pack(right, Math.min(edge, Math.max(inR, edge - cs * 0.55 * Math.max(0, right.length - 1))), edge);
+  }
   els.forEach((el, i) => {
     const s = slot[i], kk = s - c0;
-    let x = kk * step, y = Math.abs(kk) * Math.abs(kk) * 1.6, rot = kk * 2.2, sc = 1, z = 10 + s;  // plain fan order: each card lies over the one to its left
+    let x = final ? fx[i] : kk * step, y = Math.abs(kk) * Math.abs(kk) * 1.6, rot = kk * 2.2, sc = 1, z = 10 + s;  // plain fan order: each card lies over the one to its left
     if (fs >= 0) { if (s < fs) x -= gap * 0.55; if (s > fs) x += gap * 0.55; }
     if (i === handFocus) { y -= cw * 0.42; rot = 0; sc = 1.16; z = 60; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
-    else if (can[i] && final) { y -= 10; z += 20; }
-    else if (final) { sc = 0.84; y += 16; x *= 1.04; }
+    else if (can[i] && final) { y = -10; rot = 0; z = 40 + s; }
+    else if (final) { sc = 0.84; y += 16; z = 10 + (x < 0 ? s : n - s); }
     el.classList.toggle('dimmed', final && !can[i] && i !== handFocus);
     el.classList.toggle('blink', can[i] && !final);
     el.style.transform = `translateX(calc(-50% + ${x.toFixed(1)}px)) translateY(${y.toFixed(1)}px) rotate(${rot.toFixed(2)}deg) scale(${sc})`;
