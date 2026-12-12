@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=112';
-import { Ambient } from './ambient.js?v=112';
-import { Fx, COL } from './fx.js?v=112';
+import { Bowl } from './table3d.js?v=113';
+import { Ambient } from './ambient.js?v=113';
+import { Fx, COL } from './fx.js?v=113';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -330,7 +330,7 @@ function openLair() {
 // a new circle opened after its prince fell: the lair moves to it and says so
 let newCircle = null;
 function circleModal(c) {
-  modal(`<div class="evimg wide"><img src="assets/promo_mammon.webp" alt=""></div><h2>Круг ${c.roman} · ${c.name}</h2><p>Врата открыты. ${c.demons.map((d) => d.name).join(', ').replace(/, ([^,]*)$/, ' и $1')} ждут охотника — у каждого своё правило.</p><p class="small">Награды круга щедрее: сундуки на ступень лучше, больше душ и серы, свой путь круга. Вернуться в прошлый круг — стрелками под именем демона.</p><div class="mrow"><button class="gbtn gold" data-a="resume"><span class="lbl">В круг</span></button></div>`);
+  modal(`<div class="evimg wide"><img src="assets/promo_mammon.webp" alt=""></div><h2>Круг ${c.roman} · ${c.name}</h2><p>Врата открыты. ${c.demons.map((d) => d.name).join(', ').replace(/, ([^,]*)$/, ' и $1')} ждут тебя — у каждого своё правило.</p><p class="small">Награды круга щедрее: сундуки на ступень лучше, больше душ и серы, свой путь круга. Вернуться в прошлый круг — стрелками под именем демона.</p><div class="mrow"><button class="gbtn gold" data-a="resume"><span class="lbl">В круг</span></button></div>`);
   buzz([20, 40, 60]); if (pendingLv) $('#mbox').querySelector('[data-a]').addEventListener('click', () => setTimeout(lvUpModal, 200), { once: true });
 }
 function stepCircle(dir) {
@@ -460,11 +460,11 @@ $('#promo').addEventListener('click', () => {
 function profileModal() {
   const h = hunterLv();
   const rows = openCircles().map((c) => `<div class="pf-cap">Круг ${c.roman} · ${c.name} — лучшие бои</div>` + c.demons.map((d, i) => { const open = i <= unlocked(c), won = i < prog(c), b = M.best && M.best[d.id]; return `<div class="pf-r${open ? '' : ' off'}"><span class="md${gilded(d.id) ? ' gild' : ''}" style="background-image:url(assets/${artId(d.id)}.webp)"></span><b>${d.name}</b>${open ? starsRow(M.stars[d.id] || 0) : `<span class="pf-l">${UI.lock}</span>`}<em class="num">${won && b ? `${b} ${plural(b, 'ход', 'хода', 'ходов')}` : won ? 'повержен' : open ? 'не повержен' : '—'}</em></div>`; }).join('')).join('');
-  modal(`<div class="pf-head"><span class="pava"></span><span class="pf-crown">${ICO.crown}<b class="num">${h.L}</b></span></div><h2>Послушник</h2><p class="small">Охотник ${h.L}-го уровня · здоровье в бою ${HUNTER.hp} HP</p><div class="pf-xp"><div class="xpbar"><i style="width:${(h.x / h.need * 100).toFixed(1)}%"></i></div><em class="num">${h.x} / ${h.need} опыта</em></div><div class="pf-stats"><span><b class="num">${M.wins}</b>${plural(M.wins, 'победа', 'победы', 'побед')}</span><span><b class="num">${sumStars()}</b>${plural(sumStars(), 'звезда', 'звезды', 'звёзд')}</span><span><b class="num">${pathLv()}</b>путь круга ${CC().roman}</span></div><div class="pf-best">${rows}</div><p class="small">Опыт даётся за каждый бой, за победу — больше. Каждый уровень охотника: +2 к здоровью.</p><div class="mrow">${mClose}</div>`);
+  modal(`<div class="pf-head"><span class="pava"></span><span class="pf-crown">${ICO.crown}<b class="num">${h.L}</b></span></div><h2>Послушник</h2><p class="small">Уровень ${h.L} · здоровье в бою ${HUNTER.hp} HP</p><div class="pf-xp"><div class="xpbar"><i style="width:${(h.x / h.need * 100).toFixed(1)}%"></i></div><em class="num">${h.x} / ${h.need} опыта</em></div><div class="pf-stats"><span><b class="num">${M.wins}</b>${plural(M.wins, 'победа', 'победы', 'побед')}</span><span><b class="num">${sumStars()}</b>${plural(sumStars(), 'звезда', 'звезды', 'звёзд')}</span><span><b class="num">${pathLv()}</b>путь круга ${CC().roman}</span></div><div class="pf-best">${rows}</div><p class="small">Опыт даётся за каждый бой, за победу — больше. Каждый новый уровень: +2 к здоровью.</p><div class="mrow">${mClose}</div>`);
 }
 function newsModal() {
   M.news = NEWS_VER; save(); $('#l-newsdot').hidden = true;
-  modal(`<h2>Новое в логове</h2><ul class="news"><li><b>Круг II · Жадность.</b> Плутус, Гаап, Аим и князь Маммон — четыре новых правила. Открывается после победы над Бельфегором. Сундуки на ступень лучше, свой путь круга.</li><li><b>Путь круга.</b> Каждая победа — шаг, каждые 10 шагов — новый уровень пути и награда.</li><li><b>Дар ночи.</b> Бесплатный сундук раз в 18 часов.</li><li><b>Испытания дня.</b> Три задания с наградами, а первая победа дня даёт ×2 души.</li><li><b>Колоды.</b> Пять ячеек колод и улучшение всех карт одной кнопкой.</li><li><b>Уровень охотника.</b> Опыт за бои, +2 к здоровью за каждый уровень.</li></ul><div class="mrow">${mClose}</div>`);
+  modal(`<h2>Новое в логове</h2><ul class="news"><li><b>Круг II · Жадность.</b> Плутус, Гаап, Аим и князь Маммон — четыре новых правила. Открывается после победы над Бельфегором. Сундуки на ступень лучше, свой путь круга.</li><li><b>Путь круга.</b> Каждая победа — шаг, каждые 10 шагов — новый уровень пути и награда.</li><li><b>Дар ночи.</b> Бесплатный сундук раз в 18 часов.</li><li><b>Испытания дня.</b> Три задания с наградами, а первая победа дня даёт ×2 души.</li><li><b>Колоды.</b> Пять ячеек колод и улучшение всех карт одной кнопкой.</li><li><b>Уровень.</b> Опыт за бои, +2 к здоровью за каждый уровень.</li></ul><div class="mrow">${mClose}</div>`);
 }
 function menuModal() {
   const vib = !(M.opt && M.opt.vib === false);
@@ -503,7 +503,7 @@ function coach(i = 0) {
 function coachEnd() { const ov = $('#coach'); if (ov) ov.classList.remove('on'); M.tut = 1; save(); }
 function lvUpModal() {
   const L = pendingLv; pendingLv = 0; if (!L) return;
-  modal(`<div class="lvup"><span class="lv-rays"></span>${ICO.crown}<b class="num">${L}</b></div><h2>Новый уровень!</h2><p>Охотник достиг ${L}-го уровня.<br>Здоровье в бою: <b class="gold">${HUNTER.hp} HP</b> (+2).</p><div class="mrow"><button class="gbtn gold" data-a="resume"><span class="lbl">Отлично</span></button></div>`);
+  modal(`<div class="lvup"><span class="lv-rays"></span>${ICO.crown}<b class="num">${L}</b></div><h2>Новый уровень!</h2><p>Ты достиг ${L}-го уровня.<br>Здоровье в бою: <b class="gold">${HUNTER.hp} HP</b> (+2).</p><div class="mrow"><button class="gbtn gold" data-a="resume"><span class="lbl">Отлично</span></button></div>`);
   buzz([20, 40, 60]); renderLair();
 }
 // daily trials
