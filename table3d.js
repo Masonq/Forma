@@ -175,6 +175,22 @@ export class Bowl {
     const h = this._hold; if (!h) return; this._hold = null; this._auto = null;
     for (const d of this.free()) { this._out(d); if (d.home) this.tween(d.mesh, d.home.p, d.home.q, 0.25, () => this._resync(d), 0.3); }
     this.frozen = true; this.rolling = false; this.onHoldCancel && this.onHoldCancel();
+    setTimeout(() => this._declump(), 380);
+  }
+  // safety net: two resting dice must never share a spot (a die inside another one looks like a die that vanished)
+  _declump() {
+    if (this.rolling) return;
+    const fr = this.free().filter((d) => d.mesh.visible && !this.tweens.some((t) => t.obj === d.mesh));
+    for (let i = 0; i < fr.length; i++) for (let j = i + 1; j < fr.length; j++) {
+      const A = fr[i].mesh.position, B = fr[j].mesh.position;
+      if (Math.hypot(A.x - B.x, A.z - B.z) >= DIE * 1.05) continue;
+      const d = fr[j]; let p = null;
+      for (let t = 0; t < 60 && !p; t++) {
+        const z = PZ + (Math.random() * 2 - 1) * (PD - HALF * 1.1), q = new THREE.Vector3(CX + (Math.random() * 2 - 1) * (xLim(z) - DIE), HALF, z);
+        if (fr.every((o) => o === d || o.mesh.position.distanceTo(q) > DIE * 1.45) && !this._cols().some((c) => Math.abs(q.x - c) < DIE * 1.08)) p = q;
+      }
+      if (p) { if (d.home) d.home.p.copy(p); d.mesh.position.copy(p).setY(HALF + 0.5); this.tween(d.mesh, p, d.mesh.quaternion.clone(), 0.22, () => this._resync(d), 0.3); }
+    }
   }
   _aim(cx, cy) {
     if (!this._hold) return; const p = this._worldAt(cx, cy), t = performance.now();
@@ -285,6 +301,7 @@ export class Bowl {
     // resting dice leave the physics until the next throw: nothing can nudge them out of place afterwards
     this.frozen = true; for (const d of fr) if (!this.tweens.some((t) => t.obj === d.mesh)) this._out(d);
     this.rolling = false; this.onSettle && this.onSettle(res);
+    setTimeout(() => this._declump(), 700);
   }
   // last resort: put any die still standing in front of a kept one on the nearest spot that is free of kept columns and other dice
   _finalize(it) {
