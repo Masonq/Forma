@@ -637,7 +637,7 @@ const MOUTH = { bone: 0.5, iron: 0.53, gold: 0.52, hell: 0.55, prince: 0.52 };
 const CH3D = Object.fromEntries(['bone', 'iron', 'gold', 'hell', 'prince'].map((t) => [t, `assets/3d/chest_${t}.glb?v=4`]));
 const chest3dMod = () => import('./chest3d.js?v=158');
 // demons that already have a live 3D model (Blender GLB with Idle/Attack/Hit/Death); the rest keep their picture
-const BOSS3D = { mammon: 'assets/3d/boss_mammon.glb?v=1' };
+const BOSS3D = { mammon: 'assets/3d/boss_mammon.glb?v=2' };
 const boss3dMod = () => import('./boss3d.js?v=159');
 let b3d = null;
 // load the models of the chests on the shelf (and the grade each can grow into) in the background
