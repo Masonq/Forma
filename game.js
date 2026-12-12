@@ -349,6 +349,8 @@ async function boot() {
   ASSETS.forEach((src) => { const i = new Image(); i.onload = i.onerror = () => done++; i.src = src; });
   const cloud = Promise.race([cloudInit(), wait(3000)]);
   await finished; await cloud; await wait(250);
+  // one-time gift: a ready iron chest, to see the new 3D chest opening
+  if (!M.g3dIron) { M.g3dIron = 1; let i = M.chests.findIndex((c) => !c); if (i < 0) i = M.chests.length - 1; M.chests[i] = { t: 'iron', u: 1 }; save(); }
   openLair();
 }
 
