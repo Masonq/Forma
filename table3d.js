@@ -245,9 +245,9 @@ export class Bowl {
     const L = xLim(PZ) - HALF * 1.7, n = fr.length;
     for (const d of fr) {
       d.value = null; const b = d.body; b.wakeUp(); const k = order.indexOf(d);
-      const lane = CX - L + (2 * L) * (k + 0.5) / n;
-      const T = 0.42, tz = PZ + (k % 2 ? 1 : -1) * PD * 0.28 + (Math.random() - 0.5) * PD * 0.2;   // neighbours land a little in front / behind each other
-      b.velocity.set((lane - b.position.x) / T + hx * 0.18 + (Math.random() - 0.5) * 0.8, -7 - down * 0.5 - Math.random() * 2, (tz - b.position.z) / T);
+      const lane = CX - L + (2 * L) * (k + 0.5) / n + (Math.random() - 0.5) * (1.6 * L / n) * 0.55;   // a spot of its own, never the same pattern
+      const T = 0.36 + Math.random() * 0.14, tz = PZ + (Math.random() - 0.5) * PD * 0.75;
+      b.velocity.set((lane - b.position.x) / T + hx * 0.35 + (Math.random() - 0.5) * 1.4, -7 - down * 0.5 - Math.random() * 2, (tz - b.position.z) / T);
       const sg = () => (Math.random() < 0.5 ? -1 : 1), S = 9 + pw * 6;
       const w0 = b.angularVelocity; b.angularVelocity.set(w0.x * 0.4 + sg() * (S * 0.6 + Math.random() * 4), w0.y * 0.3 + sg() * (1 + Math.random() * 3), w0.z * 0.4 + sg() * (S * 0.6 + Math.random() * 4));  // keeps a little of the spin it had in the hand
     }
@@ -316,7 +316,7 @@ export class Bowl {
       for (let a = 0; a < it.length; a++) for (let b = a + 1; b < it.length; b++) {
         const A = it[a].p, B = it[b].p; let dx = B.x - A.x, dz = B.z - A.z, dd = Math.hypot(dx, dz);
         if (dd < 1e-4) { dx = 1; dz = 0; dd = 1; }
-        const need = reach(it[a], dx / dd, dz / dd) + reach(it[b], dx / dd, dz / dd) + 0.05;
+        const need = reach(it[a], dx / dd, dz / dd) + reach(it[b], dx / dd, dz / dd) + 0.14;   // room for a finger between dice
         if (dd < need) {
           // the tray is shallow front-to-back: push mostly sideways, otherwise two dice one behind the other stay stuck together
           let px = dx + (dx >= 0 ? 0.35 : -0.35), pz = dz * 0.25; const pl = Math.hypot(px, pz); px /= pl; pz /= pl;
@@ -337,7 +337,6 @@ export class Bowl {
     this.frozen = true; for (const d of fr) if (!this.tweens.some((t) => t.obj === d.mesh)) this._out(d);
     this._unblockers();
     this.rolling = false; this.onSettle && this.onSettle(res);
-    setTimeout(() => this._declump(), 700);
   }
   // last resort: put any die still standing in front of a kept one on the nearest spot that is free of kept columns and other dice
   // how far a resting die reaches from its centre in a direction on the table (a die turned 45° reaches further)
@@ -419,7 +418,7 @@ export class Bowl {
         d.mesh.add(g); d.chain = g;
       }
       if (!on && d.chain) { d.mesh.remove(d.chain); d.chain = null; }
-      d.mats.forEach((m) => m.color.setHex(on ? 0x6a625e : 0xffffff));
+      d.tint = on ? 0.42 : 1; d.mats.forEach((m) => m.color.setScalar(d.tint));
     }
   }
   // where a die is on the page (viewport px), for effects that start from it
@@ -458,7 +457,7 @@ export class Bowl {
       const g = !!(this.glow && this.glow.has(d.id) && d.mesh.visible && !this.rolling), top = g ? this._face(d) : -1;
       // the face that counts is the top one: once the dice rest, the side faces dim so the top symbols read first
       const rest = !this.rolling && d.mesh.visible && (d.state === 'bowl' || d.state === 'kept') && d.value && !this.tweens.some((t) => t.obj === d.mesh), tf = rest ? this._face(d) : -1;
-      d.mats.forEach((m, i) => { m.emissiveIntensity = i === top ? 1.1 + pulse * 1.4 : 0; const c = tf < 0 ? 1 : i === tf ? 1.15 : 0.42; if (Math.abs(m.color.r - c) > 0.005) m.color.setScalar(m.color.r + (c - m.color.r) * 0.2); });
+      d.mats.forEach((m, i) => { m.emissiveIntensity = i === top ? 1.1 + pulse * 1.4 : 0; const c = (d.tint || 1) * (tf < 0 ? 1 : i === tf ? 1.15 : 0.42); if (Math.abs(m.color.r - c) > 0.005) m.color.setScalar(m.color.r + (c - m.color.r) * 0.2); });
       d.hi.visible = g; if (g) { const sc = d.mesh.scale.x; d.hi.position.set(d.mesh.position.x, d.mesh.position.y - HALF * sc + 0.03, d.mesh.position.z); d.hi.scale.setScalar(sc * (1 + pulse * 0.08)); d.hi.material.opacity = 0.45 + pulse * 0.4; }
     }
     this.warm.intensity = 17 + Math.sin(this.time * 6.3) * 1.5;

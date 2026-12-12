@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=146';
-import { Ambient } from './ambient.js?v=146';
-import { Fx, COL } from './fx.js?v=146';
+import { Bowl } from './table3d.js?v=148';
+import { Ambient } from './ambient.js?v=148';
+import { Fx, COL } from './fx.js?v=148';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -73,13 +73,13 @@ const COST = [30, 90, 250, 600];
 const CHESTS = {
   bone:   { name: 'Костяной', img: 'ch_bone', min: 15, souls: [20, 40], cards: 3, odds: [85, 15, 0, 0], sure: null, next: 'iron' },
   iron:   { name: 'Железный', img: 'ch_iron', min: 60, souls: [50, 90], cards: 6, odds: [72, 24, 4, 0], sure: null, next: 'gold' },
-  gold:   { name: 'Золотой', img: 'ch_gold', min: 180, souls: [150, 250], cards: 12, odds: [60, 30, 9, 1], sure: 'rare', next: 'hell' },
-  hell:   { name: 'Адский', img: 'ch_hell', min: 360, souls: [350, 450], cards: 22, odds: [50, 32, 15, 3], sure: 'epic', next: 'prince' },
-  prince: { name: 'Княжеский', img: 'ch_prince', min: 600, souls: [700, 900], cards: 30, odds: [0, 0, 0, 100], sure: 'legend', next: null },
+  gold:   { name: 'Золотой', img: 'ch_gold', min: 180, souls: [150, 250], cards: 12, odds: [60, 30, 9.5, 0.5], sure: 'rare', next: 'hell' },
+  hell:   { name: 'Адский', img: 'ch_hell', min: 360, souls: [350, 450], cards: 22, odds: [50, 32, 16.5, 1.5], sure: 'epic', next: 'prince' },
+  prince: { name: 'Княжеский', img: 'ch_prince', min: 600, souls: [700, 900], cards: 30, odds: [40, 35, 20, 5], sure: 'legend', next: null },
 };
 const CH_ORDER = ['bone', 'iron', 'gold', 'hell', 'prince'];
-const DROP = { 1: [70, 25, 5, 0, 0], 2: [45, 40, 13, 2, 0], 3: [20, 45, 27, 7, 1] };
-const SPIN_UP = { bone: 0.2, iron: 0.14, gold: 0.08, hell: 0.035, prince: 0 };
+const DROP = { 1: [80, 18, 2, 0, 0], 2: [65, 27, 7, 1, 0], 3: [50, 35, 12, 3, 0] };
+const SPIN_UP = { bone: 0.1, iron: 0.06, gold: 0.03, hell: 0.01, prince: 0 };
 const SHOP = [{ t: 'iron', brim: 40 }, { t: 'gold', brim: 120 }, { t: 'hell', brim: 300 }, { t: 'prince', brim: 800 }];
 // the hunter's health grows with his level: +2 max HP per level (battle, prep text and the health bar all read HUNTER.hp)
 const HUNTER = { name: 'Послушник', get hp() { return 50 + 2 * (hunterLv().L - 1); } };
@@ -270,10 +270,13 @@ function openChest(i, how) {
   const by = (r0) => { for (let i = RARS.indexOf(r0); i >= 0; i--) { const p = CARD_ORDER.filter((k) => CARDS[k].rar === RARS[i] && room(k) > 0); if (p.length) return p; } return []; };
   // a stack never overflows a card: what does not fit goes to another card that can still grow, and only then to souls
   const add = (k, n) => { while (n > 0) { if (!k) { const v = n * 60; loot.conv += v; M.souls += v; return; } const take = Math.min(n, Math.max(0, room(k))); if (take) { loot.cards[k] = (loot.cards[k] || 0) + take; n -= take; } if (n > 0) { const p = by(CARDS[k].rar); k = p.length ? p[rnd(p.length)] : null; } } };
+  // one rarity never comes as a big pile: at most 3 epic and 1 legendary copies per stack, the rest turns into common copies
+  const CAP = { epic: 3, legend: 1 };
+  const addC = (r, k, n) => { const m = CAP[r] ? Math.min(n, CAP[r]) : n; add(k, m); if (n > m) { const p = by('common'); add(p.length ? p[rnd(p.length)] : null, n - m); } };
   let left = C.cards;
-  if (C.sure) { const pool = by(C.sure), k = pool.length ? pool[rnd(pool.length)] : null, n = Math.max(1, Math.round(C.cards * { rare: 0.3, epic: 0.12, legend: 0.06 }[C.sure])); add(k, n); left -= n; }
+  if (C.sure) { const pool = by(C.sure), k = pool.length ? pool[rnd(pool.length)] : null, n = Math.max(1, Math.round(C.cards * { rare: 0.3, epic: 0.12, legend: 0.06 }[C.sure])); addC(C.sure, k, n); left -= n; }
   const stacks = Math.min(left, T === 'bone' ? 2 : T === 'iron' ? 3 : 4);
-  for (let s = 0; s < stacks && left > 0; s++) { const r = RARS[pickW(C.odds)], pool = by(r), k = pool.length ? pool[rnd(pool.length)] : null, n = s === stacks - 1 ? left : Math.max(1, Math.round(left * (0.35 + Math.random() * 0.3))); add(k, n); left -= n; }
+  for (let s = 0; s < stacks && left > 0; s++) { const r = RARS[pickW(C.odds)], pool = by(r), k = pool.length ? pool[rnd(pool.length)] : null, n = s === stacks - 1 ? left : Math.max(1, Math.round(left * (0.35 + Math.random() * 0.3))); addC(r, k, n); left -= n; }
   for (const [k, n] of Object.entries(loot.cards)) {
     if (!M.cards[k]) { M.cards[k] = { lv: 1, n: n - 1 }; loot.fresh.push(k); if (curDeck().length < DECK_MAX) curDeck().push(k); } else M.cards[k].n += n;
     let room = 0; for (let j = M.cards[k].lv; j < MAX_LV; j++) room += NEED[CARDS[k].rar][j - 1];
@@ -418,9 +421,9 @@ function renderDemon(dir) {
   $('#lname').textContent = d.name;
   $('#lstars').innerHTML = selIdx < prog() ? starsRow(M.stars[d.id] || 0) : '';
   $('#dbarfill').style.width = prog() / c.demons.length * 100 + '%';
-  $('#l-circ').textContent = `Круг ${c.roman} · повержено ${Math.min(prog(), c.demons.length)} из ${c.demons.length}`;
+  { const st = c.demons.reduce((a, d) => a + (M.stars[d.id] || 0), 0); $('#l-circ').innerHTML = `Круг ${c.roman} · повержено ${Math.min(prog(), c.demons.length)} из ${c.demons.length} · <span class="lst">★ ${st}/${c.demons.length * 3}</span>`; }
   $('#l-prev').hidden = $('#l-next').hidden = unlocked() < 1;
-  { const n = Math.min(c.demons.length, unlocked() + 1); $('#ddots').innerHTML = n > 1 ? c.demons.slice(0, n).map((_, i) => `<i class="${i === selIdx ? 'on' : ''}"></i>`).join('') : ''; }
+  { const u = unlocked(); $('#ddots').innerHTML = c.demons.map((_, i) => `<i class="${i === selIdx ? 'on' : i > u ? 'lk' : ''}"></i>`).join(''); }
   const oc = openCircles().length > 1; $('#l-cpill').hidden = !oc; $('#l-cname').textContent = `Круг ${c.roman} · ${c.name}`;
 }
 function stepDemon(dir) {
@@ -602,7 +605,7 @@ const emb = (() => {
 function chestModal(i) {
   const c = M.chests[i]; if (!c) return;
   const C = CHESTS[c.t], ready = c.u && c.u <= Date.now(), going = c.u && !ready, j = canMerge(i), busy = unlocking();
-  const od = C.odds.map((o, k) => o ? `<span class="odd ${RARS[k]}"><i></i>${RAR[RARS[k]]} ${o}%</span>` : '').filter(Boolean).join('');
+  const od = C.odds.map((o, k) => o ? `<span class="odd ${RARS[k]}"><i></i>${RAR[RARS[k]]} ${String(o).replace('.', ',')}%</span>` : '').filter(Boolean).join('');
   let btns = '';
   if (ready) btns = `<button class="gbtn primary gold" id="chOpen"><span class="lbl">Открыть</span></button>`;
   else {
@@ -684,7 +687,7 @@ async function chestFx(loot) {
     } else { ch.classList.add('shk'); buzz(15); await nap(430); }
   }
   // 3 — the lid flies off, light pours out
-  o.dataset.stage = 'open'; ch.classList.remove('shk', 'up', 'drop'); ch.querySelector('.body').src = 'assets/chest_open.webp'; ch.classList.add('open'); doFlash('#fff6dc', 1);
+  o.dataset.stage = 'open'; ch.classList.remove('shk', 'up', 'drop'); ch.classList.add('open'); doFlash('#fff6dc', 1);
   { const [x, y] = centre(); fx.burst(x, y - 20, 90, '#ffcf6a', 620, 200); fx.rise(x, y, 120, 30, '#ffe3a0'); }
   buzz([30, 20, 80]); await nap(650);
   // 4 — rewards one by one
@@ -956,7 +959,7 @@ function fitNames() {
     let f = parseFloat(getComputedStyle(el).fontSize);
     while (f > 10.5 && [...el.children].some((s) => s.offsetWidth > w)) { f -= 0.5; el.style.fontSize = f + 'px'; }
     // a name on two lines lifts the symbols row: the picture gets shorter so the symbols never sit on it
-    el.closest('.card').classList.toggle('two', el.offsetHeight > parseFloat(getComputedStyle(el).lineHeight || f * 1.2) * 1.5);
+    { const lh = parseFloat(getComputedStyle(el).lineHeight) || f * 1.2, lines = Math.round(el.offsetHeight / lh), cd = el.closest('.card'); cd.classList.toggle('two', lines === 2); cd.classList.toggle('three', lines >= 3); }
   });
 }
 function layoutHand() {
@@ -1415,6 +1418,7 @@ function finish(won, text) {
     const nc = CIRCLES.find((c, i) => !wasOpen[i] && circleOpen(c.id)); if (nc) { newCircle = nc; M.cur = nc.id; }
     // a higher circle gives chests RW.chestUp grades better; a prince never gives less than RW.pmin
     chest = M.wins === 1 ? 'iron' : CH_ORDER[Math.min(CH_ORDER.length - 1, pickW(DROP[stars]) + RW.chestUp)];
+    if (!D.prince && chest === 'prince') chest = 'hell';
     if (D.prince && CH_ORDER.indexOf(chest) < CH_ORDER.indexOf(RW.pmin)) chest = RW.pmin;
     cres = giveChest(chest);
   }
