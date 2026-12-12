@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Клятва костей: static game site. Run as root:  bash <(curl -fsSL https://raw.githubusercontent.com/Masonq/Forma/demons/deploy/setup.sh)
+# Grimroll: game site + game server (saves, admin, bot). Run as root:  bash <(curl -fsSL https://raw.githubusercontent.com/Masonq/Forma/demons/deploy/setup.sh)
 set -uo pipefail
 APP=/opt/demons; BR=demons; REPO=https://github.com/Masonq/Forma.git
 DOMAIN=demons.89-208-113-147.sslip.io; EMAIL=maxsim_kolesnikov@icloud.com
@@ -28,6 +28,9 @@ server {
   gzip on; gzip_types text/css application/javascript application/json image/svg+xml;
   location ~ /\.git { deny all; }
   location /deploy/ { deny all; }
+  location /server/ { deny all; }
+  location /api/ { proxy_pass http://127.0.0.1:8790; proxy_set_header Host \$host; client_max_body_size 2m; add_header Cache-Control "no-store"; }
+  location /admin/ { try_files \$uri /admin/index.html; add_header Cache-Control "no-cache"; }
   location = /status.txt { alias $REP/status.txt; add_header Cache-Control "no-store"; }
   # code is always revalidated (ETag) — a new version shows up without manual cache clearing
   location ~* \.(html|js|css)\$ { add_header Cache-Control "no-cache"; }
@@ -51,6 +54,12 @@ echo "[$(date -u +%FT%TZ)] updated to $(git rev-parse --short HEAD)" >> /var/www
 PULL
 chmod +x /usr/local/bin/demons-pull
 echo "* * * * * root /usr/local/bin/demons-pull" > /etc/cron.d/demons
+# game server: saves, admin API, Telegram bot (token in /root/.grimroll_tok, never in the repo)
+systemctl disable --now grimroll-bot >/dev/null 2>&1; rm -f /etc/systemd/system/grimroll-bot.service
+printf '[Unit]\nDescription=Grimroll server\nAfter=network-online.target\n[Service]\nExecStart=/usr/bin/python3 /opt/demons/server/grimroll.py\nRestart=always\nRestartSec=3\n[Install]\nWantedBy=multi-user.target\n' > /etc/systemd/system/grimroll.service
+if [ -f /root/.grimroll_tok ]; then run systemctl daemon-reload; run systemctl enable grimroll; run systemctl restart grimroll; sleep 6; else say "НЕТ ТОКЕНА: /root/.grimroll_tok"; fi
 sleep 2
+say "api: $(curl -s -m 10 https://$DOMAIN/api/config)"
+say "bot: $(journalctl -u grimroll -n 8 --no-pager -o cat | tr '\n' ' ')"
 say "https: $(curl -s -o /dev/null -w '%{http_code}' -m 10 https://$DOMAIN/) title: $(curl -s -m 10 https://$DOMAIN/ | grep -o '<title>[^<]*')"
 echo; echo "ГОТОВО: https://$DOMAIN"

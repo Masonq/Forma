@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Grimroll · Админка</title>
+<link rel="icon" href="../assets/bot_avatar.jpg">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#0d0a09;--card:#17120f;--card2:#1f1814;--line:rgba(226,174,76,.22);--gold:#e2ae4c;--gold2:#f6d58a;--ink:#f3e6c8;--ink2:#bfae8c;--ink3:#7e6f58;--red:#c8261c;--ok:#8fd17a}
+*{box-sizing:border-box}
+html{background:var(--bg)}
+body{margin:0;background:radial-gradient(120% 60% at 50% 0%,#2a1410,var(--bg) 60%) no-repeat;color:var(--ink);font:500 14px/1.45 Manrope,system-ui,sans-serif;min-height:100vh}
+button,input,select,textarea{font:inherit;color:inherit}
+.wrap{max-width:1080px;margin:0 auto;padding:16px 14px 80px}
+header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+header img{width:40px;height:40px;border-radius:50%;box-shadow:0 0 0 1.5px var(--gold)}
+header h1{margin:0;font:700 24px/1 "Cormorant SC",Georgia,serif;color:var(--gold2);letter-spacing:.02em}
+header span{color:var(--ink3);font-size:12px}
+nav{display:flex;gap:6px;overflow-x:auto;margin-bottom:14px;padding-bottom:2px}
+nav button{flex:none;border:1px solid var(--line);background:var(--card);border-radius:99px;padding:8px 14px;font-weight:700;color:var(--ink2);cursor:pointer}
+nav button.on{background:linear-gradient(180deg,#b8231a,#6e0d08);color:#fff1d8;border-color:#e9c57c}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.card h2{margin:0 0 10px;font:700 18px/1.1 "Cormorant SC",Georgia,serif;color:var(--gold2)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px}
+.kpi b{display:block;font:700 26px/1 "Cormorant SC",Georgia,serif;color:var(--gold2);font-feature-settings:"lnum"}
+.kpi span{color:var(--ink2);font-size:12px}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid rgba(226,174,76,.1);white-space:nowrap}
+th{color:var(--ink3);font-weight:700;font-size:12px}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+tr.click{cursor:pointer}tr.click:hover td{background:rgba(226,174,76,.06)}
+.scroll{overflow-x:auto}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+input,select,textarea{background:#0b0807;border:1px solid var(--line);border-radius:10px;padding:9px 11px;outline:none;min-width:0}
+input:focus,textarea:focus{border-color:var(--gold)}
+textarea{width:100%;min-height:110px;resize:vertical}
+.btn{border:0;border-radius:99px;padding:9px 16px;font-weight:800;cursor:pointer;background:linear-gradient(180deg,#ffe6a4,#e3ad4f 55%,#b07a2a);color:#2a1606}
+.btn.sec{background:var(--card2);color:var(--ink);border:1px solid var(--line)}
+.btn.red{background:linear-gradient(180deg,#d8392c,#7c0c08);color:#fff}
+.btn:disabled{opacity:.5}
+.muted{color:var(--ink3)}.ok{color:var(--ok)}.bad{color:#ff7a66}
+.bars{display:flex;align-items:flex-end;gap:4px;height:90px}
+.bars i{flex:1;background:linear-gradient(180deg,var(--gold2),#9c7226);border-radius:4px 4px 0 0;min-height:2px;position:relative}
+.bars i em{position:absolute;bottom:-18px;left:50%;transform:translateX(-50%);font-style:normal;font-size:10px;color:var(--ink3)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:720px){.grid2{grid-template-columns:1fr}}
+.bal td input{width:72px;text-align:right;padding:8px}
+.bal td{white-space:normal}
+.bal td.n{white-space:nowrap}
+.bars i{max-width:40px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#1f1814;border:1px solid var(--gold);border-radius:99px;padding:10px 18px;opacity:0;transition:.25s;pointer-events:none}
+.toast.on{opacity:1}
+#login{text-align:center;margin-top:20vh}
+#login h1{font:700 34px/1 "Cormorant SC",Georgia,serif;color:var(--gold2)}
+pre{white-space:pre-wrap;word-break:break-all;font-size:12px;color:var(--ink2);max-height:320px;overflow:auto;background:#0b0807;border-radius:10px;padding:10px}
+.pill{display:inline-block;padding:2px 8px;border-radius:99px;font-size:11px;font-weight:800}
+.pill.b{background:rgba(200,38,28,.25);color:#ffb4a8}.pill.t{background:rgba(143,209,122,.15);color:var(--ok)}
+</style>
+</head>
+<body>
+<div id="login" hidden><h1>Grimroll</h1><p class="muted">Чтобы войти, отправь боту команду <b>/admin</b><br>и открой ссылку из ответа.</p></div>
+<div class="wrap" id="app" hidden>
+  <header><img src="../assets/bot_avatar.jpg" alt=""><div><h1>Grimroll · Админка</h1><span id="hdr"></span></div></header>
+  <nav id="tabs">
+    <button data-t="sum" class="on">Сводка</button><button data-t="pl">Игроки</button><button data-t="bal">Баланс</button><button data-t="news">Новости</button><button data-t="bc">Рассылка</button>
+  </nav>
+  <section id="t-sum"></section>
+  <section id="t-pl" hidden></section>
+  <section id="t-bal" hidden></section>
+  <section id="t-news" hidden></section>
+  <section id="t-bc" hidden></section>
+</div>
+<div class="toast" id="toast"></div>
+<script>
+const DEMONS = [['baal','Баал',105,'I'],['agares','Агарес',110,'I'],['amon','Амон',115,'I'],['belphegor','Бельфегор',135,'I'],['plutus','Плутус',125,'II'],['gaap','Гаап',130,'II'],['aim','Аим',118,'II'],['mammon','Маммон',160,'II']];
+const CHESTS = [['bone','Костяной',15,20,40],['iron','Железный',60,50,90],['gold','Золотой',180,150,250],['hell','Адский',360,350,450],['prince','Княжеский',600,700,900]];
+const DN = Object.fromEntries(DEMONS.map((d) => [d[0], d[1]]));
+const $ = (s) => document.querySelector(s);
+const esc = (x) => String(x ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const fmtD = (t) => t ? new Date(t * 1000).toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+const ago = (t) => { if (!t) return '—'; const s = Date.now() / 1000 - t; return s < 120 ? 'сейчас' : s < 3600 ? Math.floor(s / 60) + ' мин назад' : s < 86400 ? Math.floor(s / 3600) + ' ч назад' : Math.floor(s / 86400) + ' дн назад'; };
+const toast = (t) => { const e = $('#toast'); e.textContent = t; e.classList.add('on'); clearTimeout(e._t); e._t = setTimeout(() => e.classList.remove('on'), 2200); };
+let TOK = '';
+{ const m = location.hash.match(/t=([^&]+)/); if (m) { TOK = decodeURIComponent(m[1]); try { localStorage.setItem('gr_adm', TOK); } catch {} history.replaceState(null, '', location.pathname); } else { try { TOK = localStorage.getItem('gr_adm') || ''; } catch {} } }
+async function api(p, method = 'GET', body) {
+  const r = await fetch('../api/admin' + p, { method, headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + TOK }, body: body ? JSON.stringify(body) : undefined });
+  if (r.status === 401) { $('#app').hidden = true; $('#login').hidden = false; throw new Error('auth'); }
+  return r.json();
+}
+document.querySelectorAll('#tabs button').forEach((b) => b.addEventListener('click', () => show(b.dataset.t)));
+function show(t) {
+  document.querySelectorAll('#tabs button').forEach((b) => b.classList.toggle('on', b.dataset.t === t));
+  document.querySelectorAll('section').forEach((s) => (s.hidden = s.id !== 't-' + t));
+  ({ sum: loadSum, pl: loadPl, bal: loadBal, news: loadNews, bc: loadBc })[t]();
+}
+
+async function loadSum() {
+  const s = await api('/stats');
+  $('#hdr').textContent = `Игроков: ${s.users} · обновлено ${new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`;
+  const max = Math.max(1, ...s.days.map((d) => d.u));
+  const wr = s.battles_today ? Math.round(s.wins_today / s.battles_today * 100) : 0;
+  $('#t-sum').innerHTML = `<div class="kpis">
+    <div class="kpi"><b>${s.users}</b><span>игроков всего</span></div>
+    <div class="kpi"><b>${s.new_today}</b><span>новых сегодня</span></div>
+    <div class="kpi"><b>${s.active_today}</b><span>активны сегодня</span></div>
+    <div class="kpi"><b>${s.active_7d}</b><span>активны за 7 дней</span></div>
+    <div class="kpi"><b>${s.battles_today}</b><span>боёв сегодня · ${wr}% побед</span></div>
+    <div class="kpi"><b>${s.bot}</b><span>запустили бота</span></div></div>
+    <div class="grid2"><div class="card"><h2>Активные игроки · 14 дней</h2><div class="bars" style="margin-bottom:20px">${s.days.map((d) => `<i style="height:${d.u / max * 100}%" title="${d.u} игроков, ${d.b} боёв"><em>${new Date(d.day * 1000).getDate()}</em></i>`).join('') || '<span class="muted">Пока нет данных</span>'}</div></div>
+    <div class="card"><h2>Где проигрывают · 7 дней</h2><table><tr><th>Демон</th><th class="n">Побед</th><th class="n">Поражений</th><th class="n">% побед</th></tr>${s.demons.map((d) => `<tr><td>${esc(DN[d.d] || d.d)}</td><td class="n">${d.w}</td><td class="n">${d.l}</td><td class="n">${Math.round(d.w / Math.max(1, d.w + d.l) * 100)}%</td></tr>`).join('') || '<tr><td colspan="4" class="muted">Пока нет боёв</td></tr>'}</table></div></div>`;
+}
+
+let plQ = '', plPage = 0;
+async function loadPl() {
+  const r = await api(`/players?q=${encodeURIComponent(plQ)}&page=${plPage}`);
+  $('#t-pl').innerHTML = `<div class="card"><div class="row" style="margin-bottom:10px"><input id="plq" placeholder="Поиск: имя, @ник или ID" value="${esc(plQ)}" style="flex:1"><button class="btn sec" id="plgo">Найти</button></div>
+    <div class="muted" style="margin-bottom:6px">Найдено: ${r.total}</div><div class="scroll"><table><tr><th>Игрок</th><th class="n">Души</th><th class="n">Сера</th><th class="n">Побед</th><th>Был</th><th>С нами с</th></tr>
+    ${r.rows.map((p) => `<tr class="click" data-id="${p.id}"><td>${esc(p.name)} ${p.username ? `<span class="muted">@${esc(p.username)}</span>` : ''} ${p.banned ? '<span class="pill b">бан</span>' : ''}</td><td class="n">${p.souls}</td><td class="n">${p.brim}</td><td class="n">${p.wins}</td><td>${ago(p.seen)}</td><td>${fmtD(p.created)}</td></tr>`).join('')}</table></div>
+    <div class="row" style="margin-top:10px">${plPage ? '<button class="btn sec" id="plprev">← Назад</button>' : ''}${(plPage + 1) * 50 < r.total ? '<button class="btn sec" id="plnext">Дальше →</button>' : ''}</div></div><div id="pcard"></div>`;
+  const go = () => { plQ = $('#plq').value.trim(); plPage = 0; loadPl(); };
+  $('#plgo').onclick = go; $('#plq').onkeydown = (e) => e.key === 'Enter' && go();
+  if ($('#plprev')) $('#plprev').onclick = () => { plPage--; loadPl(); };
+  if ($('#plnext')) $('#plnext').onclick = () => { plPage++; loadPl(); };
+  document.querySelectorAll('tr.click').forEach((tr) => (tr.onclick = () => player(+tr.dataset.id)));
+}
+async function player(id) {
+  const p = await api('/player/' + id), s = p.save || {};
+  const chests = (s.chests || []).map((c) => c ? (CHESTS.find((x) => x[0] === c.t) || [, c.t])[1] : '—').join(', ');
+  const cards = Object.entries(s.cards || {}).map(([k, v]) => `${k} ур.${v.lv}`).join(', ');
+  $('#pcard').innerHTML = `<div class="card"><h2>${esc(p.name)} ${p.banned ? '<span class="pill b">бан</span>' : ''}</h2>
+    <p class="muted">ID ${p.id}${p.username ? ' · @' + esc(p.username) : ''} · с нами с ${fmtD(p.created)} · был ${ago(p.seen)} · бот: ${p.chat ? 'запущен' : 'нет'}</p>
+    <div class="kpis"><div class="kpi"><b>${s.souls ?? 0}</b><span>души</span></div><div class="kpi"><b>${s.brim ?? 0}</b><span>сера</span></div><div class="kpi"><b>${s.keys ?? 0}</b><span>ключи</span></div><div class="kpi"><b>${s.wins ?? 0}</b><span>побед</span></div><div class="kpi"><b>${s.xp ?? 0}</b><span>опыт</span></div></div>
+    <p><b>Сундуки:</b> ${esc(chests || '—')}</p><p><b>Карты:</b> <span class="muted">${esc(cards || '—')}</span></p>
+    <p><b>Круги:</b> ${Object.entries(s.circ || {}).map(([k, v]) => `Круг ${k}: повержено ${v.prog}`).join(' · ') || '—'}</p>
+    <h2 style="margin-top:14px">Выдать</h2>
+    <div class="row"><input id="g-souls" type="number" placeholder="Души" style="width:110px"><input id="g-brim" type="number" placeholder="Сера" style="width:110px"><input id="g-keys" type="number" placeholder="Ключи" style="width:110px">
+      <select id="g-chest"><option value="">Без сундука</option>${CHESTS.map((c) => `<option value="${c[0]}">${c[1]} сундук</option>`).join('')}</select><button class="btn" id="g-go">Выдать</button></div>
+    <div class="row" style="margin-top:14px"><button class="btn sec" id="p-ban">${p.banned ? 'Разблокировать' : 'Заблокировать'}</button><button class="btn red" id="p-reset">Обнулить прогресс</button></div>
+    <h2 style="margin-top:14px">Последние события</h2><table>${(p.events || []).map((e) => `<tr><td>${fmtD(e.ts)}</td><td>${{ win: '<span class="ok">Победа</span>', lose: '<span class="bad">Поражение</span>' }[e.t] || esc(e.t)}</td><td>${esc(DN[e.d] || e.d)}</td><td class="n">${e.v ? e.v + ' ход.' : ''}</td></tr>`).join('') || '<tr><td class="muted">Нет событий</td></tr>'}</table></div>`;
+  $('#g-go').onclick = async () => { const b = { souls: +$('#g-souls').value || 0, brim: +$('#g-brim').value || 0, keys: +$('#g-keys').value || 0, chest: $('#g-chest').value }; if (!b.souls && !b.brim && !b.keys && !b.chest) return toast('Укажи, что выдать'); await api(`/player/${id}/grant`, 'POST', b); toast('Выдано. Игрок увидит при следующем входе'); player(id); };
+  $('#p-ban').onclick = async () => { await api(`/player/${id}/ban`, 'POST', { on: !p.banned }); toast(p.banned ? 'Разблокирован' : 'Заблокирован'); player(id); };
+  $('#p-reset').onclick = async () => { if (!confirm('Обнулить весь прогресс игрока? Отменить нельзя.')) return; await api(`/player/${id}/reset`, 'POST', {}); toast('Прогресс обнулён'); player(id); };
+  $('#pcard').scrollIntoView({ behavior: 'smooth' });
+}
+
+async function loadBal() {
+  const c = await api('/config'), b = c.bal || {};
+  const dv = (id, def) => (b.demons && b.demons[id] && b.demons[id].hp) || '';
+  const cv = (t, k, i) => { const o = b.chests && b.chests[t]; if (!o) return ''; return i === undefined ? (o[k] || '') : (o[k] ? o[k][i] : ''); };
+  $('#t-bal').innerHTML = `<div class="card"><h2>Демоны</h2><p class="muted">Пустое поле — значение по умолчанию (серым). Изменения подхватываются при следующем входе игрока.</p><div class="scroll"><table class="bal"><tr><th>Демон</th><th>Круг</th><th class="n">Здоровье</th></tr>${DEMONS.map((d) => `<tr><td>${d[1]}</td><td>${d[3]}</td><td class="n"><input data-d="${d[0]}" type="number" min="1" placeholder="${d[2]}" value="${dv(d[0])}"></td></tr>`).join('')}</table></div></div>
+    <div class="card"><h2>Сундуки</h2><div class="scroll"><table class="bal"><tr><th>Сундук</th><th class="n">Открытие, мин</th><th class="n">Души от</th><th class="n">Души до</th></tr>${CHESTS.map((c) => `<tr><td>${c[1]}</td><td class="n"><input data-c="${c[0]}" data-k="min" type="number" min="1" placeholder="${c[2]}" value="${cv(c[0], 'min')}"></td><td class="n"><input data-c="${c[0]}" data-k="s0" type="number" min="0" placeholder="${c[3]}" value="${cv(c[0], 'souls', 0)}"></td><td class="n"><input data-c="${c[0]}" data-k="s1" type="number" min="0" placeholder="${c[4]}" value="${cv(c[0], 'souls', 1)}"></td></tr>`).join('')}</table></div></div>
+    <div class="card"><h2>Бой</h2><table class="bal"><tr><td>«Первая кровь» — бонус к первому удару</td><td class="n"><input id="b-fb" type="number" min="0" placeholder="5" value="${b.fb ?? ''}"></td></tr><tr><td>Удар свечей душ</td><td class="n"><input id="b-mill" type="number" min="1" placeholder="12" value="${b.mill ?? ''}"></td></tr></table>
+    <div class="row" style="margin-top:12px"><button class="btn" id="bal-save">Сохранить баланс</button><button class="btn sec" id="bal-reset">Вернуть всё по умолчанию</button></div></div>`;
+  $('#bal-save').onclick = async () => {
+    const nb = { demons: {}, chests: {} };
+    document.querySelectorAll('[data-d]').forEach((i) => { if (i.value) nb.demons[i.dataset.d] = { hp: +i.value }; });
+    for (const c of CHESTS) {
+      const g = (k) => $(`[data-c="${c[0]}"][data-k="${k}"]`).value, o = {};
+      if (g('min')) o.min = +g('min');
+      if (g('s0') || g('s1')) { o.souls = [+(g('s0') || c[3]), +(g('s1') || c[4])]; if (o.souls[1] < o.souls[0]) return toast(`${c[1]}: «до» меньше «от»`); }
+      if (Object.keys(o).length) nb.chests[c[0]] = o;
+    }
+    if ($('#b-fb').value !== '') nb.fb = +$('#b-fb').value; if ($('#b-mill').value) nb.mill = +$('#b-mill').value;
+    await api('/config', 'PUT', { bal: nb }); toast('Баланс сохранён');
+  };
+  $('#bal-reset').onclick = async () => { if (!confirm('Вернуть весь баланс по умолчанию?')) return; await api('/config', 'PUT', { bal: {} }); toast('Баланс по умолчанию'); loadBal(); };
+}
+
+async function loadNews() {
+  const c = await api('/config'), n = c.news || {};
+  $('#t-news').innerHTML = `<div class="card"><h2>Новость в «Новое в логове»</h2><p class="muted">Игроки увидят красную точку на меню и новость первой строкой. Пустой текст — убрать новость.</p>
+    <input id="n-title" placeholder="Заголовок, например: Двойные души на выходных" value="${esc(n.title || '')}" style="width:100%;margin-bottom:8px"><textarea id="n-text" placeholder="Текст новости">${esc(n.text || '')}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn" id="n-save">Опубликовать</button><button class="btn sec" id="n-del">Убрать новость</button></div></div>`;
+  $('#n-save').onclick = async () => { if (!$('#n-text').value.trim()) return toast('Нужен текст'); await api('/config', 'PUT', { news: { title: $('#n-title').value.trim(), text: $('#n-text').value.trim() } }); toast('Новость опубликована'); };
+  $('#n-del').onclick = async () => { await api('/config', 'PUT', { news: null }); toast('Новость убрана'); loadNews(); };
+}
+
+async function loadBc() {
+  const st = await api('/broadcast');
+  $('#t-bc').innerHTML = `<div class="card"><h2>Рассылка через бота</h2><p class="muted">Уйдёт всем, кто запускал бота. Под сообщением — кнопка «🎲 Играть». Можно жирный &lt;b&gt;текст&lt;/b&gt;.</p>
+    <textarea id="bc-text" placeholder="Текст сообщения"></textarea><input id="bc-photo" placeholder="Картинка (ссылка), необязательно" style="width:100%;margin-top:8px">
+    <div class="row" style="margin-top:10px"><button class="btn" id="bc-go"${st.running ? ' disabled' : ''}>Отправить всем</button><span id="bc-st" class="muted"></span></div></div>`;
+  const stLine = (s) => ($('#bc-st').textContent = s.total ? `${s.running ? 'Идёт отправка' : 'Последняя рассылка'}: ${s.sent} из ${s.total}${s.failed ? `, не доставлено ${s.failed}` : ''}` : '');
+  stLine(st);
+  $('#bc-go').onclick = async () => {
+    const text = $('#bc-text').value.trim(); if (!text) return toast('Нужен текст');
+    if (!confirm('Отправить сообщение всем игрокам?')) return;
+    let s = await api('/broadcast', 'POST', { text, photo: $('#bc-photo').value.trim() }); stLine(s); $('#bc-go').disabled = true;
+    const poll = setInterval(async () => { s = await api('/broadcast'); stLine(s); if (!s.running) { clearInterval(poll); $('#bc-go').disabled = false; toast('Рассылка завершена'); } }, 1500);
+  };
+}
+
+if (!TOK) $('#login').hidden = false; else { $('#app').hidden = false; loadSum().catch(() => {}); }
+</script>
+</body>
+</html>

@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=119';
-import { Ambient } from './ambient.js?v=119';
-import { Fx, COL } from './fx.js?v=119';
+import { Bowl } from './table3d.js?v=120';
+import { Ambient } from './ambient.js?v=120';
+import { Fx, COL } from './fx.js?v=120';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -83,8 +83,8 @@ const SPIN_UP = { bone: 0.2, iron: 0.14, gold: 0.08, hell: 0.035, prince: 0 };
 const SHOP = [{ t: 'iron', brim: 40 }, { t: 'gold', brim: 120 }, { t: 'hell', brim: 300 }, { t: 'prince', brim: 800 }];
 // the hunter's health grows with his level: +2 max HP per level (battle, prep text and the health bar all read HUNTER.hp)
 const HUNTER = { name: 'Послушник', get hp() { return 50 + 2 * (hunterLv().L - 1); } };
-const FIRST_BLOOD = 5;   // «Первая кровь»: the first strike of every battle hits +5
-const MILL_MAX = 8, MILL_DMG = 12;
+let FIRST_BLOOD = 5;   // «Первая кровь»: the first strike of every battle hits +5
+const MILL_MAX = 8; let MILL_DMG = 12;
 const DEMONS1 = [
   { id: 'baal', name: 'Баал', gen: 'Баала', sub: 'Король Востока · 1-й дух', hp: 105, best: 6,
     moves: [[{ t: 'atk', v: 9 }], [{ t: 'atk', v: 5, n: 2 }], [{ t: 'atk', v: 13 }]],
@@ -154,7 +154,47 @@ function migrate() {
   M.ver = 2;
 }
 migrate();
-const save = () => { M.prog = M.circ[1].prog; M.path = M.circ[1].path; try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} };
+const saveLocal = () => { M.prog = M.circ[1].prog; M.path = M.circ[1].path; try { localStorage.setItem(KEY, JSON.stringify(M)); } catch {} };
+const save = () => { M._ts = Date.now(); saveLocal(); cloudPush(); };
+
+/* ================= cloud: progress on the server (Telegram only), balance and news from the admin ================= */
+const TGI = (window.Telegram && Telegram.WebApp && Telegram.WebApp.initData) || '';
+let cloudTok = null, cloudT = 0;
+async function api(path, method = 'GET', body) {
+  const h = { 'Content-Type': 'application/json' }; if (cloudTok) h.Authorization = 'Bearer ' + cloudTok;
+  const r = await fetch('/api' + path, { method, headers: h, body: body ? JSON.stringify(body) : undefined });
+  return { s: r.status, j: await r.json().catch(() => ({})) };
+}
+function cloudPush(now) {
+  if (!cloudTok) return; clearTimeout(cloudT);
+  cloudT = setTimeout(async () => { try { const r = await api('/save', 'PUT', { save: M }); if (r.s === 409) adoptSave(r.j.save); } catch {} }, now ? 0 : 1500);
+}
+function adoptSave(s) {
+  M = Object.assign(fresh(), s || {}); if (!s) M._ts = Date.now(); migrate(); saveLocal();
+  if (!s) cloudPush(true);
+  if ($('#s-lair').classList.contains('on')) renderLair();
+}
+function applyCfg(cfg) {
+  const b = (cfg && cfg.bal) || {};
+  for (const d of DEMONS) { const o = b.demons && b.demons[d.id]; if (o && o.hp > 0) d.hp = +o.hp; }
+  for (const t of Object.keys(CHESTS)) { const o = b.chests && b.chests[t]; if (!o) continue; if (o.min > 0) CHESTS[t].min = +o.min; if (o.souls && o.souls[1] >= o.souls[0]) CHESTS[t].souls = [+o.souls[0], +o.souls[1]]; }
+  if (b.fb >= 0) FIRST_BLOOD = +b.fb; if (b.mill > 0) MILL_DMG = +b.mill;
+  if (cfg && cfg.news && cfg.news.v) { SRV_NEWS = cfg.news; NEWS_VER = 100 + cfg.news.v; }
+}
+async function cloudInit() {
+  try {
+    if (!TGI) { const c = await api('/config'); if (c.s === 200) applyCfg(c.j); return; }
+    const a = await api('/auth', 'POST', { init: TGI }); if (a.s !== 200) return;
+    cloudTok = a.j.token;
+    const me = await api('/me'); if (me.s !== 200) return;
+    applyCfg(me.j.config);
+    if (me.j.banned) { cloudTok = null; setTimeout(() => modal('<h2>Доступ закрыт</h2><p>Аккаунт заблокирован. Если это ошибка — напиши боту.</p>'), 600); return; }
+    const sv = me.j.save;
+    if (sv && (sv._ts || 0) > (M._ts || 0)) adoptSave(sv); else cloudPush(true);
+  } catch {}
+}
+const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const track = (t, d, v) => { if (cloudTok) api('/event', 'POST', { t, d, v }).catch(() => {}); };
 const sumStars = (c) => (c ? c.demons : DEMONS).reduce((a, d) => a + (M.stars[d.id] || 0), 0);
 const CC = () => CIRCLES.find((c) => c.id === M.cur) || CIRCLES[0];   // the circle shown in the lair
 const owned = (id) => !!M.cards[id];
@@ -304,7 +344,8 @@ async function boot() {
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => (fonts = 1));
   setTimeout(() => (fonts = 1), 4000);
   ASSETS.forEach((src) => { const i = new Image(); i.onload = i.onerror = () => done++; i.src = src; });
-  await finished; await wait(250);
+  const cloud = Promise.race([cloudInit(), wait(3000)]);
+  await finished; await cloud; await wait(250);
   openLair();
 }
 
@@ -336,7 +377,7 @@ document.addEventListener('click', (e) => {
 });
 const fmtShort = (ms) => { const m = Math.max(1, Math.ceil(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return d ? `${d} д ${h} ч` : h ? `${h} ч ${mm} м` : `${mm} м`; };
 const mClose = '<button class="gbtn secondary" data-a="resume"><span class="lbl sm">Закрыть</span></button>';
-const NEWS_VER = 2;
+let NEWS_VER = 2, SRV_NEWS = null;
 function openLair() {
   selIdx = unlocked(); renderLair(); show('s-lair'); emb.start();
   if (newCircle) { const c = newCircle; newCircle = null; setTimeout(() => circleModal(c), 380); } else if (pendingLv) setTimeout(lvUpModal, 380);
@@ -479,7 +520,7 @@ function profileModal() {
 }
 function newsModal() {
   M.news = NEWS_VER; save(); $('#l-newsdot').hidden = true;
-  modal(`<h2>Новое в логове</h2><ul class="news"><li><b>Круг II · Жадность.</b> Плутус, Гаап, Аим и князь Маммон — четыре новых правила. Открывается после победы над Бельфегором. Сундуки на ступень лучше, свой путь круга.</li><li><b>Путь круга.</b> Каждая победа — шаг, каждые 10 шагов — новый уровень пути и награда.</li><li><b>Дар ночи.</b> Бесплатный сундук раз в 18 часов.</li><li><b>Испытания дня.</b> Три задания с наградами, а первая победа дня даёт ×2 души.</li><li><b>Колоды.</b> Пять ячеек колод и улучшение всех карт одной кнопкой.</li><li><b>Уровень.</b> Опыт за бои, +2 к здоровью за каждый уровень.</li></ul><div class="mrow">${mClose}</div>`);
+  modal(`<h2>Новое в логове</h2><ul class="news">${SRV_NEWS ? `<li><b>${esc(SRV_NEWS.title || 'Новости')}.</b> ${esc(SRV_NEWS.text)}</li>` : ''}<li><b>Круг II · Жадность.</b> Плутус, Гаап, Аим и князь Маммон — четыре новых правила. Открывается после победы над Бельфегором. Сундуки на ступень лучше, свой путь круга.</li><li><b>Путь круга.</b> Каждая победа — шаг, каждые 10 шагов — новый уровень пути и награда.</li><li><b>Дар ночи.</b> Бесплатный сундук раз в 18 часов.</li><li><b>Испытания дня.</b> Три задания с наградами, а первая победа дня даёт ×2 души.</li><li><b>Колоды.</b> Пять ячеек колод и улучшение всех карт одной кнопкой.</li><li><b>Уровень.</b> Опыт за бои, +2 к здоровью за каждый уровень.</li></ul><div class="mrow">${mClose}</div>`);
 }
 function menuModal() {
   const vib = !(M.opt && M.opt.vib === false);
@@ -487,7 +528,7 @@ function menuModal() {
   $('#o-vib').addEventListener('click', () => { M.opt = M.opt || {}; M.opt.vib = !vib; save(); buzz(15); menuModal(); });
   $('#o-how').addEventListener('click', howTo);
   $('#o-news').addEventListener('click', newsModal); $('#o-prof').addEventListener('click', profileModal);
-  $('#o-reset').addEventListener('click', () => { modal(`<h2>Сбросить прогресс?</h2><p>Карты, сундуки, звёзды, уровень и ресурсы пропадут. Отменить будет нельзя.</p><div class="mrow"><button class="gbtn danger" id="o-reset2"><span class="lbl sm">Сбросить всё</span></button>${mClose}</div>`); $('#o-reset2').addEventListener('click', () => { try { localStorage.removeItem(KEY); } catch {} location.reload(); }); });
+  $('#o-reset').addEventListener('click', () => { modal(`<h2>Сбросить прогресс?</h2><p>Карты, сундуки, звёзды, уровень и ресурсы пропадут. Отменить будет нельзя.</p><div class="mrow"><button class="gbtn danger" id="o-reset2"><span class="lbl sm">Сбросить всё</span></button>${mClose}</div>`); $('#o-reset2').addEventListener('click', async () => { M = fresh(); migrate(); M._ts = Date.now(); saveLocal(); if (cloudTok) { try { await api('/save', 'PUT', { save: M }); } catch {} } location.reload(); }); });
 }
 function howTo() {
   modal(`<h2>Как играть</h2><ul class="mrules"><li>Задержи палец на кубиках — они поднимутся в руку. Поводи пальцем и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его, он не перебрасывается. До 3 бросков за ход.</li><li>Карта играется, когда выпали её символы: первый тап — выбрать, второй — сыграть.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — удар ${MILL_DMG} сквозь щит.</li><li>За победу — души, сера, сундук, опыт и шаг по пути круга.</li></ul><div class="mrow"><button class="gbtn" id="o-tut"><span class="lbl sm">Обучение заново</span></button><button class="gbtn primary" data-a="resume"><span class="lbl sm">Понятно</span></button></div>`); const ot = $('#o-tut'); if (ot) ot.addEventListener('click', () => { M.tut = 0; save(); $('#modal').classList.remove('on'); toast('Обучение покажется в следующем бою'); });
@@ -1352,7 +1393,7 @@ async function win() {
   if (F !== f) return; $('#demonArt').classList.add('dead'); await sleep(950); if (F !== f) return; finish(true);
 }
 function finish(won, text) {
-  F.over = true; F.busy = false; renderButtons();
+  F.over = true; F.busy = false; renderButtons(); track(won ? 'win' : 'lose', D.id, F.turn);
   const C = D.c, RW = C.rew, idx = C.demons.indexOf(D);
   const q = daily(), x2 = won && !q.x2;   // «Дар дня»: the first win of the day doubles the souls
   const souls = (won ? (D.prince ? RW.prince : RW.souls) + Math.max(0, D.best - F.turn) * RW.turn : Math.round(F.dmgDone / 4)) * (x2 ? 2 : 1);
