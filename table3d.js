@@ -25,6 +25,7 @@ const EX = 1.9;             // canvas extends this fraction of the bowl height a
 const UP = new THREE.Vector3(0, 1, 0);
 const HOLD_Y = 3.0;        // height the dice hover at while held in the hand
 
+const w_steps = (t) => t.world.stepnumber;
 export class Bowl {
   constructor(el, { faceUrl, onClack } = {}) {
     this.el = el; this.onClack = onClack || (() => {});
@@ -74,9 +75,9 @@ export class Bowl {
     const w = this.world = new CANNON.World({ gravity: new CANNON.Vec3(0, -78, 0) });
     w.solver.iterations = 14; w.allowSleep = true;
     this.mDie = new CANNON.Material('die'); this.mWall = new CANNON.Material('wall'); this.mFloor = new CANNON.Material('floor');
-    w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mDie, { friction: 0.04, restitution: 0.3 }));
+    w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mDie, { friction: 0.2, restitution: 0.3 }));
     w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mWall, { friction: 0.15, restitution: 0.55 }));
-    w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mFloor, { friction: 0.5, restitution: 0.3 }));
+    w.addContactMaterial(new CANNON.ContactMaterial(this.mDie, this.mFloor, { friction: 0.75, restitution: 0.32 }));
     const g = this.ground = new CANNON.Body({ mass: 0, shape: new CANNON.Plane(), material: this.mFloor }); g.quaternion.setFromEuler(-Math.PI / 2, 0, 0); w.addBody(g);
     const box = (x, y, z, hx, hy, hz, ry = 0) => { const b = new CANNON.Body({ mass: 0, shape: new CANNON.Box(new CANNON.Vec3(hx, hy, hz)), material: this.mWall }); b.position.set(x, y, z); if (ry) b.quaternion.setFromEuler(0, ry, 0); w.addBody(b); };
     const T = 1.5, ang = Math.atan2(WF - WB, 2 * HD), mid = (WB + WF) / 2, len = Math.hypot(2 * HD, WF - WB) / 2 + 1.2;
@@ -95,7 +96,7 @@ export class Bowl {
       const mats = FACES.map((s) => { const m = new THREE.MeshStandardMaterial({ map: this.tex[s], roughness: 0.45, metalness: 0.05, emissive: new THREE.Color(0xffc050), emissiveIntensity: 0, emissiveMap: this.mask[s] || null }); m.userData.sym = s; return m; });
       const hi = new THREE.Mesh(this.hiGeo, new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); hi.rotation.x = -Math.PI / 2; hi.visible = false; this.scene.add(hi);
       const mesh = new THREE.Mesh(this.geo, mats); mesh.castShadow = true; mesh.userData.id = i; mesh.visible = false; this.scene.add(mesh);
-      const body = new CANNON.Body({ mass: 1, material: this.mDie, shape: new CANNON.Box(new CANNON.Vec3(HALF, HALF, HALF)), linearDamping: 0.05, angularDamping: 0.12, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.25 });
+      const body = new CANNON.Body({ mass: 1, material: this.mDie, shape: new CANNON.Box(new CANNON.Vec3(HALF, HALF, HALF)), linearDamping: 0.12, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.25 });
       body.addEventListener('collide', (e) => { const v = Math.abs(e.contact.getImpactVelocityAlongNormal()); if (this._sim) return; if (v > 4) this.onClack(Math.min(1, v / 26)); const d = this.dice[i]; if (e.body === this.ground && v > 4 && this.rolling === 'settle' && this.time - (d.ring || 0) > 0.18) { d.ring = this.time; this._ring(body.position.x, body.position.z, Math.min(1.25, v / 20), 0.03, i % 2 ? 0x8fe6ff : 0xffc860); } });
       this.dice.push({ id: i, mesh, body, mats, hi, faces: FACES.slice(), inWorld: false, state: 'hidden', value: null });
     }
@@ -206,25 +207,35 @@ export class Bowl {
   }
   // every frame while held: pull each die towards its spot in the hand and keep it tumbling
   _holdStep() {}
-  // a die that comes to rest on top of / leaning on another one slides off it by itself, in the physics,
-  // so nothing has to be corrected after the dice stop (deterministic: the throw preview gives the same result)
+  // Real cubes do not balance on each other: a die that comes to rest on another one, or cocked against a neighbour or
+  // the wall, gets ONE small knock — it tumbles off by itself like a real die (no gliding, no slow sliding).
+  // Deterministic, so the throw preview gives the same result.
   _unstack() {
     if (this.rolling === 'hold') return;
     const B = this.dice.filter((d) => d.inWorld).map((d) => d.body);
     for (const a of B) {
-      // a die leaning on another one or on the wall tips over onto its nearest face by itself
-      if (a.velocity.length() < 0.6 && a.angularVelocity.length() < 1.5) {
-        const q = new THREE.Quaternion(a.quaternion.x, a.quaternion.y, a.quaternion.z, a.quaternion.w); let best = null, by = -2;
-        for (const ax of AXES) { const v = ax.clone().applyQuaternion(q); if (v.y > by) { by = v.y; best = v; } }
-        if (by < 0.97) { const t = new THREE.Vector3().crossVectors(best, UP).multiplyScalar(4); a.angularVelocity.x += t.x * 0.12; a.angularVelocity.z += t.z * 0.12; a.wakeUp(); }
+      if (a.velocity.length() > 0.45 || a.angularVelocity.length() > 1.2) continue;
+      const q = new THREE.Quaternion(a.quaternion.x, a.quaternion.y, a.quaternion.z, a.quaternion.w); let best = null, by = -2;
+      for (const ax of AXES) { const v = ax.clone().applyQuaternion(q); if (v.y > by) { by = v.y; best = v; } }
+      const high = a.position.y > HALF * 1.6, cocked = by < 0.96;
+      if (!high && !cocked) { a.knocks = 0; continue; }
+      if ((a.knocks || 0) >= 4 || (a.knockT || 0) > w_steps(this)) continue;
+      a.knocks = (a.knocks || 0) + 1; a.knockT = w_steps(this) + 18;
+      if (high) {
+        const under = B.find((b) => b !== a && b.position.y < a.position.y - HALF * 0.6 && Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z) < DIE * 1.3);
+        let dx = under ? a.position.x - under.position.x : 1, dz = under ? a.position.z - under.position.z : 0; const dd = Math.hypot(dx, dz) || 1;
+        if (Math.abs(dx / dd) < 0.35) { dx = a.position.x < CX ? 1 : -1; dz = 0; }
+        a.velocity.set(dx / Math.hypot(dx, dz) * 3.4, 2.6, dz / Math.hypot(dx, dz) * 1.2 + (PZ - a.position.z) * 1.5);
+        a.angularVelocity.set(-dz * 6, 0, dx * 6);
+      } else {
+        // cocked: fall away from what it leans on (the nearest die, or the wall)
+        let nb = null, nd = 9; for (const o of B) { if (o === a) continue; const dd = Math.hypot(a.position.x - o.position.x, a.position.z - o.position.z); if (dd < nd) { nd = dd; nb = o; } }
+        let dx, dz;
+        if (nb && nd < DIE * 1.5) { dx = a.position.x - nb.position.x; dz = a.position.z - nb.position.z; } else { dx = CX - a.position.x; dz = PZ - a.position.z; }
+        const dd = Math.hypot(dx, dz) || 1; dx /= dd; dz /= dd;
+        a.velocity.set(dx * 2.2, 1.8, dz * 2.2); a.angularVelocity.set(dz * 8, 0, -dx * 8);
       }
-      if (a.position.y < HALF * 1.6) { a.slideDir = 0; continue; }
-      const under = B.find((b) => b !== a && a.position.y > b.position.y + HALF * 0.6 && Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z) < DIE * 1.3);
-      if (!under) continue;
-      // slide along the tray (it is wide left-right, shallow front-back) to the side with more free room
-      const room = (dir) => { let r = xLim(a.position.z) - dir * (a.position.x - CX); for (const b of B) { if (b === a || b === under || b.position.y > HALF * 1.6) continue; const dx = (b.position.x - a.position.x) * dir; if (dx > 0 && Math.abs(b.position.z - a.position.z) < DIE * 1.2) r = Math.min(r, dx); } return r; };
-      const dir = a.slideDir || (a.slideDir = room(1) >= room(-1) ? 1 : -1);   // the side is chosen once, so the die does not rock
-      if (a.velocity.x * dir < 2.2) a.velocity.x += dir * 0.35; a.velocity.z += (PZ - a.position.z) * 0.05; a.wakeUp();
+      a.wakeUp();
     }
   }
   _holdForces() {
@@ -251,12 +262,16 @@ export class Bowl {
     const fr = this.free(), pw = Math.min(1, (h.power || 0) / 900);
     const hx = Math.max(-8, Math.min(8, v.x * 0.45)), down = Math.max(0, -v.y * 0.3);
     const order = [...fr].sort((a, b) => a.body.position.x - b.body.position.x);
+    // a handful thrown on a table spreads out: every die heads for its own spot across the tray, so they land side by side
+    // (not in a heap), bounce once or twice and stop — like real dice
+    const L = xLim(PZ) - HALF * 1.7, n = fr.length;
     for (const d of fr) {
-      d.value = null; const b = d.body; b.wakeUp(); const spread = (order.indexOf(d) - (fr.length - 1) / 2) * 2.6;
-      const toC = (CX - b.position.x) * 1.1 + spread, toZ = (PZ + 0.1 - b.position.z) * 3;
-      b.velocity.set(hx + toC + (Math.random() - .5) * 3, -11 - down - Math.random() * 3, toZ + 2 + (Math.random() - .5) * 2);
-      const sg = () => (Math.random() < 0.5 ? -1 : 1), S = 16 + pw * 12;
-      const w0 = b.angularVelocity; b.angularVelocity.set(w0.x * 0.7 + sg() * (S * 0.5 + Math.random() * 6), w0.y * 0.5 + sg() * (2 + Math.random() * 5), w0.z * 0.7 + sg() * (S * 0.5 + Math.random() * 6));  // keeps the spin it had in the hand
+      d.value = null; const b = d.body; b.wakeUp(); const k = order.indexOf(d);
+      const lane = CX - L + (2 * L) * (k + 0.5) / n;
+      const T = 0.42, tz = PZ + (k % 2 ? 1 : -1) * PD * 0.28 + (Math.random() - 0.5) * PD * 0.2;   // neighbours land a little in front / behind each other
+      b.velocity.set((lane - b.position.x) / T + hx * 0.18 + (Math.random() - 0.5) * 0.8, -7 - down * 0.5 - Math.random() * 2, (tz - b.position.z) / T);
+      const sg = () => (Math.random() < 0.5 ? -1 : 1), S = 9 + pw * 6;
+      const w0 = b.angularVelocity; b.angularVelocity.set(w0.x * 0.4 + sg() * (S * 0.6 + Math.random() * 4), w0.y * 0.3 + sg() * (1 + Math.random() * 3), w0.z * 0.4 + sg() * (S * 0.6 + Math.random() * 4));  // keeps a little of the spin it had in the hand
     }
     // flash of rings around the falling dice, like in the reference
     fr.slice(0, 3).forEach((d, k) => setTimeout(() => this._ring(d.body.position.x, d.body.position.z, 0.9, d.body.position.y, k % 2 ? 0x8fe6ff : 0xffc860), k * 40));
@@ -269,12 +284,12 @@ export class Bowl {
   _decide() {
     const fr = this.free(), w = this.world, B = fr.map((d) => d.body);
     const snap = B.map((b) => ({ p: b.position.clone(), q: b.quaternion.clone(), v: b.velocity.clone(), a: b.angularVelocity.clone(), s: b.sleepState, t: b.timeLastSleepy }));
-    const t0 = w.time, n0 = w.stepnumber; this._sim = true; B.forEach((b) => (b.slideDir = 0));
+    const t0 = w.time, n0 = w.stepnumber; this._sim = true; B.forEach((b) => { b.knocks = 0; b.knockT = 0; });
     // the dice count as stopped only when they all lie on the velvet: one resting on another keeps sliding off first
     const still = () => B.every((b) => (b.sleepState === CANNON.Body.SLEEPING || (b.velocity.length() < 0.18 && b.angularVelocity.length() < 0.3)) && b.position.y < HALF + 0.12);
     let n = 0; while (n < 600) { w.step(1 / 120); n++; if (n > 42 && still()) break; }
     const up = B.map((b) => { const q = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w); let best = 0, by = -2; AXES.forEach((ax, i) => { const y = ax.clone().applyQuaternion(q).y; if (y > by) { by = y; best = i; } }); return best; });
-    B.forEach((b, i) => { const o = snap[i]; b.slideDir = 0; b.position.copy(o.p); b.quaternion.copy(o.q); b.velocity.copy(o.v); b.angularVelocity.copy(o.a); b.sleepState = o.s; b.timeLastSleepy = o.t; b.force.setZero(); b.torque.setZero(); });
+    B.forEach((b, i) => { const o = snap[i]; b.knocks = 0; b.knockT = 0; b.position.copy(o.p); b.quaternion.copy(o.q); b.velocity.copy(o.v); b.angularVelocity.copy(o.a); b.sleepState = o.s; b.timeLastSleepy = o.t; b.force.setZero(); b.torque.setZero(); });
     w.time = t0; w.stepnumber = n0; this._sim = false;
     this.settleAt = n0 + n;
     fr.forEach((d, i) => {
