@@ -2,7 +2,6 @@
 import * as THREE from './lib/three.module.min.js';
 import { RoundedBoxGeometry } from './lib/RoundedBoxGeometry.js';
 import * as CANNON from './lib/cannon-es.js';
-import { RoomEnvironment } from './lib/RoomEnvironment.js';
 
 export const FACES = ['blade', 'blade', 'fire', 'fire', 'seal', 'eye']; // +x -x +y -y +z -z
 const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((v) => new THREE.Vector3(...v));
@@ -24,8 +23,6 @@ export class Bowl {
     r.shadowMap.enabled = true; r.localClippingEnabled = true; r.shadowMap.type = THREE.PCFSoftShadowMap; r.setClearColor(0, 0);
     el.appendChild(r.domElement); el.style.touchAction = 'none'; r.domElement.style.pointerEvents = 'none';
     this.scene = new THREE.Scene();
-    // soft room reflections so the gold inlay on the bone dice reads as metal
-    { const pm = new THREE.PMREMGenerator(r); this.scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture; this.scene.environmentIntensity = 0.45; pm.dispose(); }
     const D = 20;
     this.camera = new THREE.OrthographicCamera(-VIEW / 2 - CX, VIEW / 2 - CX, (IMG.cy + EX * IMG.h) / PPU, -(IMG.h - IMG.cy) / PPU, 0.1, 80);
     this.camera.position.set(CX, D * Math.sin(ELEV), D * Math.cos(ELEV)); this.camera.lookAt(CX, 0, 0);
@@ -47,10 +44,13 @@ export class Bowl {
       this.seals = NOTCH.map((p) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(1.25, 1.25), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false })); m.rotation.x = -Math.PI / 2; m.position.set(p.x, 0.012, p.z); this.scene.add(m); return m; });
       const cord = new THREE.Mesh(new THREE.BoxGeometry(xLim(DIV_Z) * 2 - 0.1, 0.05, 0.06), new THREE.MeshStandardMaterial({ color: 0xc9953f, metalness: 0.9, roughness: 0.35, emissive: 0x3a2205 })); cord.position.set(CX, 0.025, DIV_Z); cord.castShadow = true; cord.visible = false; this.scene.add(cord); }
     const L = new THREE.TextureLoader();
-    // carved bone faces baked in Blender: colour, normal (relief), roughness+metal (G/B), and a glow mask of the gold symbol
-    this.tex = {}; this.nrm = {}; this.rm = {}; this.mask = {};
-    const ld = (u, srgb) => { const t = L.load(u); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; return t; };
-    for (const s of ['blade', 'fire', 'seal', 'eye']) { const b = `${faceUrl}dice3d/${s}`; this.tex[s] = ld(`${b}_c.webp?v=1`, true); this.nrm[s] = ld(`${b}_n.webp?v=1`); this.rm[s] = ld(`${b}_rm.webp?v=1`); this.mask[s] = ld(`${b}_g.webp?v=1`, true); }
+    this.tex = {}; this.mask = {};
+    // glow masks: only the carved symbol lights up, not the whole bone face
+    const mkMask = (s, img) => { const c = document.createElement('canvas'); c.width = img.width; c.height = img.height; const x = c.getContext('2d'); x.drawImage(img, 0, 0); const D = x.getImageData(0, 0, c.width, c.height), a = D.data;
+      for (let i = 0; i < a.length; i += 4) { const r = a[i], g = a[i + 1], b = a[i + 2], sat = (Math.max(r, g, b) - Math.min(r, g, b)) / 255, lum = (r * 0.3 + g * 0.59 + b * 0.11) / 255; const k = Math.max(0, Math.min(1, (sat - 0.22) * 3.2 + (0.78 - lum) * 1.6)); a[i] = a[i + 1] = a[i + 2] = Math.round(k * 255); a[i + 3] = 255; }
+      x.putImageData(D, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; this.mask[s] = t;
+      for (const d of this.dice) for (const m of d.mats) if (m.userData.sym === s) { m.emissiveMap = t; m.needsUpdate = true; } };
+    for (const s of ['blade', 'fire', 'seal', 'eye']) { const t = L.load(`${faceUrl}face_${s}.webp`, (tt) => mkMask(s, tt.image)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.tex[s] = t; }
     this.hiGeo = new THREE.RingGeometry(0.62, 0.78, 48);
     this.geo = new RoundedBoxGeometry(DIE, DIE, DIE, 4, 0.15);
     this.dice = []; this.tweens = []; this.rings = []; this.time = 0;
@@ -81,7 +81,7 @@ export class Bowl {
     this.dice.forEach((d) => { this.scene.remove(d.mesh); this.scene.remove(d.hi); this._out(d); });
     this.dice = [];
     for (let i = 0; i < n; i++) {
-      const mats = FACES.map((s) => { const m = new THREE.MeshStandardMaterial({ color: 0xdcc59e, map: this.tex[s], normalMap: this.nrm[s], normalScale: new THREE.Vector2(1.3, 1.3), roughnessMap: this.rm[s], metalnessMap: this.rm[s], roughness: 1, metalness: 1, emissive: new THREE.Color(0xffc050), emissiveIntensity: 0, emissiveMap: this.mask[s] }); m.userData.sym = s; return m; });
+      const mats = FACES.map((s) => { const m = new THREE.MeshStandardMaterial({ map: this.tex[s], roughness: 0.45, metalness: 0.05, emissive: new THREE.Color(0xffc050), emissiveIntensity: 0, emissiveMap: this.mask[s] || null }); m.userData.sym = s; return m; });
       const hi = new THREE.Mesh(this.hiGeo, new THREE.MeshBasicMaterial({ color: 0xffc860, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); hi.rotation.x = -Math.PI / 2; hi.visible = false; this.scene.add(hi);
       const mesh = new THREE.Mesh(this.geo, mats); mesh.castShadow = true; mesh.userData.id = i; mesh.visible = false; this.scene.add(mesh);
       const body = new CANNON.Body({ mass: 1, material: this.mDie, shape: new CANNON.Box(new CANNON.Vec3(HALF, HALF, HALF)), linearDamping: 0.12, angularDamping: 0.3, sleepSpeedLimit: 0.3, sleepTimeLimit: 0.25 });
