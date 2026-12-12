@@ -402,7 +402,7 @@ export class Bowl {
       const g = !!(this.glow && this.glow.has(d.id) && d.mesh.visible && !this.rolling), top = g ? this._face(d) : -1;
       // the face that counts is the top one: once the dice rest, the side faces dim so the top symbols read first
       const rest = !this.rolling && d.mesh.visible && (d.state === 'bowl' || d.state === 'kept') && d.value && !this.tweens.some((t) => t.obj === d.mesh), tf = rest ? this._face(d) : -1;
-      d.mats.forEach((m, i) => { m.emissiveIntensity = i === top ? 1.1 + pulse * 1.4 : i === tf ? 0.45 : 0; const c = tf < 0 || i === tf ? 1 : 0.3; if (Math.abs(m.color.r - c) > 0.005) m.color.setScalar(m.color.r + (c - m.color.r) * 0.2); });
+      d.mats.forEach((m, i) => { m.emissiveIntensity = i === top ? 1.1 + pulse * 1.4 : 0; const c = tf < 0 ? 1 : i === tf ? 1.15 : 0.42; if (Math.abs(m.color.r - c) > 0.005) m.color.setScalar(m.color.r + (c - m.color.r) * 0.2); });
       d.hi.visible = g; if (g) { const sc = d.mesh.scale.x; d.hi.position.set(d.mesh.position.x, d.mesh.position.y - HALF * sc + 0.03, d.mesh.position.z); d.hi.scale.setScalar(sc * (1 + pulse * 0.08)); d.hi.material.opacity = 0.45 + pulse * 0.4; }
     }
     this.warm.intensity = 17 + Math.sin(this.time * 6.3) * 1.5;

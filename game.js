@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=124';
-import { Ambient } from './ambient.js?v=124';
-import { Fx, COL } from './fx.js?v=124';
+import { Bowl } from './table3d.js?v=125';
+import { Ambient } from './ambient.js?v=125';
+import { Fx, COL } from './fx.js?v=125';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
