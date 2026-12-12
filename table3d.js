@@ -126,10 +126,11 @@ export class Bowl {
       st = { x: e.clientX, y: e.clientY, t: performance.now(), held: false, die, far: 0 };
       // a press on or next to a die may be a tap to keep it: lift only after the finger clearly moves; anywhere else lift at once
       if (die == null) { st.held = true; this._grab(e.clientX, e.clientY); }
+      else { const me = st; setTimeout(() => { if (st === me && !me.held) { me.held = true; me.long = true; this._grab(me.lx ?? me.x, me.ly ?? me.y); } }, 260); }
     });
     c.addEventListener('pointermove', (e) => {
       if (!st) return;
-      st.far = Math.max(st.far, Math.hypot(e.clientX - st.x, e.clientY - st.y));
+      st.far = Math.max(st.far, Math.hypot(e.clientX - st.x, e.clientY - st.y)); st.lx = e.clientX; st.ly = e.clientY;
       if (!st.held && st.far > 22) { st.held = true; this._grab(e.clientX, e.clientY); }
       if (st.held) this._aim(e.clientX, e.clientY);
     });

@@ -1973,3 +1973,43 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .l-me .mlv b{font-size:max(12.5px,3.2cqw);font-feature-settings:"lnum"}
 .ev.pathv .pbar{display:none}.ev.pathv .gdia{margin-top:0}
 #s-lair .l-stage{touch-action:pan-y}#s-lair .l-stage img{-webkit-user-drag:none;user-select:none}
+#altarOv .disc.end.auto::before{animation-duration:var(--at,3.5s)}
+/* v114: Duet fixes for the chest opening */
+.op-flip{aspect-ratio:.82;width:150px}
+.op-flip>.op-front{position:absolute;inset:0;width:100%;height:100%;max-width:none;flex:none;opacity:0;transition:transform .32s ease-in,opacity 0s .16s}
+.op-flip>.op-back{transition:transform .32s ease-in,opacity 0s .16s}
+.op-item.flip .op-front{opacity:1}
+.op-item.flip .op-back{opacity:0}
+.op-chest.open .body{clip-path:none;animation:bodyopen .5s ease-out}
+.op2 .ct{position:relative;z-index:6}
+.op-cap span{font-size:18px;color:#efdcb4}
+.op2 .tap{font:600 16px/1 var(--sans);color:#f3e2bf;text-shadow:0 0 10px rgba(255,200,120,.5),0 1px 3px #000;animation:tapb2 1.3s ease-in-out infinite}
+@keyframes tapb2{0%,100%{opacity:.75}50%{opacity:1}}
+.op2 .op-left{color:#cdb894;font-size:14px}
+#s-lair .l-dinfo .dbar{display:none}
+#s-lair .l-dinfo .lcirc{display:block;font:600 max(11.5px,2.9cqw)/1 var(--g2);color:#d9c39a;text-shadow:0 1px 3px #000,0 0 8px #000;white-space:nowrap}
+#s-lair .l-dinfo .circ:not([hidden])~.lcirc{display:none}
+.fight2 small{font-size:max(12.5px,3cqw)}
+#s-lair .l-dinfo:has(.circ:not([hidden])) .lcirc{display:none}
+/* daily trials: game fonts, equal bars, game-style buttons */
+.dq-t{grid-template-columns:1fr 3.2em}
+.dq-t b{font:600 16px/1.15 var(--g2,"Cormorant Garamond"),Georgia,serif;color:#f3e2bf}
+.dq-t em{font-family:"Cormorant Garamond",Georgia,serif;font-size:14px;text-align:right}
+.dq-r{width:58px;justify-content:flex-end;font-family:"Cormorant Garamond",Georgia,serif;font-size:17px}
+.dq .mini{width:84px;padding:0;font:700 15px/1 "Cormorant Garamond",Georgia,serif;letter-spacing:.02em}
+.dq .mini[disabled]{filter:none;color:#bfa982;background:radial-gradient(120% 140% at 50% 0%,rgba(52,40,32,.85),rgba(12,9,8,.9) 70%);box-shadow:inset 0 1px 0 rgba(255,228,170,.12),0 0 0 1px rgba(226,174,76,.35)}
+.dq-ok{width:84px;border-radius:99px}
+#mbox p.small{white-space:normal}
+.dq-t .pbar{width:100%;max-width:none;display:block}
+.dq{display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-rows:auto auto;column-gap:10px;row-gap:7px;align-items:center}
+.dq-t{display:contents}
+.dq-t b{grid-column:1;grid-row:1}
+.dq-r{grid-column:2;grid-row:1;width:auto}
+.dq .mini,.dq-ok{grid-column:3;grid-row:1}
+.dq-t .pbar{grid-column:1/3;grid-row:2;height:6px}
+.dq-t em{grid-column:3;grid-row:2;text-align:center}
+/* bottom menu: the gold edge breaks around the battle medallion */
+.gnav::before{background:linear-gradient(90deg,rgba(226,174,76,.15),#d9b066 18%,#f3d79a 38%,rgba(243,215,154,.0) 43.5%,rgba(243,215,154,0) 56.5%,#f3d79a 62%,#d9b066 82%,rgba(226,174,76,.15))}
+.gnav::after{background:linear-gradient(90deg,transparent,rgba(226,174,76,.28) 20%,rgba(226,174,76,.28) 40%,transparent 44%,transparent 56%,rgba(226,174,76,.28) 60%,rgba(226,174,76,.28) 80%,transparent)}
+.gnav .t-lair .ni::after{content:'';position:absolute;inset:-9%;border-radius:50%;box-shadow:0 0 0 1.5px rgba(226,174,76,.7),0 0 0 4px rgba(10,8,8,.9);-webkit-mask:linear-gradient(180deg,#000 0,#000 34%,transparent 36%);mask:linear-gradient(180deg,#000 0,#000 34%,transparent 36%);z-index:-1}
+#s-lair .l-bar{margin-bottom:5.5cqw}

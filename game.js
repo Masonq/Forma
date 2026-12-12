@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=113';
-import { Ambient } from './ambient.js?v=113';
-import { Fx, COL } from './fx.js?v=113';
+import { Bowl } from './table3d.js?v=118';
+import { Ambient } from './ambient.js?v=118';
+import { Fx, COL } from './fx.js?v=118';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -363,6 +363,7 @@ function renderDemon(dir) {
   $('#lname').textContent = d.name;
   $('#lstars').innerHTML = selIdx < prog() ? starsRow(M.stars[d.id] || 0) : '';
   $('#dbarfill').style.width = prog() / c.demons.length * 100 + '%';
+  $('#l-circ').textContent = `Круг ${c.roman} · повержено ${Math.min(prog(), c.demons.length)} из ${c.demons.length}`;
   $('#l-prev').hidden = $('#l-next').hidden = unlocked() < 1;
   { const n = Math.min(c.demons.length, unlocked() + 1); $('#ddots').innerHTML = n > 1 ? c.demons.slice(0, n).map((_, i) => `<i class="${i === selIdx ? 'on' : ''}"></i>`).join('') : ''; }
   const oc = openCircles().length > 1; $('#l-cpill').hidden = !oc; $('#l-cname').textContent = `Круг ${c.roman} · ${c.name}`;
@@ -511,7 +512,7 @@ function dailyModal() {
   const q = daily(), nm = new Date(); nm.setHours(24, 0, 0, 0);
   const rows = DAILY.map((t, i) => { const done = q.t[i] >= t.need, got = q.c[i];
     return `<div class="dq${done ? ' done' : ''}${got ? ' got' : ''}"><div class="dq-t"><b>${t.name}</b><div class="pbar"><i style="width:${q.t[i] / t.need * 100}%"></i></div><em class="num">${q.t[i]}/${t.need}</em></div><span class="dq-r num">${rewHTML(t.rew)}</span>${got ? `<span class="dq-ok">${UI.check}</span>` : `<button class="mini gold" data-dq="${i}"${done ? '' : ' disabled'}>Забрать</button>`}</div>`; }).join('');
-  modal(`<h2>Испытания дня</h2><p class="small">Первая победа дня — ×2 души${q.x2 ? ' (получено)' : ''}. Новые испытания через ${fmtShort(nm - Date.now())}.</p><div class="dqs">${rows}</div><div class="mrow">${mClose}</div>`);
+  modal(`<h2>Испытания дня</h2><p class="small">Первая победа дня — ×2 души${q.x2 ? ' (получено)' : ''}. Новые испытания через ${fmtShort(nm - Date.now()).replace(/ /g, '\u00a0')}.</p><div class="dqs">${rows}</div><div class="mrow">${mClose}</div>`);
   $('#mbox').querySelectorAll('[data-dq]').forEach((b) => b.addEventListener('click', () => { const i = +b.dataset.dq; if (q.c[i] || q.t[i] < DAILY[i].need) return; q.c[i] = true; giveRew(DAILY[i].rew); toast(`Испытание выполнено: +${rewText(DAILY[i].rew)}`); buzz([20, 40]); resBar(); renderBar(); dailyModal(); }));
 }
 $('#l-path').addEventListener('click', () => { buzz(6); pathModal(); });
@@ -628,7 +629,7 @@ async function chestFx(loot) {
     } else { ch.classList.add('shk'); buzz(15); await nap(430); }
   }
   // 3 — the lid flies off, light pours out
-  o.dataset.stage = 'open'; ch.classList.remove('shk', 'up', 'drop'); ch.classList.add('open'); doFlash('#fff6dc', 1);
+  o.dataset.stage = 'open'; ch.classList.remove('shk', 'up', 'drop'); ch.querySelector('.body').src = 'assets/chest_open.webp'; ch.classList.add('open'); doFlash('#fff6dc', 1);
   { const [x, y] = centre(); fx.burst(x, y - 20, 90, '#ffcf6a', 620, 200); fx.rise(x, y, 120, 30, '#ffe3a0'); }
   buzz([30, 20, 80]); await nap(650);
   // 4 — rewards one by one
@@ -649,7 +650,7 @@ async function chestFx(loot) {
     if (S.kind === 'card') { it.classList.add('flip'); await nap(260); doFlash(col, big ? 0.85 : 0.35); fx.burst(x, y - 90, big ? 80 : 28, col, big ? 560 : 360, 120); buzz(big ? [40, 30, 90] : 18); }
     else { fx.burst(x, y - 90, 30, col, 380, 120); buzz(18); }
     const nEl = it.querySelector('.op-n'), tot = S.n, pre = S.kind === 'souls' ? '+' : '×', t0 = performance.now(), dur = Math.min(900, 250 + tot * 25);
-    await new Promise((r) => { const f = (t) => { const p = Math.min(1, (t - t0) / dur); nEl.textContent = pre + Math.round(tot * (1 - Math.pow(1 - p, 3))); if (p < 1 && !skip) requestAnimationFrame(f); else { nEl.textContent = pre + tot; r(); } }; requestAnimationFrame(f); });
+    await new Promise((r) => { const f = (t) => { const p = Math.max(0, Math.min(1, (t - t0) / dur)); nEl.textContent = pre + Math.round(tot * (1 - Math.pow(1 - p, 3))); if (p < 1 && !skip) requestAnimationFrame(f); else { nEl.textContent = pre + tot; r(); } }; requestAnimationFrame(f); });
     it.classList.add('done');
     if (!skip) { $('#opTap').textContent = 'Тап — дальше'; await tap(); $('#opTap').textContent = ''; it.classList.add('away'); await nap(220); }
   }
@@ -1012,11 +1013,13 @@ function renderButtons() {
 // nothing left to do this turn (no rolls and no card that can be played): the turn ends by itself after a short pause
 let autoT = 0, autoF = null;
 function autoEnd(canR) {
-  const stuck = F && !F.over && !F.busy && F.rolled && !canR && !deckIds().some((id) => !F.played.includes(id) && canPlay(id));
+  const paused = $('#modal').classList.contains('on') || $('#coach')?.classList.contains('on');
+  const stuck = F && !F.over && !F.busy && !paused && F.rolled && !canR && !deckIds().some((id) => !F.played.includes(id) && canPlay(id));
   if (!stuck) { if (autoT) { clearTimeout(autoT); autoT = 0; $('#b-end').classList.remove('auto'); } return; }
   if (autoT) return;
   autoF = F; $('#b-end').classList.add('auto');
-  autoT = setTimeout(() => { autoT = 0; $('#b-end').classList.remove('auto'); if (F === autoF && !F.over && !F.busy && !$('#modal').classList.contains('on') && !$('#coach')?.classList.contains('on')) endTurn(); else renderButtons(); }, 3500);
+  autoT = setTimeout(() => { autoT = 0; $('#b-end').classList.remove('auto'); if (F === autoF && !F.over && !F.busy && !$('#modal').classList.contains('on') && !$('#coach')?.classList.contains('on')) endTurn(); else renderButtons(); }, F.hist.length ? 5500 : 3500);
+  $('#b-end').style.setProperty('--at', (F.hist.length ? 5.5 : 3.5) + 's');
 }
 function renderAll() { renderTop(); renderMe(); renderDice(); renderHand(); renderButtons(); }
 function canShake() { return F && !F.over && !F.busy && F.rollsLeft > 0 && !F.played.length && F.dice.some((d) => !d.kept && !d.used && !d.ch) && !(tollDue() && F.php <= D.toll); }
@@ -1374,7 +1377,7 @@ $('#mbox').addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return; closeModal();
   if (b.dataset.a === 'lair' && F && !F.over) { F.over = true; F.busy = false; }   // surrender: the battle stops here
   if (b.dataset.a === 'giveup') { modal('<h2>Сдаться?</h2><p>Бой будет проигран, награды не будет.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Продолжить бой</span></button><button class="gbtn danger" data-a="lair"><span class="lbl">Сдаться</span></button></div>'); return; }
-  if (b.dataset.a === 'again') startBattle(); else if (b.dataset.a === 'resume') {} else openLair();
+  if (b.dataset.a === 'again') startBattle(); else if (b.dataset.a === 'resume') { if (F && !F.over && $('#s-battle').classList.contains('on')) setTimeout(renderButtons, 0); } else openLair();
 });
 $('#b-roll').addEventListener('click', roll);
 $('#b-end').addEventListener('click', endTurn);
