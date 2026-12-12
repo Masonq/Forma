@@ -2021,3 +2021,5 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 /* health bar: the whole current health stays solid; the part the demon's next hit will take is only striped and pulses */
 .altar-ov .hbar b{opacity:1;background:repeating-linear-gradient(-55deg,rgba(20,0,0,.55) 0 3px,transparent 3px 7px),center/cover url(assets/hp_fill.png?v=1);animation:loss2 .9s ease-in-out infinite alternate}
 @keyframes loss2{from{filter:brightness(.75) saturate(.8)}to{filter:brightness(1.25)}}
+.fan .card.two .art{max-height:29%}
+.fan .card .req{position:relative;z-index:2}

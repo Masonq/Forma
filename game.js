@@ -1,6 +1,6 @@
-import { Bowl } from './table3d.js?v=127';
-import { Ambient } from './ambient.js?v=127';
-import { Fx, COL } from './fx.js?v=127';
+import { Bowl } from './table3d.js?v=128';
+import { Ambient } from './ambient.js?v=128';
+import { Fx, COL } from './fx.js?v=128';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
 (() => {
   const TG = window.Telegram && window.Telegram.WebApp; if (!TG || !TG.platform || TG.platform === 'unknown') return;
@@ -955,6 +955,8 @@ function fitNames() {
     el.style.fontSize = ''; const w = el.clientWidth; if (!w) return;
     let f = parseFloat(getComputedStyle(el).fontSize);
     while (f > 10.5 && [...el.children].some((s) => s.offsetWidth > w)) { f -= 0.5; el.style.fontSize = f + 'px'; }
+    // a name on two lines lifts the symbols row: the picture gets shorter so the symbols never sit on it
+    el.closest('.card').classList.toggle('two', el.offsetHeight > parseFloat(getComputedStyle(el).lineHeight || f * 1.2) * 1.5);
   });
 }
 function layoutHand() {
