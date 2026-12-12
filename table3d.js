@@ -344,8 +344,8 @@ export class Bowl {
   _resync(d) { d.body.position.copy(d.mesh.position); d.body.quaternion.copy(d.mesh.quaternion); d.body.velocity.setZero(); d.body.angularVelocity.setZero(); if (d.state === 'bowl' && !this.frozen) this._in(d); }
   // keeps the die's turn on the table, only levels it: a kept die shows the same sides as before, it does not flip
   upQuat(d) { const fi = this._face(d), cur = AXES[fi].clone().applyQuaternion(d.mesh.quaternion); return new THREE.Quaternion().setFromUnitVectors(cur, UP).multiply(d.mesh.quaternion.clone()); }
-  take(id, slot) { const d = this.dice[id]; this._out(d); d.state = 'kept'; d.slot = slot; this.tween(d.mesh, NOTCH[slot], this.upQuat(d), 0.28, () => { d.kq = d.mesh.quaternion.clone(); }, 0.9, KEEP_S); this._clearView(); }
-  reslot(order) { order.forEach((id, i) => { const d = this.dice[id]; if (d.slot !== i) { d.slot = i; this.tween(d.mesh, NOTCH[i], d.kq || d.mesh.quaternion.clone(), 0.2, null, 0.3); } }); setTimeout(() => this._clearView(), 350); }
+  take(id, slot) { const d = this.dice[id]; this._out(d); d.state = 'kept'; d.slot = slot; this.tween(d.mesh, NOTCH[slot], this.upQuat(d), 0.28, () => { d.kq = d.mesh.quaternion.clone(); }, 0.9, KEEP_S); }
+  reslot(order) { order.forEach((id, i) => { const d = this.dice[id]; if (d.slot !== i) { d.slot = i; this.tween(d.mesh, NOTCH[i], d.kq || d.mesh.quaternion.clone(), 0.2, null, 0.3); } }); }
   _clip() {}
   give(id) {
     const d = this.dice[id]; d.state = 'bowl'; d.mesh.visible = true; this._clip(d, false);
