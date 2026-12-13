@@ -51,7 +51,7 @@ export class Bowl {
       x.putImageData(D, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; this.mask[s] = t;
       for (const d of this.dice) for (const m of d.mats) if (m.userData.sym === s) { m.emissiveMap = t; m.needsUpdate = true; } };
     for (const s of ['blade', 'fire', 'seal', 'eye', 'skull', 'moon']) { const t = L.load(`${faceUrl}face_${s}.webp`, (tt) => mkMask(s, tt.image)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.tex[s] = t; }
-    this.hiGeo = new THREE.RingGeometry(0.62, 0.78, 48);
+    this.hiGeo = new THREE.RingGeometry(0.6, 0.8, 48);
     this.geo = new RoundedBoxGeometry(DIE, DIE, DIE, 4, 0.15);
     this.dice = []; this.tweens = []; this.rings = []; this.time = 0;
     this.ringGeo = new THREE.RingGeometry(0.4, 0.5, 48); this.last = performance.now();
@@ -351,8 +351,8 @@ export class Bowl {
       const g = !!(this.glow && this.glow.has(d.id) && d.mesh.visible && !this.rolling), top = g ? this._face(d) : -1;
       // the face that counts is the top one: once the dice rest, the side faces dim so the top symbols read first
       const rest = !this.rolling && d.mesh.visible && (d.state === 'bowl' || d.state === 'kept') && d.value && !this.tweens.some((t) => t.obj === d.mesh), tf = rest ? this._face(d) : -1;
-      d.mats.forEach((m, i) => { m.emissiveIntensity = i === top ? 1.1 + pulse * 1.4 : 0; const c = (d.tint || 1) * (tf < 0 ? 1 : i === tf ? 1.15 : 0.42); if (Math.abs(m.color.r - c) > 0.005) m.color.setScalar(m.color.r + (c - m.color.r) * 0.2); });
-      d.hi.visible = g; if (g) { const sc = d.mesh.scale.x; d.hi.position.set(d.mesh.position.x, d.mesh.position.y - HALF * sc + 0.03, d.mesh.position.z); d.hi.scale.setScalar(sc * (1 + pulse * 0.08)); d.hi.material.opacity = 0.45 + pulse * 0.4; }
+      d.mats.forEach((m, i) => { m.emissiveIntensity = i === top ? 2.2 + pulse * 2.2 : 0; const c = (d.tint || 1) * (tf < 0 ? 1 : i === tf ? 1.15 : 0.42); if (Math.abs(m.color.r - c) > 0.005) m.color.setScalar(m.color.r + (c - m.color.r) * 0.2); });
+      d.hi.visible = g; if (g) { const sc = d.mesh.scale.x; d.hi.position.set(d.mesh.position.x, d.mesh.position.y - HALF * sc + 0.03, d.mesh.position.z); d.hi.scale.setScalar(sc * (1.05 + pulse * 0.1)); d.hi.material.opacity = 0.75 + pulse * 0.25; }
     }
     this.warm.intensity = 17 + Math.sin(this.time * 6.3) * 1.5;
     this.renderer.render(this.scene, this.camera);

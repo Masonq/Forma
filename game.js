@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=178';
+import { Bowl } from './table3d.js?v=179';
 import { Ambient } from './ambient.js?v=155';
 import { Fx, COL } from './fx.js?v=155';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
@@ -330,20 +330,20 @@ function cardSub(id) {
 const MEDAL = { '': 'med_red', b: 'med_blue', t: 'med_gold' };
 function cardFrame(id, val, cls, sub, have) {
   const c = CARDS[id], L = M.cards[id] ? M.cards[id].lv : 1;
-  const req = []; Object.entries(c.req).forEach(([s, n]) => { for (let i = 0; i < n; i++) req.push([s, (have[s] || 0) > i]); });
+  const req = []; Object.entries(c.req).forEach(([s, n]) => { for (let i = 0; i < n; i++) req.push([s, have ? ((have[s] || 0) > i ? ' ok' : ' no') : '']); });
   // the rune row is always centred on the plaque, whatever the number of runes (1–4)
-  const runes = req.map(([s, ok], i) => `<span class="rune${ok ? ' ok' : ''}" style="left:${50 + (i - (req.length - 1) / 2) * (req.length > 3 ? 17 : 20)}%;width:${req.length > 3 ? 16 : 18}%"><img class="sk" src="assets/rune_socket.webp?v=172" alt=""><img class="rg" src="assets/rune_${s}.webp?v=178" alt=""></span>`).join('');
+  const runes = req.map(([s, ok], i) => `<span class="rune${ok}" style="left:${50 + (i - (req.length - 1) / 2) * (req.length > 3 ? 17 : 20)}%;width:${req.length > 3 ? 16 : 18}%"><img class="sk" src="assets/rune_socket.webp?v=172" alt=""><img class="rg" src="assets/rune_${s}.webp?v=179" alt=""></span>`).join('');
   let pips = ''; for (let i = 1; i <= MAX_LV; i++) pips += `<b${i <= L ? ' class="on"' : ''}></b>`;
   return `<div class="win"><img class="art" src="assets/cf_${id}.webp?v=172" alt=""></div><img class="fr" src="assets/cframe_${c.rar}.webp?v=172" alt="">`
     + `<div class="med"><img src="assets/${MEDAL[cls] || 'med_red'}.webp?v=172" alt=""><span class="num">${val}</span></div>`
     + `<div class="lvl"><img src="assets/lvl_tag.webp?v=172" alt=""><span class="pips">${pips}</span></div>`
-    + `<div class="nm">${c.name}</div>${sub ? `<div class="sub">${sub}</div>` : ''}<div class="runes">${runes}</div>`;
+    + `<div class="nm${c.name.length >= 12 ? ' l2' : c.name.length >= 10 ? ' l1' : ''}">${c.name}</div>${sub ? `<div class="sub">${sub}</div>` : ''}<div class="runes">${runes}</div>`;
 }
 // cards whose new full-size art is drawn (assets/cf_<id>.webp?v=166); the rest still show the small icon art in the window
 const FULLART = new Set(Object.keys(CARDS));
 function cardHTML(id, o = {}) {
   const m = cardMain(id);
-  return cardFrame(id, o.val ?? m.v, m.cls, o.sub ?? cardSub(id), o.have || CARDS[id].req);
+  return cardFrame(id, o.val ?? m.v, m.cls, o.sub ?? cardSub(id), o.have || null);
 }
 
 /* ================= loading ================= */
@@ -791,7 +791,7 @@ function dCard(id, mark) {
   const bar = !have ? `<span class="dc-bar lock"><span class="tr"><em>${UI.lock}из сундука</em></span></span>`
     : max ? `<span class="dc-bar max"><span class="ua">${ICO.up}</span><span class="tr"><em>МАКС.</em></span></span>`
     : `<span class="dc-bar${up ? ' up' : n >= need ? ' full' : ''}"><span class="ua">${ICO.up}</span><span class="tr"><i style="width:${Math.min(100, n / need * 100)}%"></i><em class="num">${n}/${need}</em></span></span>`;
-  return `<button class="dc r-${c.rar}${up ? ' can' : ''}${have ? '' : ' locked'}${ind ? ' indeck' : ''}" data-card="${id}"><span class="card r-${c.rar}${up ? ' can' : ''}">${cardFrame(id, m.v, m.cls, '', c.req)}</span>${bar}</button>`;
+  return `<button class="dc r-${c.rar}${up ? ' can' : ''}${have ? '' : ' locked'}${ind ? ' indeck' : ''}" data-card="${id}"><span class="card r-${c.rar}${up ? ' can' : ''}">${cardFrame(id, m.v, m.cls, '', null)}</span>${bar}</button>`;
 }
 function renderCards() {
   resBar(); fixDeck();
@@ -985,7 +985,9 @@ let handFocus = -1, handTimer = 0;
 const HALL = { w: 864, h: 1536, altarTop: 806, altarFoot: 1385, uiTop: 1098, rim: [1026, 1084], band: [760, 1050] };
 function layoutHall() {
   const scr = $('#s-battle'), W = scr.clientWidth, H = scr.clientHeight; if (!W || !H) return;
-  const cardsH = Math.max(128, Math.min(176, H * 0.2)), s = W / HALL.w, t = H - cardsH - HALL.altarFoot * s;
+  const s = W / HALL.w, cwMax = H <= 700 ? Math.min(W * 0.27, 106) : Math.min(W * 0.32, 132);
+  // the altar stands just high enough that a picked-up card (×1.1, see layoutHand) ends under the roll buttons, not over them
+  const cardsH = Math.max(128, cwMax / 0.75 * 1.1 + cwMax * 0.04 + 18 - 101 * s), t = H - cardsH - HALL.altarFoot * s;
   const cov = scr.querySelector('.cover');
   cov.style.backgroundImage = `url(assets/hall_${artId(D.id)}.webp?v=3)`; cov.style.setProperty('--ht', Math.max(0, t) + 'px'); cov.style.backgroundSize = `${W}px ${HALL.h * s}px`; cov.style.backgroundPosition = `0 ${t}px`;
   const fl = $('#floor'); fl.style.top = (t + (HALL.altarFoot - 60) * s) + 'px';
@@ -1004,17 +1006,22 @@ function layoutHall() {
 addEventListener('resize', () => { if (F && $('#s-battle').classList.contains('on')) { layoutHall(); layoutHand(); } });
 function fitTable() {}
 // a card name never breaks inside a word: if a word does not fit the visible strip of the card, the name gets smaller
+let fitT = 0;
 function fitNames() {
+  // a name in the narrow seen strip of a covered card: up to two lines, shrunk until every word fits the strip
   document.querySelectorAll('#fan .card .nm').forEach((el) => {
-    el.style.fontSize = ''; const w = el.clientWidth; if (!w) return;
-    let f = parseFloat(getComputedStyle(el).fontSize);
-    while (f > 10.5 && [...el.children].some((s) => s.offsetWidth > w)) { f -= 0.5; el.style.fontSize = f + 'px'; }
-    // a name on two lines lifts the symbols row: the picture gets shorter so the symbols never sit on it
-    { const lh = parseFloat(getComputedStyle(el).lineHeight) || f * 1.2, lines = Math.round(el.offsetHeight / lh), cd = el.closest('.card'); cd.classList.toggle('two', lines === 2); cd.classList.toggle('three', lines >= 3); }
+    el.style.removeProperty('font-size'); if (!el.closest('.card').classList.contains('strip')) return;
+    const w = el.clientWidth - 2, words = el.textContent.trim().split(/\s+/);
+    const pr = document.createElement('span'); pr.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;left:0;top:0;font:inherit;letter-spacing:inherit'; el.appendChild(pr);
+    const wid = (t) => { pr.textContent = t; return pr.offsetWidth; };
+    let f = 10;
+    const lines = () => { let n = 1, cur = ''; for (const wd of words) { if (wid(wd) > w) return 9; const nx = cur ? cur + ' ' + wd : wd; if (cur && wid(nx) > w) { n++; cur = wd; } else cur = nx; } return n; };
+    do { el.style.setProperty('font-size', f + 'px', 'important'); if (lines() <= 2) break; f -= 0.5; } while (f >= 7);
+    pr.remove();
   });
 }
 function layoutHand() {
-  requestAnimationFrame(fitNames);   // card width does not change while the fan moves, so one pass is enough
+  requestAnimationFrame(fitNames); clearTimeout(fitT); fitT = setTimeout(fitNames, 350);   // again once the fan has settled and the fonts are in
   fitTable();
   const fan = $('#fan'), els = [...fan.children], n = els.length; if (!n) return;
   fan.classList.toggle('n6', n >= 6);   // a full hand of 6 uses slimmer cards so each one shows more
@@ -1054,7 +1061,7 @@ function layoutHand() {
     const s = slot[i], kk = s - c0;
     let x = final ? fx[i] : kk * step, y = Math.abs(kk) * Math.abs(kk) * 1.6, rot = kk * 2.2, sc = 1, z = 10 + s;  // plain fan order: each card lies over the one to its left
     if (fs >= 0) { if (s < fs) x -= gap * 0.55; if (s > fs) x += gap * 0.55; }
-    if (i === handFocus) { y -= cw * 0.12; rot = 0; sc = 1.22; z = 60; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
+    if (i === handFocus) { y -= cw * 0.04; rot = 0; sc = 1.1; z = 60; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
     else if (can[i] && final) { y = -10 + cw * 1.4 * (1 - scm) / 2; rot = 0; sc = scm; z = 40 + s; }
     else if (final) { sc = 0.84; y += 16; z = 10 + (x < 0 ? s : n - s); }
     el.classList.toggle('dimmed', final && !can[i] && i !== handFocus);
@@ -1067,8 +1074,11 @@ function layoutHand() {
   geo.forEach((g, i) => {
     let a = g.l, b = g.r;
     geo.forEach((o, j) => { if (j === i || o.z <= g.z) return; if (o.l > g.l && o.l < b) b = o.l; if (o.r < g.r && o.r > a && o.l <= g.l) a = o.r; });
-    const L = (a - g.l) / g.sc, Wv = (b - a) / g.sc, el = els[i], full = Wv >= cw - 2 || Wv < 34;
-    el.style.setProperty('--l', '0px'); el.style.setProperty('--w', cw.toFixed(1) + 'px'); el.classList.toggle('open', full);   // card content stays centred on the card
+    const L = (a - g.l) / g.sc, Wv = (b - a) / g.sc, el = els[i], full = Wv >= cw - 2 || Wv < 30;
+    el.style.setProperty('--l', '0px'); el.style.setProperty('--w', cw.toFixed(1) + 'px'); el.classList.toggle('open', full);
+    // a card half hidden under its neighbour shows its name and chance at the left, in the part that is seen (13 Dec 2026)
+    const nl = Math.max(cw * 0.07, L + cw * 0.02), nr = Math.min(cw * 0.9, L + Wv - cw * 0.015);
+    el.classList.toggle('strip', !full && Wv < cw * 0.8 && nr - nl > 20); el.style.setProperty('--nl', nl.toFixed(1) + 'px'); el.style.setProperty('--nw', Math.max(0, nr - nl).toFixed(1) + 'px');
   });
 }
 function renderHand() {

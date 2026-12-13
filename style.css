@@ -2109,6 +2109,21 @@ html{font-variant-numeric:lining-nums}
 /* bigger battle hand (13 Dec 2026) */
 .fan .card{width:min(32vw,132px)!important}
 .fan.n6 .card{width:min(28.5vw,118px)!important}
-#s-battle .fan{height:clamp(185px,25vh,225px)!important}
-@media (max-height:700px){.fan .card{width:min(27vw,106px)!important}.fan.n6 .card{width:min(24vw,94px)!important}#s-battle .fan{height:150px!important}}
+@media (max-height:700px){.fan .card{width:min(27vw,106px)!important}.fan.n6 .card{width:min(24vw,94px)!important}}
 #s-battle .fan .card{bottom:14px!important}
+
+/* v179: stronger rune light, names in the seen part of a covered card, bigger chests on the lair table */
+.card .nm.l1{font-size:8.5cqw!important}
+.card .nm.l2{font-size:7.6cqw!important}
+.card .rune img.rg{opacity:1;filter:drop-shadow(0 0 .6cqw rgba(0,0,0,.8))}
+.card .rune.no img.rg{opacity:.45;filter:grayscale(1) brightness(.45)}
+.card .rune.no img.sk{filter:brightness(.55)}
+.card .rune.ok img.sk{filter:brightness(1.3)}
+.card .rune.ok img.rg{opacity:1;filter:brightness(1.3) drop-shadow(0 0 1.2cqw rgba(255,226,150,1)) drop-shadow(0 0 2.4cqw rgba(255,170,60,.9))}
+.card .rune.ok::after{content:'';position:absolute;inset:-4%;border-radius:50%;pointer-events:none;box-shadow:0 0 0 .7cqw rgba(255,222,140,.95),0 0 3.2cqw 1.2cqw rgba(255,176,60,.85);animation:runeok 1.4s ease-in-out infinite}
+@keyframes runeok{0%,100%{opacity:.6}50%{opacity:1}}
+@media (prefers-reduced-motion:reduce){.card .rune.ok::after{animation:none}}
+.fan .card.strip .nm{left:var(--nl)!important;right:auto!important;width:var(--nw);height:auto;min-height:9%;top:63%;transform:translateY(-50%);justify-content:flex-start;text-align:left;white-space:normal;overflow-wrap:normal;word-break:keep-all;hyphens:none;line-height:1!important;display:flex;overflow:hidden}
+.fan .card.strip .sub{left:var(--nl)!important;right:auto!important;width:max-content;max-width:var(--nw);box-sizing:border-box;text-align:left;white-space:nowrap!important;font-size:7.4cqw!important;padding:.4cqw 1.4cqw;display:block!important}
+.sc .cimg img{max-width:118%;max-height:21cqw}
+.sc.ready .cimg img{max-width:126%;max-height:24cqw}
