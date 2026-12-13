@@ -320,7 +320,7 @@ function cardSub(id) {
   return p.join(' · ');
 }
 // cards whose new full-size art is drawn (assets/cf_<id>.webp); the rest still show the small icon art in the window
-const FULLART = new Set(['slash']);
+const FULLART = new Set(Object.keys(CARDS));
 function cardHTML(id, o = {}) {
   const c = CARDS[id], m = cardMain(id), have = o.have || {};
   const req = []; Object.entries(c.req).forEach(([s, n]) => { for (let i = 0; i < n; i++) req.push(glyph(s, (have[s] || 0) > i)); });
@@ -329,7 +329,7 @@ function cardHTML(id, o = {}) {
 }
 
 /* ================= loading ================= */
-const ASSETS = ['frame_strike', 'frame_trick', 'cf_slash', 'bg_lair', 'bg_battle', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
+const ASSETS = ['frame_strike', 'frame_trick', ...Object.keys(CARDS).map((k) => 'cf_' + k), 'bg_lair', 'bg_battle', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
   'face_blade', 'face_fire', 'face_seal', 'face_eye', 'altar_front', 'ui_round', ...CIRCLES.filter((c) => circleOpen(c.id)).flatMap((c) => c.demons).flatMap((d) => [artId(d.id), artId(d.id) + '2', 'hall_' + artId(d.id)]), ...CH_ORDER.flatMap((t) => [CHESTS[t].img, CHESTS[t].img + '_o']), ...CARD_ORDER.map((k) => CARDS[k].art), 'ev_night', 'ev_moon', 'promo_mammon', 'chest_open', 'ui_chalice', ...SYM.map((k) => 'dsym_' + k)].map((n) => `assets/${n}.webp`)
   .concat(['assets/lair_altar.png?v=2', 'assets/lair_shelf.png', 'assets/btn_main.png?v=1', 'assets/btn_gold.png?v=1', 'assets/btn_dark.png?v=1']);
 const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Точим клинки…', 'Тасуем карты…', 'Будим демонов…'];
@@ -418,7 +418,7 @@ function renderPromo() {
   img.classList.toggle('wrath', !nx && gilded('promo_wrath'));
 }
 function renderDemon(dir) {
-  const c = CC(), d = c.demons[selIdx], img = $('#lairdemon'), src = `assets/${artId(d.id)}2.webp?v=3`;
+  const c = CC(), d = c.demons[selIdx], img = $('#lairdemon'), src = `assets/${artId(d.id)}2.webp?v=4`;
   if (img.dataset.id !== d.id) {
     img.dataset.id = d.id; img.src = src; img.classList.toggle('gild', gilded(d.id));
     if (dir) { img.classList.remove('in-l', 'in-r'); void img.offsetWidth; img.classList.add(dir > 0 ? 'in-r' : 'in-l'); }
@@ -637,10 +637,10 @@ function chestModal(i) {
 // where the lid meets the body on each chest picture (share of the height): the lid is cut there and swings open on its hinge
 const MOUTH = { bone: 0.5, iron: 0.53, gold: 0.52, hell: 0.55, prince: 0.52 };
 // chests that have a real 3D model (Blender -> GLB); the others still open as painted pictures
-const CH3D = Object.fromEntries(['bone', 'iron', 'gold', 'hell', 'prince'].map((t) => [t, `assets/3d/chest_${t}.glb?v=4`]));
+const CH3D = {};   // 13 Dec 2026: all chests open as painted 2D pictures again (one art style for the whole game)
 const chest3dMod = () => import('./chest3d.js?v=158');
 // demons that already have a live 3D model (Blender GLB with Idle/Attack/Hit/Death); the rest keep their picture
-const BOSS3D = { mammon: 'assets/3d/boss_mammon.glb?v=2' };
+const BOSS3D = {};   // 2D art for every demon
 const boss3dMod = () => import('./boss3d.js?v=159');
 let b3d = null;
 // load the models of the chests on the shelf (and the grade each can grow into) in the background
@@ -845,7 +845,7 @@ $('#p-morel').addEventListener('click', () => { const el = $('#p-set'); el.scrol
 function openPrep(d) {
   D = d;
   $('#p-stage').textContent = `Круг ${d.c.roman} · ${d.prince ? 'Князь' : 'Демон ' + (d.c.demons.indexOf(d) + 1) + '/' + d.c.demons.length}`;
-  $("#p-art").src = `assets/${artId(d.id)}2.webp?v=3`; $('#p-art').classList.toggle('gild', gilded(d.id)); $('#p-name').textContent = d.name; $('#p-sub').textContent = d.sub;
+  $("#p-art").src = `assets/${artId(d.id)}2.webp?v=4`; $('#p-art').classList.toggle('gild', gilded(d.id)); $('#p-name').textContent = d.name; $('#p-sub').textContent = d.sub;
   $('#p-rname').textContent = d.rule; $('#p-rtext').textContent = d.text; $('#p-tip').textContent = 'Совет: ' + d.tip;
   $('#p-hp').innerHTML = `${UI.heart}<b>${d.hp}</b> HP`;
   const mx = Math.max(...d.moves.flat().filter((x) => x.t === 'atk').map((x) => x.v * (x.n || 1)));
@@ -1153,7 +1153,7 @@ function startBattle() {
   const hpMax = HUNTER.hp;
   F = { hpMax, dhp: D.hp, dsh: 0, dweak: 0, php: hpMax, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3, stolen: 0, tolls: 0, fire: 0 };
   hoverCard = null; handFocus = -1; $('#fan').innerHTML = ''; $('#fan').dataset.sig = '';
-  const art = $('#demonArt'); art.className = 'demon-art' + (gilded(D.id) ? ' gild' : ''); art.src = `assets/${artId(D.id)}2.webp?v=3`;
+  const art = $('#demonArt'); art.className = 'demon-art' + (gilded(D.id) ? ' gild' : ''); art.src = `assets/${artId(D.id)}2.webp?v=4`;
   if (b3d) { b3d.dispose(); b3d = null; } art.style.opacity = '';
   if (BOSS3D[D.id] && hasWebGL()) { const f0 = F, scr = $('#s-battle'); Promise.race([boss3dMod().then((m) => m.Boss3D.create(scr, art, BOSS3D[D.id])), wait(6000).then(() => null)]).then((b) => { if (!b) return; if (F !== f0) { b.dispose(); return; } b3d = b; art.style.opacity = '0'; layoutHall(); }).catch(() => {}); }
   $('#s-battle').classList.toggle('gild', gilded(D.id));
