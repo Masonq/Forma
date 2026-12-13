@@ -90,7 +90,7 @@ function makeEngine(G) {
     // Deterministic result of playing cards in `order` this turn, then the demon's move.
     function outcome(order) {
       const invis = demon.id === 'baal' && F.turn % 2 === 0;
-      const per = {}; let dhp = F.dhp, dsh = F.dsh, php = F.php, next = fb0 && !F.struck ? fb0 : 0, spent = 0, block = 0, weak = 0, mill = F.mill, strikes = 0, dealt = 0, souls = 0, millHits = 0, burn = F.burn, cleanse = false;
+      const per = {}; let dhp = F.dhp, dsh = F.dsh, php = F.php, next = fb0 && !F.struck ? fb0 : 0, spent = 0, block = 0, weak = 0, mill = F.mill, strikes = 0, dealt = 0, souls = 0, millHits = 0, burn = F.burn, cleanse = false, thorn = 0;
       for (const i of order) {
         const c = cards[i];
         if (c.dmg) {
@@ -106,13 +106,15 @@ function makeEngine(G) {
         if (c.C.cleanse) { burn = 0; cleanse = true; }
         mill += c.n; souls += c.n; spent += c.n;   // souls above the cup stay for the next volley
         if (dhp <= 0) return { win: true, dealt, order, millHits, per };
+        if (c.dmg && demon.thorns) thorn += demon.thorns;   // Andras: every strike wounds the hunter too
         if (mill >= G.MILL_MAX) { mill -= G.MILL_MAX; millHits++; const real = Math.min(dhp, G.MILL_DMG); dhp -= real; dealt += real; if (dhp <= 0) return { win: true, dealt, order, millHits, per }; }
       }
       // end of turn
       let burnAdd = 0; if (demon.id === 'amon' && strikes === 0) { burnAdd = Math.max(0, G.BURN_ADD - burn); }   // a new fire: max(burn, 4)
       const fire = demon.unusedDmg ? (5 - spent) * demon.unusedDmg : 0;   // Aim: every die not spent burns (no block)
-      let taken = fire;
-      for (const x of moveOf(F.mi)) if (x.t === 'atk') for (let k = 0; k < (x.n || 1); k++) { const v = Math.max(0, x.v - weak), a = Math.min(block, v); block -= a; taken += v - a; }
+      let taken = fire + thorn;
+      const rg = (demon.rage || 0) * (F.turn - 1), wm = demon.wrath && dhp < demon.hp * demon.wrathAt ? 1 + demon.wrath : 1;   // Berith's rage, Satan's wrath
+      for (const x of moveOf(F.mi)) if (x.t === 'atk') for (let k = 0; k < (x.n || 1); k++) { const v = Math.max(0, Math.round((x.v + rg) * wm) - weak), a = Math.min(block, v); block -= a; taken += v - a; }
       const php2 = php - taken;
       const burnFuture = burnSum(burn + burnAdd) - burnSum(burn);  // extra burn this choice costs (cleanse saves the rest)
       const burnSaved = cleanse ? burnSum(F.burn) : 0;
@@ -137,6 +139,7 @@ function makeEngine(G) {
     for (;;) {
       F.turn++;
       if (F.turn > G.TURN_CAP) return finish(false, 'cap');
+      if (demon.fort) F.dsh += demon.fort;   // Sabnock's stone shield every turn
       if (F.burn > 0) { F.php -= F.burn; F.lostHp += F.burn; if (st) st.burnDmg += F.burn; F.burn--; if (F.php <= 0) return finish(false, 'burn'); }
       const maxRolls = demon.id === 'belphegor' || (demon.id === 'agares' && F.turn % 3 === 0) ? 2 : 3;
       const nd = demon.chainEvery && F.turn % demon.chainEvery === 0 ? 4 : 5;   // Gaap: one die in chains — neither kept nor spent
