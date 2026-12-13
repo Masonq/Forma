@@ -384,7 +384,7 @@ function cardFrame(id, val, cls, sub, have) {
 const FULLART = new Set(Object.keys(CARDS));
 function cardHTML(id, o = {}) {
   const m = cardMain(id);
-  return cardFrame(id, o.val ?? m.v, m.cls, o.sub ?? cardSub(id), o.have || null);
+  return cardFrame(id, o.val ?? m.v, m.cls, o.sub ?? '', o.have || null);   // outside the battle the effect is written under the card, not on it
 }
 
 /* ================= loading ================= */
@@ -436,11 +436,11 @@ const ICO = {
 };
 const NAVIMG = { shop: 'nav_shop', cards: 'nav_cards', lair: 'nav_fight', bestiary: 'nav_beast', friends: 'nav_friends' };
 const NAV = [['shop', 'Лавка', ICO.shop], ['cards', 'Карты', ICO.cards], ['lair', 'Бой', ICO.fight], ['bestiary', 'Бестиарий', ICO.book], ['friends', 'Друзья', ICO.friends]];
-document.querySelectorAll('.gnav').forEach((n) => { n.innerHTML = NAV.map(([t, l, ic]) => `<button data-tab="${t}" class="t-${t}${t === n.dataset.on ? ' on' : ''}${t === 'bestiary' || t === 'friends' ? ' soon' : ''}"><span class="ni"><img src="assets/${NAVIMG[t]}.png?v=166" alt=""></span><span class="nl">${l}</span></button>`).join(''); });
+document.querySelectorAll('.gnav').forEach((n) => { n.innerHTML = NAV.map(([t, l, ic]) => `<button data-tab="${t}" class="t-${t}${t === n.dataset.on ? ' on' : ''}"><span class="ni"><img src="assets/${NAVIMG[t]}.png?v=166" alt=""></span><span class="nl">${l}</span></button>`).join(''); });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.gnav button'); if (!b) return; const t = b.dataset.tab; buzz(5);
   if (t === b.parentElement.dataset.on) return;
-  if (t === 'cards') openCards(); else if (t === 'shop') openShop(); else if (t === 'lair') openLair(); else toast('Откроется в следующих обновлениях');
+  if (t === 'cards') openCards(); else if (t === 'shop') openShop(); else if (t === 'lair') openLair(); else if (t === 'bestiary') openBeast(); else if (t === 'friends') openFriends();
 });
 const fmtShort = (ms) => { const m = Math.max(1, Math.ceil(ms / 6e4)), d = Math.floor(m / 1440), h = Math.floor((m % 1440) / 60), mm = m % 60; return d ? `${d} д ${h} ч` : h ? `${h} ч ${mm} м` : `${mm} м`; };
 const mClose = '<button class="gbtn secondary" data-a="resume"><span class="lbl sm">Закрыть</span></button>';
@@ -786,7 +786,7 @@ async function chestFx(loot) {
     it.className = 'op-item'; void it.offsetWidth;
     it.innerHTML = S.kind === 'souls'
       ? `<div class="op-res"><img src="assets/ic_soul.webp?v=166" alt=""></div><div class="op-cap"><b class="op-n" style="visibility:hidden">+0</b><span style="visibility:hidden">${plural(S.n, 'душа', 'души', 'душ')}</span></div>`
-      : `<div class="op-flip"><div class="op-back"></div><div class="op-front card r-${rar}">${cardHTML(S.k, { sub: RAR[rar] })}</div></div><div class="op-cap"><b class="op-n">×${S.n}</b>${loot.fresh.includes(S.k) ? '<em class="new">Новая</em>' : ''}</div>`;
+      : `<div class="op-flip"><div class="op-back"></div><div class="op-front card r-${rar}">${cardHTML(S.k)}</div></div><div class="op-cap"><b class="op-n">×${S.n}</b>${loot.fresh.includes(S.k) ? '<em class="new">Новая</em>' : ''}</div>`;
     // keep the reward (and its count) clear of the thrown-back lid of the 3D chest: lift it, and if there is no room, shrink it
     it.style.top = ''; it.style.scale = '';
     if (c3) { const top = c3.openTopPx(); if (top != null) { const h = it.offsetHeight, room = top - 14, k = Math.max(0.6, Math.min(1, room / h)); it.style.transformOrigin = '50% 0'; it.style.scale = k < 1 ? String(k) : ''; it.style.top = Math.max(0, Math.min(room - h * k, st.clientHeight * 0.06)) + 'px'; } }
@@ -806,7 +806,7 @@ async function chestFx(loot) {
   o.removeEventListener('pointerup', onTap); fx.stop(); if (c3) c3.dispose();
   const items = [`<div class="it"><div class="res1"><img src="assets/ic_soul.webp?v=166" alt=""><span>душ</span></div><b class="num">+${loot.souls + loot.conv}</b>${loot.conv ? `<span class="conv">из них ${loot.conv} — за лишние копии</span>` : ''}</div>`];
   for (const [k, n] of Object.entries(loot.cards).sort((a, b) => RARS.indexOf(CARDS[b[0]].rar) - RARS.indexOf(CARDS[a[0]].rar))) {
-    items.push(`<div class="it" style="animation-delay:${items.length * 0.07}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k, { sub: RAR[CARDS[k].rar] })}${loot.fresh.includes(k) ? '<span class="new">Новая</span>' : ''}</div><b class="num">×${n}</b>${loot.over && loot.over[k] ? `<span class="conv">${loot.over[k] === n ? 'уже максимум' : `${loot.over[k]} лишних`} → в души</span>` : ''}</div>`);
+    items.push(`<div class="it" style="animation-delay:${items.length * 0.07}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k)}${loot.fresh.includes(k) ? '<span class="new">Новая</span>' : ''}</div><b class="num">×${n}</b>${loot.over && loot.over[k] ? `<span class="conv">${loot.over[k] === n ? 'уже максимум' : `${loot.over[k]} лишних`} → в души</span>` : ''}</div>`);
   }
   o.className = 'opener on'; delete o.dataset.stage; delete o.dataset.rar;
   o.innerHTML = `<div class="rays"></div><div class="ct">${CHESTS[loot.t].name} сундук</div><div class="loot">${items.join('')}</div><div class="row"><button class="gbtn primary gold" id="opOk"><span class="lbl">Забрать</span></button>${CARD_ORDER.some(canUp) ? '<button class="gbtn secondary" id="opCards"><span class="lbl sm">Улучшить карты</span></button>' : ''}</div>`;
@@ -890,6 +890,73 @@ function renderShop() {
     M.brim -= o.brim; M.chests[4] = { t: o.t, u: null }; const loot = openChest(4, 'paid'); M.chests.length = 4; save(); resBar(); renderShop(); chestFx(loot);
   }));
 }
+
+/* ================= BESTIARY ================= */
+// every demon of every circle: met (open) ones show portrait, rule and your record; the rest stay dark until you reach them
+let bxCircle = 0;
+const moveLine = (m) => m.map((x) => x.t === 'atk' ? `удар ${x.v}${x.n ? '×' + x.n : ''}` : x.t === 'shield' ? `щит ${x.v}` : `сон, щит ${x.v}`).join(' + ');
+function beastState(c, i) { if (!circleOpen(c.id)) return 'far'; if (i < prog(c)) return 'won'; return i <= unlocked(c) ? 'met' : 'far'; }
+function openBeast() { if (!bxCircle) bxCircle = M.cur; renderBeast(); show('s-beast'); }
+function renderBeast() {
+  const all = CIRCLES.flatMap((c) => c.demons.map((d, i) => beastState(c, i))), won = all.filter((s) => s === 'won').length;
+  $('#bx-sum').innerHTML = `Изгнано <b>${won}</b> из ${all.length}`;
+  $('#bx-tabs').innerHTML = CIRCLES.map((c) => `<button class="bx-tab${c.id === bxCircle ? ' on' : ''}${circleOpen(c.id) ? '' : ' off'}" data-c="${c.id}"><span class="rn">${c.roman}</span><small>${c.name}</small></button>`).join('');
+  const c = CIRCLES.find((x) => x.id === bxCircle) || CIRCLES[0];
+  $('#bx-grid').innerHTML = `<div class="bx-cap">Круг ${c.roman} · ${c.name}${circleOpen(c.id) ? '' : ' · закрыт'}</div>` + c.demons.map((d, i) => {
+    const s = beastState(c, i), known = s !== 'far';
+    return `<button class="bx-it ${s}${d.prince ? ' prince' : ''}" data-d="${d.id}"><span class="bx-win"><img src="assets/${artId(d.id)}.webp?v=182" alt="" loading="lazy"></span><img class="bx-fr" src="assets/frame_beast.webp?v=182" alt=""><b class="bx-nm">${known ? d.name : '???'}</b>${d.prince ? '<span class="bx-crown">Князь</span>' : ''}<span class="bx-st">${s === 'won' ? starsRow(M.stars[d.id] || 0) : s === 'met' ? '<em>не изгнан</em>' : `<em>${UI.lock}</em>`}</span></button>`;
+  }).join('');
+}
+$('#bx-tabs').addEventListener('click', (e) => { const b = e.target.closest('.bx-tab'); if (!b) return; buzz(5); bxCircle = +b.dataset.c; renderBeast(); });
+$('#bx-grid').addEventListener('click', (e) => {
+  const b = e.target.closest('.bx-it'); if (!b) return; buzz(6);
+  const d = DEMONS.find((x) => x.id === b.dataset.d), c = d.c, i = c.demons.indexOf(d), s = beastState(c, i);
+  if (s === 'far') return modal(`<div class="bx-page far"><div class="bx-pic"><img src="assets/${artId(d.id)}.webp?v=182" alt=""></div><h2>???</h2><p>Эта страница гримуара ещё пуста. ${circleOpen(c.id) ? 'Изгони демонов перед ним, чтобы узнать, кто ждёт дальше.' : `Откроется, когда падёт князь Круга ${CIRCLES[CIRCLES.indexOf(c) - 1].roman}.`}</p><div class="mrow">${mClose}</div></div>`);
+  const best = M.best && M.best[d.id];
+  modal(`<div class="bx-page"><div class="bx-pic"><img src="assets/${artId(d.id)}.webp?v=182" alt=""></div><div class="bx-ttl"><h2>${d.name}</h2><small>${d.sub} · Круг ${c.roman}</small></div>
+    <div class="bx-rule"><b>${d.rule}</b><p>${d.text}</p></div>
+    <div class="bx-stats"><span><i>Здоровье</i><b class="num">${d.hp}</b></span><span><i>Ходы по кругу</i><b>${d.moves.map((m, k) => `${k + 1}. ${moveLine(m)}`).join('<br>')}</b></span></div>
+    <div class="bx-tip"><i>Совет охотника</i>${d.tip}</div>
+    <div class="bx-rec">${s === 'won' ? `${starsRow(M.stars[d.id] || 0)}<span>Лучший бой: <b class="num">${best || '—'}</b> ${best ? plural(best, 'ход', 'хода', 'ходов') : ''} · на 3★ — за ${d.best} ${plural(d.best, 'ход', 'хода', 'ходов')}</span>` : '<span>Ещё не изгнан</span>'}</div>
+    <div class="mrow">${s === 'met' || s === 'won' ? `<button class="gbtn primary" id="bx-go"><span class="lbl">В бой</span></button>` : ''}${mClose}</div></div>`);
+  const go = $('#bx-go'); if (go) go.addEventListener('click', () => { closeModal(); M.cur = c.id; selIdx = i; save(); openLair(); });
+});
+
+/* ================= FRIENDS ================= */
+let FR = null, frTab = 'list';
+async function openFriends() { show('s-friends'); resBar(); renderFriends(); if (!cloudTok) return; try { const r = await api('/friends'); if (r.s === 200) { FR = r.j; renderFriends(); } } catch {} }
+function frLink() { const me = FR && FR.me; return FR && FR.bot && me ? `https://t.me/${FR.bot}?start=r${me.id}` : ''; }
+function renderFriends() {
+  const el = $('#fr-body');
+  if (!TGI) { el.innerHTML = `<div class="fr-empty plaque"><h3>Братство охотников</h3><p>Друзья, подарки и рейтинг работают в Telegram. Открой игру через бота — и зови друзей.</p></div>`; return; }
+  if (!FR) { el.innerHTML = `<div class="fr-empty plaque"><p>Собираем братство…</p></div>`; return; }
+  const pend = FR.gifts.length * FR.giftSouls + FR.rewards.reduce((a, r) => a + r.souls, 0), pb = FR.rewards.reduce((a, r) => a + r.brim, 0);
+  const lv = (p) => hunterLv(p.xp).L;
+  const row = (p, me) => `<div class="fr-row${me ? ' me' : ''}"><span class="fr-ava">${esc((p.name || '?').trim()[0] || '?')}<i class="num">${lv(p)}</i></span><span class="fr-who"><b>${esc(p.name)}${me ? ' · ты' : ''}</b><small>${starsRow(1, 1)}<span class="num">${p.stars}</span> · изгнано ${p.beaten} · побед ${p.wins}</small></span>${me ? '' : p.sent ? '<span class="fr-sent">Подарок отправлен</span>' : `<button class="fr-gift" data-to="${p.id}"><img src="assets/ic_soul.webp?v=166" alt="">+${FR.giftSouls}</button>`}</div>`;
+  const list = FR.friends.slice().sort((a, b) => b.stars - a.stars || b.wins - a.wins);
+  const rank = [FR.me, ...FR.friends].sort((a, b) => b.stars - a.stars || b.wins - a.wins);
+  el.innerHTML = `<div class="fr-hero"><h2>Братство охотников</h2><p>Зови друзей в охоту на демонов: за каждого, кто придёт по твоей ссылке, — <b class="num">${FR.ref.inviter[0]}</b> душ и <b class="num">${FR.ref.inviter[1]}</b> серы, а другу — <b class="num">${FR.ref.invitee[0]}</b> душ на старт.</p><button class="fbtn red fr-inv" id="fr-inv">Пригласить друга</button></div>`
+    + (pend || pb ? `<div class="fr-claim plaque"><span><b>Подарки братства</b><small>${[FR.gifts.length ? `${FR.gifts.length} ${plural(FR.gifts.length, 'подарок', 'подарка', 'подарков')} от друзей` : '', ...FR.rewards.map((r) => r.note)].filter(Boolean).map(esc).join(' · ')}</small></span><button class="fbtn gold fr-cl" id="fr-claim"><img src="assets/ic_soul.webp?v=166" alt="">+${pend}${pb ? ` · <img src="assets/ic_brim.webp?v=166" alt="">+${pb}` : ''}</button></div>` : '')
+    + `<div class="fr-tabs"><button class="${frTab === 'list' ? 'on' : ''}" data-ft="list">Друзья <i class="num">${FR.friends.length}</i></button><button class="${frTab === 'rank' ? 'on' : ''}" data-ft="rank">Рейтинг</button></div>`
+    + `<div class="fr-list">${frTab === 'list' ? (list.length ? list.map((p) => row(p)).join('') + `<p class="fr-note">Каждый день можно подарить каждому другу ${FR.giftSouls} душ.</p>` : `<div class="fr-none"><p>Пока никого. Пригласи друга — вместе демонов изгонять веселее.</p></div>`)
+      : rank.map((p, i) => `<div class="fr-rk${i < 3 ? ' top' + (i + 1) : ''}"><span class="num pos">${i + 1}</span>${row(p, p.id === FR.me.id)}</div>`).join('')}</div>`;
+}
+$('#fr-body').addEventListener('click', async (e) => {
+  const t = e.target.closest('[data-ft]'); if (t) { buzz(5); frTab = t.dataset.ft; return renderFriends(); }
+  if (e.target.closest('#fr-inv')) {
+    buzz(8); const link = frLink(); if (!link) return toast('Ссылка ещё готовится — попробуй через минуту');
+    const text = 'Сыграем в кости с демонами ада? Заходи в Grimroll по моей ссылке — получишь души на старт 🎲🔥';
+    const url = `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(text)}`;
+    try { Telegram.WebApp.openTelegramLink(url); } catch { window.open(url, '_blank'); }
+    return;
+  }
+  const gb = e.target.closest('.fr-gift');
+  if (gb) { buzz(8); gb.disabled = true; const r = await api('/friends/gift', 'POST', { to: +gb.dataset.to }).catch(() => null); if (r && r.s === 200) { const f = FR.friends.find((x) => x.id === +gb.dataset.to); if (f) f.sent = true; toast('Подарок отправлен'); renderFriends(); } else { gb.disabled = false; toast('Не получилось — попробуй ещё раз'); } return; }
+  if (e.target.closest('#fr-claim')) {
+    buzz([15, 30]); const r = await api('/friends/claim', 'POST', {}).catch(() => null); if (!r || r.s !== 200) return toast('Не получилось — попробуй ещё раз');
+    M.souls += r.j.souls || 0; M.brim += r.j.brim || 0; save(); resBar(); FR.gifts = []; FR.rewards = []; toast(`Получено: +${r.j.souls} душ${r.j.brim ? ` и +${r.j.brim} серы` : ''}`); renderFriends();
+  }
+});
 
 /* ================= PREP ================= */
 // the deck row scrolls sideways: arrows and stronger edge fades show there is more

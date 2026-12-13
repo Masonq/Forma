@@ -28,7 +28,67 @@ CREATE TABLE IF NOT EXISTS users(id INTEGER PRIMARY KEY, name TEXT, username TEX
 CREATE TABLE IF NOT EXISTS events(ts INTEGER, uid INTEGER, t TEXT, d TEXT, v INTEGER);
 CREATE INDEX IF NOT EXISTS ev_ts ON events(ts);
 CREATE TABLE IF NOT EXISTS kv(k TEXT PRIMARY KEY, v TEXT);
+CREATE TABLE IF NOT EXISTS friends(a INTEGER, b INTEGER, ts INTEGER, PRIMARY KEY(a, b));
+CREATE TABLE IF NOT EXISTS refs(uid INTEGER PRIMARY KEY, by INTEGER, ts INTEGER);
+CREATE TABLE IF NOT EXISTS gifts(src INTEGER, dst INTEGER, day INTEGER, claimed INTEGER DEFAULT 0, PRIMARY KEY(src, dst, day));
+CREATE TABLE IF NOT EXISTS rewards(id INTEGER PRIMARY KEY AUTOINCREMENT, uid INTEGER, souls INTEGER, brim INTEGER, note TEXT, ts INTEGER, claimed INTEGER DEFAULT 0);
 ''')
+
+# ---------------- friends ----------------
+GIFT_SOULS = 20                        # a daily gift from one friend
+REF_INVITER = (150, 20)                # souls, brimstone for the one who invited
+REF_INVITEE = (100, 0)                 # a welcome gift for the new player
+
+
+def is_user(uid):
+    return bool(q('SELECT 1 FROM users WHERE id=?', uid))
+
+
+def add_referral(uid, by, name):
+    """A new player came by a friend's link: both become friends, both get a reward (once per new player)."""
+    try:
+        by = int(by)
+    except Exception:
+        return
+    if by == uid or not is_user(by) or q('SELECT 1 FROM refs WHERE uid=?', uid):
+        return
+    now = int(time.time())
+    q('INSERT INTO refs(uid,by,ts) VALUES(?,?,?)', uid, by, now)
+    q('INSERT OR IGNORE INTO friends(a,b,ts) VALUES(?,?,?)', uid, by, now)
+    q('INSERT OR IGNORE INTO friends(a,b,ts) VALUES(?,?,?)', by, uid, now)
+    q('INSERT INTO rewards(uid,souls,brim,note,ts) VALUES(?,?,?,?,?)', by, REF_INVITER[0], REF_INVITER[1], f'{name} пришёл по твоему приглашению', now)
+    q('INSERT INTO rewards(uid,souls,brim,note,ts) VALUES(?,?,?,?,?)', uid, REF_INVITEE[0], REF_INVITEE[1], 'Подарок за то, что пришёл по приглашению', now)
+
+
+def ref_of(param):
+    p = str(param or '')
+    return p[1:] if p.startswith('r') and p[1:].isdigit() else None
+
+
+def player_card(uid, name, save):
+    s = {}
+    try:
+        s = json.loads(save) if save else {}
+    except Exception:
+        pass
+    stars = sum(v for v in (s.get('stars') or {}).values() if isinstance(v, (int, float)))
+    circ = s.get('circ') or {}
+    beaten = sum(int((circ.get(k) or {}).get('prog') or 0) for k in circ) if isinstance(circ, dict) else 0
+    return {'id': uid, 'name': name, 'xp': int(s.get('xp') or 0), 'wins': int(s.get('wins') or 0), 'stars': int(stars), 'beaten': beaten}
+
+
+def friends_of(uid):
+    today = int(time.time() // DAY)
+    rows = q('SELECT u.id, u.name, u.save FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? AND u.banned=0', uid)
+    sent = {r['dst'] for r in q('SELECT dst FROM gifts WHERE src=? AND day=?', uid, today)}
+    out = []
+    for r in rows:
+        c = player_card(r['id'], r['name'], r['save']); c['sent'] = r['id'] in sent; out.append(c)
+    gifts = q('SELECT g.src, u.name FROM gifts g JOIN users u ON u.id=g.src WHERE g.dst=? AND g.claimed=0', uid)
+    rew = q('SELECT souls, brim, note FROM rewards WHERE uid=? AND claimed=0', uid)
+    return {'friends': out, 'gifts': [{'from': g['name']} for g in gifts], 'giftSouls': GIFT_SOULS,
+            'rewards': [{'souls': r['souls'], 'brim': r['brim'], 'note': r['note']} for r in rew],
+            'bot': kv('bot_name', ''), 'ref': {'inviter': list(REF_INVITER), 'invitee': list(REF_INVITEE)}}
 
 
 def q(sql, *a):
@@ -80,7 +140,10 @@ def check_init(init):
         return None
     if time.time() - int(p.get('auth_date', 0)) > 7 * DAY:
         return None
-    return json.loads(p.get('user', '{}')) or None
+    u = json.loads(p.get('user', '{}')) or None
+    if u is not None:
+        u['_start'] = p.get('start_param', '')
+    return u
 
 
 # ---------------- game config (balance + news) ----------------
@@ -159,6 +222,9 @@ def admin_link(uid):
 
 def bot_loop():
     bot_setup()
+    me = tg('getMe')
+    if me.get('ok'):
+        kv_set('bot_name', me['result'].get('username', ''))
     off = 0
     while True:
         r = tg('getUpdates', {'offset': off, 'timeout': 50, 'allowed_updates': ['message']})
@@ -170,7 +236,10 @@ def bot_loop():
             if chat.get('type') != 'private' or not fr.get('id'):
                 continue
             t = (m.get('text') or '').strip()
+            new = not is_user(fr['id'])
             touch_user(fr, chat=True)
+            if new and t.startswith('/start') and len(t.split()) > 1 and ref_of(t.split()[1]):
+                add_referral(fr['id'], ref_of(t.split()[1]), fr.get('first_name') or 'Новый охотник')
             if t.startswith('/admin'):
                 owner = kv('admin')
                 if owner is None:
@@ -281,7 +350,10 @@ class H(BaseHTTPRequestHandler):
                 user = check_init(self.body().get('init', ''))
                 if not user:
                     return self.send(401, {'error': 'bad init'})
+                new = not is_user(user['id'])
                 touch_user(user)
+                if new and ref_of(user.get('_start')):
+                    add_referral(user['id'], ref_of(user.get('_start')), user.get('first_name') or 'Новый охотник')
                 return self.send(200, {'token': sign('usr', user['id'], 30 * DAY)})
             if p.startswith('/admin'):
                 return self.admin(m, p[6:], qs)
@@ -305,6 +377,21 @@ class H(BaseHTTPRequestHandler):
                     return self.send(409, {'save': json.loads(row['save'])})
                 q('UPDATE users SET save=?, save_ts=? WHERE id=?', json.dumps(s, ensure_ascii=False), ts, uid)
                 return self.send(200, {'ok': True})
+            if p == '/friends' and m == 'GET':
+                me = q('SELECT name, save FROM users WHERE id=?', uid)[0]
+                d = friends_of(uid); d['me'] = player_card(uid, me['name'], me['save']); return self.send(200, d)
+            if p == '/friends/gift' and m == 'POST':
+                to = int(self.body().get('to') or 0)
+                if not q('SELECT 1 FROM friends WHERE a=? AND b=?', uid, to):
+                    return self.send(400, {'error': 'friend'})
+                q('INSERT OR IGNORE INTO gifts(src,dst,day) VALUES(?,?,?)', uid, to, int(time.time() // DAY))
+                return self.send(200, {'ok': True})
+            if p == '/friends/claim' and m == 'POST':
+                with LOCK:
+                    g = DB.execute('SELECT COUNT(*) n FROM gifts WHERE dst=? AND claimed=0', (uid,)).fetchone()['n']
+                    r = DB.execute('SELECT COALESCE(SUM(souls),0) s, COALESCE(SUM(brim),0) b FROM rewards WHERE uid=? AND claimed=0', (uid,)).fetchone()
+                    DB.execute('UPDATE gifts SET claimed=1 WHERE dst=? AND claimed=0', (uid,)); DB.execute('UPDATE rewards SET claimed=1 WHERE uid=? AND claimed=0', (uid,))
+                return self.send(200, {'souls': g * GIFT_SOULS + r['s'], 'brim': r['b']})
             if p == '/event' and m == 'POST':
                 b = self.body()
                 if b.get('t') in ('win', 'lose', 'chest', 'start'):

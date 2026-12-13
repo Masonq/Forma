@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="assets/bot_avatar.jpg?v=166"><link rel="apple-touch-icon" href="assets/bot_avatar.jpg?v=166">
-<link rel="stylesheet" href="style.css?v=181">
+<link rel="stylesheet" href="style.css?v=182">
 </head>
 <body>
 <div id="app">
@@ -91,6 +91,27 @@
   </section>
 
 
+  <!-- Бестиарий -->
+  <section class="screen" id="s-beast">
+    <div class="cover"></div><div class="shade"></div>
+    <div class="bx-head"><b>Бестиарий</b><span class="bx-sum num" id="bx-sum"></span></div>
+    <div class="bx-tabs" id="bx-tabs"></div>
+    <div class="bx-grid" id="bx-grid"></div>
+    <nav class="gnav" data-on="bestiary"></nav>
+  </section>
+
+  <!-- Друзья -->
+  <section class="screen" id="s-friends">
+    <div class="cover"></div><div class="shade"></div>
+    <div class="d-top">
+      <div class="gpill num"><img src="assets/ic_soul.webp?v=166" alt=""><span class="soulsv">0</span></div>
+      <div class="gpill num"><img src="assets/ic_brim.webp?v=166" alt=""><span class="brimv">0</span><button class="gplus sm" data-shop aria-label="Лавка"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button></div>
+      <div class="gpill num"><img src="assets/ic_key.webp?v=166" alt=""><span class="keysv">0</span><button class="gplus sm" data-shop aria-label="Лавка"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button></div>
+    </div>
+    <div class="fr-body" id="fr-body"></div>
+    <nav class="gnav" data-on="friends"></nav>
+  </section>
+
   <!-- S05 Подготовка -->
   <section class="screen" id="s-prep">
     <div class="cover"></div><div class="shade"></div>
@@ -140,6 +161,6 @@
   <div class="toast plaque" id="toast"></div>
   <div class="opener" id="opener"></div>
 </div>
-<script type="module" src="game.js?v=181"></script>
+<script type="module" src="game.js?v=182"></script>
 </body>
 </html>
