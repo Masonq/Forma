@@ -94,12 +94,12 @@ function makeEngine(G) {
       for (const i of order) {
         const c = cards[i];
         if (c.dmg) {
-          let d = c.dmg + next; if (invis) d = Math.round(d * G.INVIS); next = 0; strikes++;
+          let d = c.dmg + next; if (invis) d = Math.round(d * G.INVIS); next = 0; strikes++; if (demon.hide && !c.C.pierce) d = Math.max(0, d - demon.hide);
           let abs = 0; if (!c.C.pierce && dsh) { abs = Math.min(dsh, d); dsh -= abs; }
           const skin = demon.skin && d - abs < demon.skin;   // Mammon: a blow weaker than skin after the shield does nothing
           const real = skin ? 0 : Math.min(dhp, d - abs); dhp -= real; dealt += real; per[i] = real;
         }
-        if (c.block) block += c.block;
+        if (c.block) block += demon.blockMul ? Math.round(c.block * demon.blockMul) : c.block;
         if (c.heal) php = Math.min(hpMax, php + c.heal);
         if (c.next) next += c.next;
         if (c.weaken) weak += c.weaken;
@@ -113,7 +113,7 @@ function makeEngine(G) {
       let burnAdd = 0; if (demon.id === 'amon' && strikes === 0) { burnAdd = Math.max(0, G.BURN_ADD - burn); }   // a new fire: max(burn, 4)
       const fire = demon.unusedDmg ? (5 - spent) * demon.unusedDmg : 0;   // Aim: every die not spent burns (no block)
       let taken = fire + thorn;
-      const rg = (demon.rage || 0) * (F.turn - 1), wm = demon.wrath && dhp < demon.hp * demon.wrathAt ? 1 + demon.wrath : 1;   // Berith's rage, Satan's wrath
+      const rg = (demon.rage || 0) * (F.turn - 1) + (demon.jealous || 0) * order.length, wm = demon.wrath && dhp < demon.hp * demon.wrathAt ? 1 + demon.wrath : 1;   // Berith's rage, Satan's wrath
       for (const x of moveOf(F.mi)) if (x.t === 'atk') for (let k = 0; k < (x.n || 1); k++) { const v = Math.max(0, Math.round((x.v + rg) * wm) - weak), a = Math.min(block, v); block -= a; taken += v - a; }
       const php2 = php - taken;
       const burnFuture = burnSum(burn + burnAdd) - burnSum(burn);  // extra burn this choice costs (cleanse saves the rest)
@@ -192,6 +192,7 @@ function makeEngine(G) {
       F.dhp = o.dhp; F.mill = o.mill; F.lostHp += Math.max(0, F.php - o.php); F.php = o.php; F.burn = o.burn;
       // demon shield from this move lasts through the next turn
       F.dsh = 0; for (const x of moveOf(F.mi)) if (x.t !== 'atk') F.dsh += x.v;
+      if (demon.regen && F.turn % demon.regenEvery === 0) F.dhp = Math.min(demon.hp, F.dhp + demon.regen);   // Vepar's tide
       F.mi++;
       if (F.php <= 0) return finish(false, 'hit');
     }

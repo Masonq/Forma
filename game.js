@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=180';
+import { Bowl } from './table3d.js?v=181';
 import { Ambient } from './ambient.js?v=155';
 import { Fx, COL } from './fx.js?v=155';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
@@ -66,14 +66,18 @@ const CARDS = {
   wall:     { name: 'Стена печатей', kind: 'trick', rar: 'rare', art: 'cf_wall', req: { seal: 2 }, block: 13, up: { block: 2 } },
   bloodmoon: { name: 'Кровавая луна', kind: 'trick', rar: 'rare', art: 'cf_bloodmoon', req: { moon: 1, eye: 1 }, heal: 9, up: { heal: 1 } },
   spear:    { name: 'Копьё света', kind: 'strike', rar: 'rare', art: 'cf_spear', req: { seal: 1, blade: 1 }, dmg: 12, pierce: true, up: { dmg: 1 } },
+  drown:    { name: 'Утопление', kind: 'strike', rar: 'rare', art: 'cf_drown', req: { moon: 1, skull: 1 }, dmg: 10, weaken: 3, up: { dmg: 1, weaken: 1 } },
   censer:   { name: 'Кадило', kind: 'strike', rar: 'epic', art: 'cf_censer', req: { fire: 1, seal: 1 }, dmg: 4, block: 4, up: { dmg: 1, block: 1 } },
   eclipse:  { name: 'Затмение', kind: 'trick', rar: 'epic', art: 'cf_eclipse', req: { moon: 2, eye: 1 }, weaken: 12, up: { weaken: 2 } },
   execute:  { name: 'Казнь', kind: 'strike', rar: 'epic', art: 'cf_execute', req: { skull: 2, blade: 1 }, dmg: 30, up: { dmg: 3 } },
   inferno:  { name: 'Пекло', kind: 'strike', rar: 'epic', art: 'cf_inferno', req: { fire: 2, skull: 1 }, dmg: 34, up: { dmg: 3 } },
   bonestorm: { name: 'Костяной вихрь', kind: 'strike', rar: 'epic', art: 'cf_bonestorm', req: { skull: 2, moon: 1 }, dmg: 26, up: { dmg: 3 } },
+  mirror:   { name: 'Зеркало', kind: 'trick', rar: 'epic', art: 'cf_mirror', req: { eye: 2, seal: 1 }, block: 12, next: 6, up: { block: 2, next: 1 } },
+  abyss:    { name: 'Удар бездны', kind: 'strike', rar: 'epic', art: 'cf_abyss', req: { blade: 2, skull: 1 }, dmg: 28, up: { dmg: 3 } },
   relic:    { name: 'Святыня', kind: 'strike', rar: 'legend', art: 'cf_relic', req: { seal: 1, skull: 1, moon: 1 }, dmg: 22, block: 8, cleanse: true, up: { dmg: 2, block: 1 } },
   judgment: { name: 'Судный час', kind: 'strike', rar: 'legend', art: 'cf_judgment', req: { blade: 2, moon: 1 }, dmg: 42, up: { dmg: 4 } },
   heavens:  { name: 'Гнев небес', kind: 'strike', rar: 'legend', art: 'cf_heavens', req: { fire: 2, eye: 1, seal: 1 }, dmg: 36, heal: 8, up: { dmg: 4, heal: 1 } },
+  envycrown: { name: 'Корона зависти', kind: 'strike', rar: 'legend', art: 'cf_envycrown', req: { eye: 1, moon: 1, skull: 1, blade: 1 }, dmg: 32, weaken: 6, up: { dmg: 3, weaken: 1 } },
 };
 const CARD_ORDER = Object.keys(CARDS);
 const START = ['slash', 'crescent', 'whirl', 'fireball', 'ward', 'cut'];
@@ -139,6 +143,21 @@ const DEMONS3 = [
     moves: [[{ t: 'atk', v: 12 }], [{ t: 'shield', v: 10 }, { t: 'atk', v: 10 }], [{ t: 'atk', v: 19 }]],
     rule: 'Гнев князя', text: 'Пока у меня больше половины здоровья, я спокоен. Опусти меня ниже половины — и я впаду в гнев: все мои удары станут в 1,5 раза сильнее до конца боя.', strip: 'Ниже ½ здоровья — удары ×1,5', tip: 'Подведи его к половине и добей одним-двумя мощными ходами — с запасом щита на его гнев.' },
 ];
+// Circle IV · Envy. regen — every regenEvery turns he heals; blockMul — your shield works at this share; jealous — his blow +N for every card you played this turn; hide — every card blow (not «сквозь щит») loses hide damage
+const DEMONS4 = [
+  { id: 'vepar', name: 'Вепар', gen: 'Вепара', sub: 'Герцог морей · 42-й дух', hp: 160, best: 7, regen: 10, regenEvery: 2,
+    moves: [[{ t: 'atk', v: 13 }], [{ t: 'atk', v: 8, n: 2 }], [{ t: 'shield', v: 10 }, { t: 'atk', v: 12 }]],
+    rule: 'Прилив', text: 'Каждый 2-й ход (2-й, 4-й, 6-й…) прилив залечивает мои раны: в конце хода я восстанавливаю 10 здоровья.', strip: 'Чётный ход: прилив лечит его на 10', tip: 'Бей сильнее всего в чётные ходы — то, что не добьёшь, прилив вернёт.' },
+  { id: 'focalor', name: 'Фокалор', gen: 'Фокалора', sub: 'Герцог бурь · 41-й дух', hp: 150, best: 7, blockMul: 0.5,
+    moves: [[{ t: 'atk', v: 14 }], [{ t: 'atk', v: 9, n: 2 }], [{ t: 'atk', v: 19 }]],
+    rule: 'Шторм', text: 'Мой шторм разбивает щиты: любой щит, который ты ставишь картами, вдвое слабее.', strip: 'Твой щит ×0,5', tip: 'Здесь лучше бить и ослаблять его удар («Цепи ока», «Проклятие»), чем закрываться.' },
+  { id: 'forneus', name: 'Форнеус', gen: 'Форнеуса', sub: 'Маркиз глубин · 30-й дух', hp: 155, best: 7, jealous: 3,
+    moves: [[{ t: 'atk', v: 12 }], [{ t: 'shield', v: 10 }, { t: 'atk', v: 10 }], [{ t: 'atk', v: 16 }]],
+    rule: 'Ревность', text: 'Я ревную к каждой твоей карте: за каждую карту, сыгранную в этот ход, мой удар в конце хода сильнее на 3.', strip: 'Каждая твоя карта — его удар +3', tip: 'Меньше карт, но сильнее: одна мощная карта лучше трёх слабых.' },
+  { id: 'leviathan', name: 'Левиафан', gen: 'Левиафана', sub: 'Князь Зависти', hp: 200, best: 10, prince: true, hide: 5,
+    moves: [[{ t: 'atk', v: 14 }], [{ t: 'shield', v: 12 }, { t: 'atk', v: 12 }], [{ t: 'atk', v: 22 }]],
+    rule: 'Чешуя бездны', text: 'Моя чешуя гасит каждый удар картой: −5 урона от каждого удара. «Клеймо», «Копьё света» и удар Чаши душ бьют сквозь чешую.', strip: 'Каждый удар картой −5', tip: 'Слабые удары почти не проходят — копи кубики на сильные карты и бей сквозь щит.' },
+];
 // Circles of hell: each has its demons, its own progress, path of the circle and rewards.
 // rew: souls for a win (prince / others) + per turn under the 3-star limit, brimstone, chestUp — chests one grade better, pmin — the least chest a prince gives.
 // path: «Путь круга» rewards of this circle — souls/brimstone multiplier and the two chest grades (early / later levels).
@@ -146,8 +165,9 @@ const CIRCLES = [
   { id: 1, roman: 'I', name: 'Лень', gen: 'Лени', demons: DEMONS1, rew: { souls: 30, prince: 100, turn: 5, brim: 5, pbrim: 10, chestUp: 0, pmin: 'gold' }, path: { mul: 1, chest: ['iron', 'gold'] } },
   { id: 2, roman: 'II', name: 'Жадность', gen: 'Жадности', demons: DEMONS2, promo: 'promo_mammon', rew: { souls: 50, prince: 160, turn: 8, brim: 8, pbrim: 16, chestUp: 1, pmin: 'hell' }, path: { mul: 1.6, chest: ['gold', 'hell'] } },
   { id: 3, roman: 'III', name: 'Гнев', gen: 'Гнева', demons: DEMONS3, promo: 'promo_wrath', rew: { souls: 70, prince: 230, turn: 11, brim: 11, pbrim: 22, chestUp: 2, pmin: 'hell' }, path: { mul: 2.2, chest: ['gold', 'hell'] } },
+  { id: 4, roman: 'IV', name: 'Зависть', gen: 'Зависти', demons: DEMONS4, promo: 'promo_envy', rew: { souls: 90, prince: 300, turn: 14, brim: 14, pbrim: 28, chestUp: 2, pmin: 'hell' }, path: { mul: 2.8, chest: ['hell', 'hell'] } },
 ];
-const NEXT_CIRCLE = { roman: 'IV', name: 'Зависть', gen: 'Зависти', promo: 'promo_envy' };   // advertised on the promo card once every circle is open
+const NEXT_CIRCLE = { roman: 'V', name: 'Похоть', gen: 'Похоти', promo: 'promo_lust' };   // advertised on the promo card once every circle is open
 CIRCLES.forEach((c) => c.demons.forEach((d) => (d.c = c)));
 const DEMONS = CIRCLES.flatMap((c) => c.demons);
 // Art that is not drawn yet, in one place: a demon id listed here borrows another demon's files (cut-out <id>2.webp, portrait <id>.webp,
@@ -432,7 +452,7 @@ function openLair() {
 // a new circle opened after its prince fell: the lair moves to it and says so
 let newCircle = null;
 function circleModal(c) {
-  modal(`<div class="evimg wide"><img src="assets/${c.promo}.webp?v=180" alt=""></div><h2>Круг ${c.roman} · ${c.name}</h2><p>Врата открыты. ${c.demons.map((d) => d.name).join(', ').replace(/, ([^,]*)$/, ' и $1')} ждут тебя — у каждого своё правило.</p><p class="small">Награды круга щедрее: сундуки на ступень лучше, больше душ и серы, свой путь круга. Вернуться в прошлый круг — стрелками под именем демона.</p><div class="mrow"><button class="gbtn gold" data-a="resume"><span class="lbl">В круг</span></button></div>`);
+  modal(`<div class="evimg wide"><img src="assets/${c.promo}.webp?v=181" alt=""></div><h2>Круг ${c.roman} · ${c.name}</h2><p>Врата открыты. ${c.demons.map((d) => d.name).join(', ').replace(/, ([^,]*)$/, ' и $1')} ждут тебя — у каждого своё правило.</p><p class="small">Награды круга щедрее: сундуки на ступень лучше, больше душ и серы, свой путь круга. Вернуться в прошлый круг — стрелками под именем демона.</p><div class="mrow"><button class="gbtn gold" data-a="resume"><span class="lbl">В круг</span></button></div>`);
   buzz([20, 40, 60]); if (pendingLv) $('#mbox').querySelector('[data-a]').addEventListener('click', () => setTimeout(lvUpModal, 200), { once: true });
 }
 function stepCircle(dir) {
@@ -453,7 +473,7 @@ function renderLair(dir) {
 function renderPromo() {
   const nx = CIRCLES.find((c) => !circleOpen(c.id)), el = $('#promo'), img = el.querySelector('img');
   el.classList.toggle('soon', !nx); el.querySelector('.rib').textContent = nx ? 'Новый демон!' : 'Скоро';
-  const src = `assets/${nx ? nx.promo : NEXT_CIRCLE.promo}.webp?v=180`; if (img.getAttribute('src') !== src) img.setAttribute('src', src);
+  const src = `assets/${nx ? nx.promo : NEXT_CIRCLE.promo}.webp?v=181`; if (img.getAttribute('src') !== src) img.setAttribute('src', src);
 }
 function renderDemon(dir) {
   const c = CC(), d = c.demons[selIdx], img = $('#lairdemon'), src = `assets/${artId(d.id)}2.webp?v=4`;
@@ -554,9 +574,9 @@ $('#ev-night').addEventListener('click', () => { buzz(6); nightGift(); });
 $('#ev-moon').addEventListener('click', () => { buzz(6); modal(`<div class="evimg sq"><img src="assets/ev_moon.webp?v=166" alt=""></div><h2>Кровавая луна</h2><p>Раз в неделю, в субботу вечером, над собором встаёт кровавая луна: демоны сильнее, а награды — щедрее.</p><p>Событие скоро откроется. До следующей луны: <b>${fmtShort(moonNext() - Date.now())}</b></p><div class="mrow">${mClose}</div>`); });
 $('#promo').addEventListener('click', () => {
   buzz(6); const nx = CIRCLES.find((c) => !circleOpen(c.id));
-  if (!nx) return modal(`<div class="evimg wide"><img src="assets/${NEXT_CIRCLE.promo}.webp?v=180" alt=""></div><h2>Круг ${NEXT_CIRCLE.roman} · ${NEXT_CIRCLE.name}</h2><p>За Кругом ${CIRCLES.at(-1).gen} пылает Круг ${NEXT_CIRCLE.gen}. Его демоны уже точат когти.</p><p class="small">Скоро — в следующих обновлениях.</p><div class="mrow">${mClose}</div>`);
+  if (!nx) return modal(`<div class="evimg wide"><img src="assets/${NEXT_CIRCLE.promo}.webp?v=181" alt=""></div><h2>Круг ${NEXT_CIRCLE.roman} · ${NEXT_CIRCLE.name}</h2><p>За Кругом ${CIRCLES.at(-1).gen} пылает Круг ${NEXT_CIRCLE.gen}. Его демоны уже точат когти.</p><p class="small">Скоро — в следующих обновлениях.</p><div class="mrow">${mClose}</div>`);
   const pv = CIRCLES[CIRCLES.indexOf(nx) - 1], left = pv.demons.length - prog(pv), prince = pv.demons.at(-1);
-  modal(`<div class="evimg wide"><img src="assets/${nx.promo}.webp?v=180" alt=""></div><h2>Круг ${nx.roman} · ${nx.name}</h2><p>За Кругом ${pv.gen} ждёт ${nx.demons.at(-1).name}, ${nx.demons.at(-1).sub}, и его свита: ${nx.demons.slice(0, -1).map((d) => d.name).join(', ').replace(/, ([^,]*)$/, ' и $1')}. Новые правила, сундуки на ступень лучше, больше душ и серы.</p><p class="small">${left > 1 ? `Осталось победить ${left} ${plural(left, 'демона', 'демонов', 'демонов')} Круга ${pv.gen}.` : `Победи ${prince.gen} — и врата откроются.`}</p><div class="mrow">${mClose}</div>`);
+  modal(`<div class="evimg wide"><img src="assets/${nx.promo}.webp?v=181" alt=""></div><h2>Круг ${nx.roman} · ${nx.name}</h2><p>За Кругом ${pv.gen} ждёт ${nx.demons.at(-1).name}, ${nx.demons.at(-1).sub}, и его свита: ${nx.demons.slice(0, -1).map((d) => d.name).join(', ').replace(/, ([^,]*)$/, ' и $1')}. Новые правила, сундуки на ступень лучше, больше душ и серы.</p><p class="small">${left > 1 ? `Осталось победить ${left} ${plural(left, 'демона', 'демонов', 'демонов')} Круга ${pv.gen}.` : `Победи ${prince.gen} — и врата откроются.`}</p><div class="mrow">${mClose}</div>`);
 });
 // profile, news, menu
 function profileModal() {
@@ -946,7 +966,7 @@ const ICON = {
 // Circle III: Berith's rage grows every turn; Satan below half health strikes ×(1+wrath)
 const rageNow = () => (D.rage ? D.rage * (F.turn - 1) : 0);
 const enraged = () => !!D.wrath && F.dhp < D.hp * D.wrathAt;
-const atkVal = (x) => Math.max(0, Math.round((x.v + rageNow()) * (enraged() ? 1 + D.wrath : 1)) - F.dweak);
+const atkVal = (x) => Math.max(0, Math.round((x.v + rageNow() + (D.jealous ? D.jealous * F.played.length : 0)) * (enraged() ? 1 + D.wrath : 1)) - F.dweak);
 const moveText = (m) => m.map((x) => x.t === 'atk' ? `Удар ${atkVal(x)}${x.n ? '×' + x.n : ''}` : x.t === 'shield' ? `Щит ${x.v}` : `Сон, щит ${x.v}`).join(' + ');
 function incoming() { let t = 0; moveOf(F.mi).forEach((x) => { if (x.t === 'atk') t += atkVal(x) * (x.n || 1); }); return t; }
 function renderTop() {
@@ -975,6 +995,10 @@ function ruleChip() {
   if (D.fort) return `крепость ${D.fort}`;
   if (D.thorns) return `удар −${D.thorns} HP`;
   if (D.wrath) return enraged() ? 'в гневе ×1,5' : 'гнев ниже ½';
+  if (D.regen) return F.turn % D.regenEvery === 0 ? `прилив +${D.regen}` : '';
+  if (D.blockMul) return 'щит ×0,5';
+  if (D.jealous) return `карта = удар +${D.jealous}`;
+  if (D.hide) return `чешуя −${D.hide}`;
   return '';
 }
 function renderMe() {
@@ -999,7 +1023,8 @@ function renderDice() {
 function cardFace(id, have) {
   const c = CARDS[id], m = cardMain(id), played = F.played.includes(id), can = canPlay(id);
   const req = []; const used = { ...have }; Object.entries(c.req).forEach(([s, n]) => { for (let i = 0; i < n; i++) req.push(glyph(s, (have[s] || 0) > i)); });
-  const val = c.dmg ? strikeDmg(id) : m.v;
+  // what the card really does against this demon: Leviathan's scales, Focalor's storm
+  const val = c.dmg ? Math.max(0, strikeDmg(id) - (D.hide && !c.pierce ? D.hide : 0)) : c.block && D.blockMul ? Math.round(st(id, 'block') * D.blockMul) : m.v;
   const ch = played ? 0 : chance(id);
   const sub = played ? 'сыграна' : can ? (cardSub(id) || (c.dmg ? `урон ${val}` : '')) : F.rolled || F.rollsLeft ? (ch ? `шанс ${ch}%` : 'не собрать') : (cardSub(id) || '');
   return cardFrame(id, val, c.dmg ? '' : m.cls, sub, have);
@@ -1408,6 +1433,7 @@ function demonShieldFx(v, sub) {
   fx.num(p.x, p.y - 8, `${ICON.shield}${v}`, sub, 'n-block');
 }
 function hitDemon(dmg, pierce, soul) {
+  if (D.hide && !pierce && !soul) dmg = Math.max(0, dmg - D.hide);   // Leviathan's scales
   let abs = 0; if (!pierce && F.dsh) { abs = Math.min(F.dsh, dmg); F.dsh -= abs; }
   // Mammon's gold skin: a card blow that reaches him weaker than D.skin does nothing (the Soul chalice is not a blow)
   const skin = !!D.skin && !soul && dmg - abs > 0 && dmg - abs < D.skin;
@@ -1439,7 +1465,7 @@ async function play(id) {
   playFx(id, used, m0, Math.max(0, Math.min(MILL_MAX, F.mill) - m0), hit, sub);
   used.forEach((d) => { d.used = true; bowl.spend(d.id); });
   F.played.push(id); buzz([15, 20, 30]);
-  if (c.block) F.block += st(id, 'block');
+  if (c.block) F.block += D.blockMul ? Math.round(st(id, 'block') * D.blockMul) : st(id, 'block');
   if (c.heal) F.php = Math.min(F.hpMax, F.php + st(id, 'heal'));
   if (c.next) F.next += st(id, 'next');
   if (c.weaken) F.dweak += st(id, 'weaken');
@@ -1503,6 +1529,10 @@ async function endTurn() {
   if (steal) {
     const n = Math.floor(M.souls * D.steal);
     if (n > 0) { M.souls -= n; F.stolen += n; save(); resBar(); const p = fx.hitPoint(); fx.glow(p.x, p.y, 90, 'gold', 520); fx.sparks(p.x, p.y, 16, 'gold', { speed: 320 }); fx.num(p.x, p.y - 8, `−${n}`, `${D.name} крадёт души`, 'n-buff'); buzz([20, 30]); await sleep(750); if (gone(f)) return; }
+  }
+  // Vepar: the tide heals him every regenEvery turns
+  if (D.regen && F.turn % D.regenEvery === 0 && F.dhp < D.hp) {
+    const h = Math.min(D.regen, D.hp - F.dhp); F.dhp += h; const p = fx.hitPoint(); fx.glow(p.x, p.y, 110, 'blue', 600); fx.dots(p.x, p.y + 30, 16, 'blue', { rx: p.w * 0.25, ry: p.h * 0.15, vy: -70, speed: 30, size: 12, life: 0.9 }); fx.num(p.x, p.y - 8, `+${h}`, 'прилив', 'n-block'); renderTop(); await sleep(700); if (gone(f)) return;
   }
   F.dweak = 0; F.busy = false; F.atk = false; newTurn();
 }
