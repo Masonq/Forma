@@ -319,14 +319,17 @@ function cardSub(id) {
   if (c.cleanse) p.push('гасит огонь');
   return p.join(' · ');
 }
+// cards whose new full-size art is drawn (assets/cf_<id>.webp); the rest still show the small icon art in the window
+const FULLART = new Set(['slash']);
 function cardHTML(id, o = {}) {
   const c = CARDS[id], m = cardMain(id), have = o.have || {};
   const req = []; Object.entries(c.req).forEach(([s, n]) => { for (let i = 0; i < n; i++) req.push(glyph(s, (have[s] || 0) > i)); });
-  return `<div class="val ${m.cls} num">${lvDots(id)}${o.val ?? m.v}</div><img class="art" src="assets/${c.art}.webp" alt=""><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${o.sub ?? cardSub(id)}</div>`;
+  const full = FULLART.has(id);
+  return `<div class="win"><img class="art${full ? ' full' : ''}" src="assets/${full ? 'cf_' + id : c.art}.webp" alt=""></div><img class="fr" src="assets/frame_${c.kind === 'trick' ? 'trick' : 'strike'}.webp" alt=""><div class="val ${m.cls} num">${lvDots(id)}${o.val ?? m.v}</div><div class="req">${req.join('')}</div><div class="nm">${c.name}</div><div class="sub">${o.sub ?? cardSub(id)}</div>`;
 }
 
 /* ================= loading ================= */
-const ASSETS = ['bg_lair', 'bg_battle', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
+const ASSETS = ['frame_strike', 'frame_trick', 'cf_slash', 'bg_lair', 'bg_battle', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
   'face_blade', 'face_fire', 'face_seal', 'face_eye', 'altar_front', 'ui_round', ...CIRCLES.filter((c) => circleOpen(c.id)).flatMap((c) => c.demons).flatMap((d) => [artId(d.id), artId(d.id) + '2', 'hall_' + artId(d.id)]), ...CH_ORDER.flatMap((t) => [CHESTS[t].img, CHESTS[t].img + '_o']), ...CARD_ORDER.map((k) => CARDS[k].art), 'ev_night', 'ev_moon', 'promo_mammon', 'chest_open', 'ui_chalice', ...SYM.map((k) => 'dsym_' + k)].map((n) => `assets/${n}.webp`)
   .concat(['assets/lair_altar.png?v=2', 'assets/lair_shelf.png', 'assets/btn_main.png?v=1', 'assets/btn_gold.png?v=1', 'assets/btn_dark.png?v=1']);
 const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Точим клинки…', 'Тасуем карты…', 'Будим демонов…'];
@@ -954,7 +957,7 @@ function cardFace(id, have) {
   const val = c.dmg ? strikeDmg(id) : m.v;
   const ch = played ? 0 : chance(id);
   const sub = played ? 'сыграна' : can ? (cardSub(id) || (c.dmg ? `урон ${val}` : '')) : F.rolled || F.rollsLeft ? (ch ? `шанс ${ch}%` : 'не собрать') : (cardSub(id) || '');
-  return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${lvDots(id)}${val}</div><img class="art" src="assets/${c.art}.webp" alt=""><div class="req">${req.join('')}</div><div class="nm">${c.name.split(' ').map((w) => `<span>${w}</span>`).join(' ')}</div><div class="sub">${sub}</div>`;
+  return `<span class="kindtag">${c.kind === 'strike' ? 'удар' : 'уловка'}</span><div class="val ${c.dmg ? '' : m.cls} num">${lvDots(id)}${val}</div><div class="win"><img class="art${FULLART.has(id) ? ' full' : ''}" src="assets/${FULLART.has(id) ? 'cf_' + id : c.art}.webp" alt=""></div><img class="fr" src="assets/frame_${c.kind === 'trick' ? 'trick' : 'strike'}.webp" alt=""><div class="req">${req.join('')}</div><div class="nm">${c.name.split(' ').map((w) => `<span>${w}</span>`).join(' ')}</div><div class="sub">${sub}</div>`;
 }
 // long one-word names may break inside the narrow uncovered strip of a fanned card (a hyphen shows only when it breaks)
 const SHY = { 'Кровопуск': 'Крово\u00ADпуск', 'Затмение': 'Затме\u00ADние', 'Святыня': 'Свя\u00ADтыня', 'Вихрь клинков': 'Вихрь клин\u00ADков', 'Стена печатей': 'Стена печа\u00ADтей' };

@@ -2071,3 +2071,21 @@ html{font-variant-numeric:lining-nums}
 .loot .it .card .val{z-index:3}
 /* v158 live 3D demon (same box and fade as the picture) */
 #s-battle .demon3d{position:absolute;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent 97%);mask-image:linear-gradient(180deg,#000 70%,transparent 97%)}
+
+/* ===== card frame v2: full-size art under a painted frame ===== */
+.card{aspect-ratio:.74!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;container-type:inline-size}
+.card .win{position:absolute;left:5.5%;right:5.5%;top:4.5%;bottom:10%;border-radius:3px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#3b211b,#120a0a 75%);z-index:0}
+.card .win img.art{position:absolute;left:50%;top:13%;width:66%;max-height:48%;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 4px 4px rgba(0,0,0,.7))}
+.card .win img.art.full{left:0!important;top:0!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover;transform:none!important;filter:none}
+.card .win::after{content:'';position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(rgba(8,4,4,0),rgba(8,4,4,.94) 70%)}
+.card img.fr{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none}
+.card .req{position:absolute!important;left:0;right:0;bottom:22%;z-index:3;justify-content:center;margin:0!important;min-height:0!important}
+.card .req svg{width:13cqw!important;height:13cqw!important}
+.card .sub{position:absolute;left:8%;right:8%;bottom:14.5%;z-index:3;text-align:center;font-size:8cqw!important;line-height:1.1;margin:0!important;color:#cdbfa6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.card .nm{position:absolute;left:15%;right:15%;top:87.5%;height:9.5%;z-index:3;display:flex;align-items:center;justify-content:center;font-size:9.5cqw!important;line-height:1!important;white-space:nowrap;color:#f2e6cf;text-shadow:0 1px 2px #000}
+.card.r-rare .nm{color:#a9cbff}.card.r-epic .nm{color:#ffb27a}.card.r-legend .nm{color:#ffe08c}
+.card .val{z-index:4}
+.card.can .fr{filter:drop-shadow(0 0 5px rgba(255,205,110,.95))}
+.card.can{box-shadow:none!important}
+.fan .card .kindtag{z-index:3;top:9%;left:9%;font-size:7cqw}
+.fan .card .nm span{white-space:nowrap}
