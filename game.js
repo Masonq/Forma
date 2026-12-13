@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=187';
+import { Bowl } from './table3d.js?v=188';
 import { Ambient } from './ambient.js?v=155';
 import { Fx, COL } from './fx.js?v=155';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
@@ -135,10 +135,10 @@ const DEMONS3 = [
     rule: 'Ярость', text: 'Моя ярость растёт: каждый следующий ход мои удары сильнее на 2 (на 2-м ходу +2, на 3-м +4, на 5-м +8…). Чем дольше бой — тем больнее.', strip: 'Каждый ход удары +2', tip: 'Не затягивай бой: бери карты на урон и бей каждый ход, пока ярость не разгорелась.' },
   { id: 'sabnock', name: 'Сабнак', gen: 'Сабнака', sub: 'Маркиз · 43-й дух', hp: 140, best: 7, fort: 6,
     moves: [[{ t: 'atk', v: 12 }], [{ t: 'atk', v: 8, n: 2 }], [{ t: 'atk', v: 17 }]],
-    rule: 'Крепость', text: 'В начале каждого твоего хода я поднимаю каменный щит 6. Он поглощает урон твоих ударов. «Клеймо» и удар Чаши душ бьют сквозь щит.', strip: 'Каждый ход щит 6', tip: 'Слабые удары уходят в щит — копи на сильную карту или открывай ход «Клеймом».' },
+    rule: 'Крепость', text: 'В начале каждого твоего хода я поднимаю каменный щит 6. Он поглощает урон твоих ударов. «Клеймо», «Копьё света» и удар Чаши душ бьют сквозь щит.', strip: 'Каждый ход щит 6', tip: 'Слабые удары уходят в щит — копи на сильную карту или открывай ход «Клеймом» или «Копьём света».' },
   { id: 'andras', name: 'Андрас', gen: 'Андраса', sub: 'Маркиз раздора · 63-й дух', hp: 140, best: 7, thorns: 2,
     moves: [[{ t: 'atk', v: 12 }], [{ t: 'shield', v: 10 }, { t: 'atk', v: 10 }], [{ t: 'atk', v: 18 }]],
-    rule: 'Шипы раздора', text: 'Каждая карта «Удар», которую ты играешь, ранит и тебя: −2 здоровья. Щит от шипов не спасает.', strip: 'Каждый твой «Удар» — −2 здоровья', tip: 'Лучше один сильный удар, чем три слабых. Лечись «Кровопуском».' },
+    rule: 'Шипы раздора', text: 'Каждая карта «Удар», которую ты играешь, ранит и тебя: −2 здоровья. Щит от шипов не спасает.', strip: 'Каждый твой «Удар» — −2 здоровья', tip: 'Лучше один сильный удар, чем три слабых. Лечись «Кровавой луной» — это уловка, шипы за неё не ранят.' },
   { id: 'satan', name: 'Сатана', gen: 'Сатаны', sub: 'Князь Гнева', hp: 170, best: 10, prince: true, wrath: 0.5, wrathAt: 0.5,
     moves: [[{ t: 'atk', v: 12 }], [{ t: 'shield', v: 10 }, { t: 'atk', v: 10 }], [{ t: 'atk', v: 19 }]],
     rule: 'Гнев князя', text: 'Пока у меня больше половины здоровья, я спокоен. Опусти меня ниже половины — и я впаду в гнев: все мои удары станут в 1,5 раза сильнее до конца боя.', strip: 'Ниже ½ здоровья — удары ×1,5', tip: 'Подведи его к половине и добей одним-двумя мощными ходами — с запасом щита на его гнев.' },
@@ -220,7 +220,9 @@ function adoptSave(s) {
   if (!s) cloudPush(true);
   if ($('#s-lair').classList.contains('on')) renderLair();
 }
+let BOT_NAME = '';
 function applyCfg(cfg) {
+  if (cfg && cfg.bot) BOT_NAME = cfg.bot;
   const b = (cfg && cfg.bal) || {};
   for (const d of DEMONS) { const o = b.demons && b.demons[d.id]; if (o && o.hp > 0) d.hp = +o.hp; }
   for (const t of Object.keys(CHESTS)) { const o = b.chests && b.chests[t]; if (!o) continue; if (o.min > 0) CHESTS[t].min = +o.min; if (o.souls && o.souls[1] >= o.souls[0]) CHESTS[t].souls = [+o.souls[0], +o.souls[1]]; }
@@ -354,9 +356,11 @@ function cardMain(id) {
   if (c.block) return { v: st(id, 'block'), cls: 'b' };
   if (c.next) return { v: '+' + st(id, 'next'), cls: 't' };
   if (c.weaken) return { v: '−' + st(id, 'weaken'), cls: 't' };
-  if (c.heal) return { v: '+' + st(id, 'heal'), cls: 't' };
+  if (c.heal) return { v: '+' + st(id, 'heal'), cls: 'h' };
   return { v: '', cls: '' };
 }
+// what a card does, in words, for captions under the card (chest)
+const effTxt = (id) => [CARDS[id].dmg ? `урон ${st(id, 'dmg')}` : '', cardSub(id)].filter(Boolean).join(' · ');
 function cardSub(id) {
   const c = CARDS[id], p = [];
   if (c.block) p.push(`+${st(id, 'block')} щита`);
@@ -369,17 +373,17 @@ function cardSub(id) {
 }
 // Card v3: painted rarity frame (cframe_<rar>), art behind the arched window, value medallion top-left (red damage / blue block / gold trick),
 // level tag top-right, name on the banner, rarity gem baked into the frame, rune sockets on the bottom plaque.
-const MEDAL = { '': 'med_red', b: 'med_blue', t: 'med_gold' };
+const MEDAL = { '': 'med_red', b: 'med_blue', t: 'med_gold', h: 'med_green' };
 function cardFrame(id, val, cls, sub, have) {
   const c = CARDS[id], L = M.cards[id] ? M.cards[id].lv : 1;
   const req = []; Object.entries(c.req).forEach(([s, n]) => { for (let i = 0; i < n; i++) req.push([s, have ? ((have[s] || 0) > i ? ' ok' : ' no') : '']); });
   // the rune row is always centred on the plaque, whatever the number of runes (1–4)
-  const runes = req.map(([s, ok], i) => `<span class="rune${ok}" style="left:${50 + (i - (req.length - 1) / 2) * (req.length > 3 ? 17 : 20)}%;width:${req.length > 3 ? 16 : 18}%"><img class="sk" src="assets/rune_socket.webp?v=172" alt=""><img class="rg" src="assets/rune_${s}.webp?v=179" alt=""></span>`).join('');
+  const runes = req.map(([s, ok], i) => `<span class="rune${ok}" style="left:${50 + (i - (req.length - 1) / 2) * (req.length > 3 ? 17 : 20)}%;width:${req.length > 3 ? 16 : 18}%"><img class="sk" src="assets/rune_socket.webp?v=${CV}" alt=""><img class="rg" src="assets/rune_${s}.webp?v=${CV}" alt=""></span>`).join('');
   let pips = ''; for (let i = 1; i <= MAX_LV; i++) pips += `<b${i <= L ? ' class="on"' : ''}></b>`;
-  return `<div class="win"><img class="art" src="assets/cf_${id}.webp?v=172" alt=""></div><img class="fr" src="assets/cframe_${c.rar}.webp?v=172" alt="">`
-    + `<div class="med"><img src="assets/${MEDAL[cls] || 'med_red'}.webp?v=172" alt=""><span class="num">${val}</span></div>`
-    + `<div class="lvl"><img src="assets/lvl_tag.webp?v=172" alt=""><span class="pips">${pips}</span></div>`
-    + `<div class="nm${c.name.length >= 12 ? ' l2' : c.name.length >= 10 ? ' l1' : ''}">${c.name}</div>${sub ? `<div class="sub">${sub}</div>` : ''}<div class="runes">${runes}</div>`;
+  return `<div class="win"><img class="art" src="assets/cf_${id}.webp?v=${CV}" alt=""></div><img class="fr" src="assets/cframe_${c.rar}.webp?v=${CV}" alt="">`
+    + `<div class="med"><img src="assets/${MEDAL[cls] || 'med_red'}.webp?v=${CV}" alt=""><span class="num">${val}</span></div>`
+    + `<div class="lvl"><img src="assets/lvl_tag.webp?v=${CV}" alt=""><span class="pips">${pips}</span></div>`
+    + `<div class="nm${c.name.length >= 12 ? ' l2' : c.name.length >= 10 ? ' l1' : ''}">${c.name}</div>${sub ? `<div class="sub">${sub}</div>` : ''}<div class="runes" style="--rn:${req.length}">${runes}</div>`;
 }
 // cards whose new full-size art is drawn (assets/cf_<id>.webp?v=166); the rest still show the small icon art in the window
 const FULLART = new Set(Object.keys(CARDS));
@@ -389,8 +393,10 @@ function cardHTML(id, o = {}) {
 }
 
 /* ================= loading ================= */
-const ASSETS = ['cframe_common', 'cframe_rare', 'cframe_epic', 'cframe_legend', 'med_red', 'med_blue', 'med_gold', 'lvl_tag', 'rune_socket', 'rune_blade', 'rune_fire', 'rune_seal', 'rune_eye', ...Object.keys(CARDS).map((k) => 'cf_' + k), 'bg_lair', 'bg_battle', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
-  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'face_skull', 'face_moon', 'altar_front', 'ui_round', ...CIRCLES.filter((c) => circleOpen(c.id)).flatMap((c) => c.demons).flatMap((d) => [artId(d.id), artId(d.id) + '2', 'hall_' + artId(d.id)]), ...CH_ORDER.flatMap((t) => [CHESTS[t].img, CHESTS[t].img + '_o']), ...CARD_ORDER.map((k) => CARDS[k].art), 'ev_night', 'ev_moon', 'promo_mammon', 'chest_open', 'ui_chalice', ...SYM.map((k) => 'dsym_' + k)].map((n) => `assets/${n}.webp?v=166`)
+// card parts share one version (CV) in the preload and in cardFrame — the same URL, so nothing is fetched twice and no socket shows empty
+const CV = 188;
+const ASSETS = ['cframe_common', 'cframe_rare', 'cframe_epic', 'cframe_legend', 'med_red', 'med_blue', 'med_gold', 'med_green', 'lvl_tag', 'rune_socket', ...SYM.map((s) => 'rune_' + s), ...Object.keys(CARDS).map((k) => 'cf_' + k)].map((n) => `assets/${n}.webp?v=${CV}`).concat(['bg_lair', 'bg_battle', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
+  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'face_skull', 'face_moon', 'altar_front', 'ui_round', ...CIRCLES.filter((c) => circleOpen(c.id)).flatMap((c) => c.demons).flatMap((d) => [artId(d.id), artId(d.id) + '2', 'hall_' + artId(d.id)]), ...CH_ORDER.flatMap((t) => [CHESTS[t].img, CHESTS[t].img + '_o']), 'ev_night', 'ev_moon', 'promo_mammon', 'chest_open', 'ui_chalice', ...SYM.map((k) => 'dsym_' + k)].map((n) => `assets/${n}.webp?v=166`))
   .concat(['assets/lair_altar.png?v=166', 'assets/lair_shelf.png?v=166', 'assets/btn_main.png?v=166', 'assets/btn_gold.png?v=166', 'assets/btn_dark.png?v=166']);
 const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Точим клинки…', 'Тасуем карты…', 'Будим демонов…'];
 async function boot() {
@@ -788,7 +794,7 @@ async function chestFx(loot) {
     it.className = 'op-item'; void it.offsetWidth;
     it.innerHTML = S.kind === 'souls'
       ? `<div class="op-res"><img src="assets/ic_soul.webp?v=166" alt=""></div><div class="op-cap"><b class="op-n" style="visibility:hidden">+0</b><span style="visibility:hidden">${plural(S.n, 'душа', 'души', 'душ')}</span></div>`
-      : `<div class="op-flip"><div class="op-back"></div><div class="op-front card r-${rar}">${cardHTML(S.k)}</div></div><div class="op-cap"><b class="op-n">×${S.n}</b>${loot.fresh.includes(S.k) ? '<em class="new">Новая</em>' : ''}</div>`;
+      : `<div class="op-flip"><div class="op-back"></div><div class="op-front card r-${rar}">${cardHTML(S.k)}</div></div><div class="op-cap"><b class="op-n">×${S.n}</b><span class="op-rar r-${rar}">${RAR[rar]} · ${effTxt(S.k)}</span>${loot.fresh.includes(S.k) ? '<em class="new">Новая</em>' : ''}</div>`;
     // keep the reward (and its count) clear of the thrown-back lid of the 3D chest: lift it, and if there is no room, shrink it
     it.style.top = ''; it.style.scale = '';
     if (c3) { const top = c3.openTopPx(); if (top != null) { const h = it.offsetHeight, room = top - 14, k = Math.max(0.6, Math.min(1, room / h)); it.style.transformOrigin = '50% 0'; it.style.scale = k < 1 ? String(k) : ''; it.style.top = Math.max(0, Math.min(room - h * k, st.clientHeight * 0.06)) + 'px'; } }
@@ -808,7 +814,7 @@ async function chestFx(loot) {
   o.removeEventListener('pointerup', onTap); fx.stop(); if (c3) c3.dispose();
   const items = [`<div class="it"><div class="res1"><img src="assets/ic_soul.webp?v=166" alt=""><span>душ</span></div><b class="num">+${loot.souls + loot.conv}</b>${loot.conv ? `<span class="conv">из них ${loot.conv} — за лишние копии</span>` : ''}</div>`];
   for (const [k, n] of Object.entries(loot.cards).sort((a, b) => RARS.indexOf(CARDS[b[0]].rar) - RARS.indexOf(CARDS[a[0]].rar))) {
-    items.push(`<div class="it" style="animation-delay:${items.length * 0.07}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k)}${loot.fresh.includes(k) ? '<span class="new">Новая</span>' : ''}</div><b class="num">×${n}</b>${loot.over && loot.over[k] ? `<span class="conv">${loot.over[k] === n ? 'уже максимум' : `${loot.over[k]} лишних`} → в души</span>` : ''}</div>`);
+    items.push(`<div class="it" style="animation-delay:${items.length * 0.07}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k)}${loot.fresh.includes(k) ? '<span class="new">Новая</span>' : ''}</div><b class="num">×${n}</b><span class="lsub r-${CARDS[k].rar}"><i>${RAR[CARDS[k].rar]}</i>${effTxt(k)}</span>${loot.over && loot.over[k] ? `<span class="conv">${loot.over[k] === n ? 'уже максимум' : `${loot.over[k]} лишних`} → в души</span>` : ''}</div>`);
   }
   o.className = 'opener on'; delete o.dataset.stage; delete o.dataset.rar;
   o.innerHTML = `<div class="rays"></div><div class="ct">${CHESTS[loot.t].name} сундук</div><div class="loot">${items.join('')}</div><div class="row"><button class="gbtn primary gold" id="opOk"><span class="lbl">Забрать</span></button>${CARD_ORDER.some(canUp) ? '<button class="gbtn secondary" id="opCards"><span class="lbl sm">Улучшить карты</span></button>' : ''}</div>`;
@@ -833,7 +839,7 @@ function dCard(id, mark) {
   const bar = !have ? `<span class="dc-bar lock"><span class="tr"><em>${UI.lock}из сундука</em></span></span>`
     : max ? `<span class="dc-bar max"><span class="ua">${ICO.up}</span><span class="tr"><em>МАКС.</em></span></span>`
     : `<span class="dc-bar${up ? ' up' : n >= need ? ' full' : ''}"><span class="ua">${ICO.up}</span><span class="tr"><i style="width:${Math.min(100, n / need * 100)}%"></i><em class="num">${n}/${need}</em></span></span>`;
-  return `<button class="dc r-${c.rar}${up ? ' can' : ''}${have ? '' : ' locked'}${ind ? ' indeck' : ''}" data-card="${id}"><span class="card r-${c.rar}${up ? ' can' : ''}">${cardFrame(id, m.v, m.cls, '', null)}</span>${bar}</button>`;
+  return `<button class="dc r-${c.rar}${up ? ' can' : ''}${have ? '' : ' locked'}${ind ? ' indeck' : ''}" data-card="${id}"><span class="card r-${c.rar}${up ? ' can' : ''}${ind ? ' indeck' : ''}">${cardFrame(id, m.v, m.cls, '', null)}</span>${bar}</button>`;
 }
 function renderCards() {
   resBar(); fixDeck();
@@ -1059,11 +1065,11 @@ function openBeast() { if (!bxCircle) bxCircle = M.cur; renderBeast(); show('s-b
 function renderBeast() {
   const all = CIRCLES.flatMap((c) => c.demons.map((d, i) => beastState(c, i))), won = all.filter((s) => s === 'won').length;
   $('#bx-sum').innerHTML = `Изгнано <b>${won}</b> из ${all.length}`;
-  $('#bx-tabs').innerHTML = CIRCLES.map((c) => `<button class="bx-tab${c.id === bxCircle ? ' on' : ''}${circleOpen(c.id) ? '' : ' off'}" data-c="${c.id}"><span class="rn">${c.roman}</span><small>${c.name}</small></button>`).join('');
+  $('#bx-tabs').innerHTML = CIRCLES.map((c) => `<button class="bx-tab${c.id === bxCircle ? ' on' : ''}${circleOpen(c.id) ? '' : ' off'}" data-c="${c.id}"><span class="rn">${c.roman}</span><small>${c.name}</small>${circleOpen(c.id) ? '' : `<i class="bx-lock">${UI.lock}</i>`}</button>`).join('');
   const c = CIRCLES.find((x) => x.id === bxCircle) || CIRCLES[0];
   $('#bx-grid').innerHTML = `<div class="bx-cap">Круг ${c.roman} · ${c.name}${circleOpen(c.id) ? '' : ' · закрыт'}</div>` + c.demons.map((d, i) => {
     const s = beastState(c, i), known = s !== 'far';
-    return `<button class="bx-it ${s}${d.prince ? ' prince' : ''}" data-d="${d.id}"><span class="bx-win"><img src="assets/${artId(d.id)}.webp?v=182" alt="" loading="lazy"></span><img class="bx-fr" src="assets/frame_beast.webp?v=182" alt=""><b class="bx-nm">${known ? d.name : '???'}</b>${d.prince ? '<span class="bx-crown">Князь</span>' : ''}<span class="bx-st">${s === 'won' ? starsRow(M.stars[d.id] || 0) : s === 'met' ? '<em>не изгнан</em>' : `<em>${UI.lock}</em>`}</span></button>`;
+    return `<button class="bx-it ${s}${d.prince ? ' prince' : ''}" data-d="${d.id}"><span class="bx-win"><img src="assets/${artId(d.id)}.webp?v=182" alt="" loading="lazy"></span><img class="bx-fr" src="assets/frame_beast.webp?v=182" alt=""><b class="bx-nm">${known ? d.name : '???'}</b>${d.prince ? '<span class="bx-crown">Князь</span>' : ''}<span class="bx-st">${s === 'won' ? starsRow(M.stars[d.id] || 0) : s === 'met' ? '<em>не изгнан</em>' : `<em class="far">${UI.lock}<span>${circleOpen(c.id) ? `Демон ${i + 1} из ${c.demons.length}` : 'Круг закрыт'}</span></em>`}</span></button>`;
   }).join('');
 }
 $('#bx-tabs').addEventListener('click', (e) => { const b = e.target.closest('.bx-tab'); if (!b) return; buzz(5); bxCircle = +b.dataset.c; renderBeast(); });
@@ -1077,7 +1083,7 @@ $('#bx-grid').addEventListener('click', (e) => {
     <div class="bx-stats"><span><i>Здоровье</i><b class="num">${d.hp}</b></span><span><i>Ходы по кругу</i><b>${d.moves.map((m, k) => `${k + 1}. ${moveLine(m)}`).join('<br>')}</b></span></div>
     <div class="bx-tip"><i>Совет охотника</i>${d.tip}</div>
     <div class="bx-rec">${s === 'won' ? `${starsRow(M.stars[d.id] || 0)}<span>Лучший бой: <b class="num">${best || '—'}</b> ${best ? plural(best, 'ход', 'хода', 'ходов') : ''} · на 3★ — за ${d.best} ${plural(d.best, 'ход', 'хода', 'ходов')}</span>` : '<span>Ещё не изгнан</span>'}</div>
-    <div class="mrow">${s === 'met' || s === 'won' ? `<button class="gbtn primary" id="bx-go"><span class="lbl">В бой</span></button>` : ''}${mClose}</div></div>`);
+    <div class="mrow">${s === 'met' || s === 'won' ? `<button class="gbtn primary fight" id="bx-go"><span class="lbl">В бой</span></button>` : ''}${mClose}</div></div>`);
   const go = $('#bx-go'); if (go) go.addEventListener('click', () => { closeModal(); M.cur = c.id; selIdx = i; save(); openLair(); });
 });
 
@@ -1087,7 +1093,10 @@ async function openFriends() { show('s-friends'); resBar(); renderFriends(); if 
 function frLink() { const me = FR && FR.me; return FR && FR.bot && me ? `https://t.me/${FR.bot}?start=r${me.id}` : ''; }
 function renderFriends() {
   const el = $('#fr-body');
-  if (!TGI) { el.innerHTML = `<div class="fr-empty plaque"><h3>Братство охотников</h3><p>Друзья, подарки и рейтинг работают в Telegram. Открой игру через бота — и зови друзей.</p></div>`; return; }
+  if (!TGI) {
+    el.innerHTML = `<div class="fr-hero"><h2>Братство охотников</h2><p>Друзья, подарки и рейтинг работают в Telegram. Открой игру через бота — и зови друзей в охоту на демонов.</p>${BOT_NAME ? `<a class="fbtn red fr-inv" href="https://t.me/${BOT_NAME}" target="_blank" rel="noopener">Открыть в Telegram</a>` : ''}</div>`;
+    return;
+  }
   if (!FR) { el.innerHTML = `<div class="fr-empty plaque"><p>Собираем братство…</p></div>`; return; }
   const pend = FR.gifts.length * FR.giftSouls + FR.rewards.reduce((a, r) => a + r.souls, 0), pb = FR.rewards.reduce((a, r) => a + r.brim, 0);
   const lv = (p) => hunterLv(p.xp).L;

@@ -153,7 +153,7 @@ def check_init(init):
 
 # ---------------- game config (balance + news) ----------------
 def config():
-    return {'bal': kv('bal', {}), 'news': kv('news', None)}
+    return {'bal': kv('bal', {}), 'news': kv('news', None), 'bot': kv('bot_name', '')}
 
 
 # ---------------- telegram ----------------
