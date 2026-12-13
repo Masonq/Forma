@@ -326,7 +326,7 @@ function cardFrame(id, val, cls, sub, have) {
   const c = CARDS[id], L = M.cards[id] ? M.cards[id].lv : 1;
   const req = []; Object.entries(c.req).forEach(([s, n]) => { for (let i = 0; i < n; i++) req.push([s, (have[s] || 0) > i]); });
   // the rune row is always centred on the plaque, whatever the number of runes (1–4)
-  const runes = req.map(([s, ok], i) => `<span class="rune${ok ? ' ok' : ''}" style="left:${50 + (i - (req.length - 1) / 2) * (req.length > 3 ? 17 : 20)}%;width:${req.length > 3 ? 16 : 18}%"><img src="assets/rune_socket.webp?v=172" alt="">${glyph(s, ok)}</span>`).join('');
+  const runes = req.map(([s, ok], i) => `<span class="rune${ok ? ' ok' : ''}" style="left:${50 + (i - (req.length - 1) / 2) * (req.length > 3 ? 17 : 20)}%;width:${req.length > 3 ? 16 : 18}%"><img class="sk" src="assets/rune_socket.webp?v=172" alt=""><img class="rg" src="assets/rune_${s}.webp?v=175" alt=""></span>`).join('');
   let pips = ''; for (let i = 1; i <= MAX_LV; i++) pips += `<b${i <= L ? ' class="on"' : ''}></b>`;
   return `<div class="win"><img class="art" src="assets/cf_${id}.webp?v=172" alt=""></div><img class="fr" src="assets/cframe_${c.rar}.webp?v=172" alt="">`
     + `<div class="med"><img src="assets/${MEDAL[cls] || 'med_red'}.webp?v=172" alt=""><span class="num">${val}</span></div>`
@@ -341,7 +341,7 @@ function cardHTML(id, o = {}) {
 }
 
 /* ================= loading ================= */
-const ASSETS = ['cframe_common', 'cframe_rare', 'cframe_epic', 'cframe_legend', 'med_red', 'med_blue', 'med_gold', 'lvl_tag', 'rune_socket', ...Object.keys(CARDS).map((k) => 'cf_' + k), 'bg_lair', 'bg_battle', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
+const ASSETS = ['cframe_common', 'cframe_rare', 'cframe_epic', 'cframe_legend', 'med_red', 'med_blue', 'med_gold', 'lvl_tag', 'rune_socket', 'rune_blade', 'rune_fire', 'rune_seal', 'rune_eye', ...Object.keys(CARDS).map((k) => 'cf_' + k), 'bg_lair', 'bg_battle', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
   'face_blade', 'face_fire', 'face_seal', 'face_eye', 'altar_front', 'ui_round', ...CIRCLES.filter((c) => circleOpen(c.id)).flatMap((c) => c.demons).flatMap((d) => [artId(d.id), artId(d.id) + '2', 'hall_' + artId(d.id)]), ...CH_ORDER.flatMap((t) => [CHESTS[t].img, CHESTS[t].img + '_o']), ...CARD_ORDER.map((k) => CARDS[k].art), 'ev_night', 'ev_moon', 'promo_mammon', 'chest_open', 'ui_chalice', ...SYM.map((k) => 'dsym_' + k)].map((n) => `assets/${n}.webp?v=166`)
   .concat(['assets/lair_altar.png?v=166', 'assets/lair_shelf.png?v=166', 'assets/btn_main.png?v=166', 'assets/btn_gold.png?v=166', 'assets/btn_dark.png?v=166']);
 const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Точим клинки…', 'Тасуем карты…', 'Будим демонов…'];
