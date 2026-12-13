@@ -1013,7 +1013,7 @@ function layoutHand() {
   const fan = $('#fan'), els = [...fan.children], n = els.length; if (!n) return;
   fan.classList.toggle('n6', n >= 6);   // a full hand of 6 uses slimmer cards so each one shows more
   const W = (fan.clientWidth || 360) - 16, cw = els[0].offsetWidth || Math.min(W * 0.26, 106);
-  const step = Math.min(cw * 0.72, (W - cw) / Math.max(1, n - 1)), gap = handFocus >= 0 ? Math.max(0, cw * 0.95 - step) : 0;
+  const step = Math.min(cw * 0.72, (W - cw) / Math.max(1, n - 1)), gap = 0;   // the lifted card grows in place: its neighbours do not move apart, so no empty hole is left under it
   // While rolls remain the fan keeps its order and playable cards only light up.
   // Out of rolls (or after the first card): playable cards move to the middle, keeping their side
   // (a single card on the left half goes to the left-middle slot, on the right half to the right-middle), the rest shrink aside.
@@ -1048,7 +1048,7 @@ function layoutHand() {
     const s = slot[i], kk = s - c0;
     let x = final ? fx[i] : kk * step, y = Math.abs(kk) * Math.abs(kk) * 1.6, rot = kk * 2.2, sc = 1, z = 10 + s;  // plain fan order: each card lies over the one to its left
     if (fs >= 0) { if (s < fs) x -= gap * 0.55; if (s > fs) x += gap * 0.55; }
-    if (i === handFocus) { y -= cw * 0.42; rot = 0; sc = 1.16; z = 60; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
+    if (i === handFocus) { y -= cw * 0.12; rot = 0; sc = 1.22; z = 60; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
     else if (can[i] && final) { y = -10 + cw * 1.4 * (1 - scm) / 2; rot = 0; sc = scm; z = 40 + s; }
     else if (final) { sc = 0.84; y += 16; z = 10 + (x < 0 ? s : n - s); }
     el.classList.toggle('dimmed', final && !can[i] && i !== handFocus);

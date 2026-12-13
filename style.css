@@ -2106,3 +2106,9 @@ html{font-variant-numeric:lining-nums}
 .dc .dc-bar{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;margin:0 4%}
 .dc.locked>.card{filter:grayscale(.85) brightness(.6)}
 .cm-card .card{width:min(52vw,210px)!important}
+/* bigger battle hand (13 Dec 2026) */
+.fan .card{width:min(32vw,132px)!important}
+.fan.n6 .card{width:min(28.5vw,118px)!important}
+#s-battle .fan{height:clamp(185px,25vh,225px)!important}
+@media (max-height:700px){.fan .card{width:min(27vw,106px)!important}.fan.n6 .card{width:min(24vw,94px)!important}#s-battle .fan{height:150px!important}}
+#s-battle .fan .card{bottom:14px!important}
