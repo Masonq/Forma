@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=181';
+import { Bowl } from './table3d.js?v=183';
 import { Ambient } from './ambient.js?v=155';
 import { Fx, COL } from './fx.js?v=155';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
@@ -1176,12 +1176,22 @@ function layoutHand() {
     pack(left, -edge, Math.max(-edge, Math.min(inL, -edge + cs * 0.55 * Math.max(0, left.length - 1))));
     pack(right, Math.min(edge, Math.max(inR, edge - cs * 0.55 * Math.max(0, right.length - 1))), edge);
   }
+  // a picked-up side card in the final layout does not lie over the collected cards: it and the collected ones
+  // stand side by side, centred; when the screen is too narrow the collected ones shrink to make room
+  let fxF = null, midX = null, midK = 1;
+  if (final && handFocus >= 0 && !can[handFocus]) {
+    const fw = cw * 1.1, mids = els.map((e, i) => i).filter((i) => can[i]), mw = cw * scm;
+    const mL = Math.min(...mids.map((i) => fx[i])) - mw / 2, mR = Math.max(...mids.map((i) => fx[i])) + mw / 2, left = fx[handFocus] < 0;
+    const room = W + 10; midK = Math.min(1, (room - fw - 6) / (mR - mL)); const mwid = (mR - mL) * midK, start = -(fw + 6 + mwid) / 2;
+    const m0 = left ? start + fw + 6 : start; fxF = left ? start + fw / 2 : start + mwid + 6 + fw / 2;
+    midX = (i) => m0 + (fx[i] - mL) * midK;
+  }
   els.forEach((el, i) => {
     const s = slot[i], kk = s - c0;
-    let x = final ? fx[i] : kk * step, y = Math.abs(kk) * Math.abs(kk) * 1.6, rot = kk * 2.2, sc = 1, z = 10 + s;  // plain fan order: each card lies over the one to its left
+    let x = final ? (midX && can[i] ? midX(i) : fx[i]) : kk * step, y = Math.abs(kk) * Math.abs(kk) * 1.6, rot = kk * 2.2, sc = 1, z = 10 + s;  // plain fan order: each card lies over the one to its left
     if (fs >= 0) { if (s < fs) x -= gap * 0.55; if (s > fs) x += gap * 0.55; }
-    if (i === handFocus) { y -= cw * 0.04; rot = 0; sc = 1.1; z = 60; const lim = W / 2 - cw * 0.58 - 2; x = Math.max(-lim, Math.min(lim, x)); }
-    else if (can[i] && final) { y = -10 + cw * 1.4 * (1 - scm) / 2; rot = 0; sc = scm; z = 40 + s; }
+    if (i === handFocus) { y -= cw * 0.04; rot = 0; sc = 1.1; z = 60; const lim = W / 2 - cw * 0.58 - 2; x = fxF !== null ? fxF : Math.max(-lim, Math.min(lim, x)); }
+    else if (can[i] && final) { sc = scm * (midX ? midK : 1); y = -10 + cw * 1.4 * (1 - sc) / 2; rot = 0; z = 40 + s; }
     else if (final) { sc = 0.84; y += 16; z = 10 + (x < 0 ? s : n - s); }
     el.classList.toggle('dimmed', final && !can[i] && i !== handFocus);
     el.classList.toggle('blink', can[i] && !final);
