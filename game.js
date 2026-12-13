@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=184';
+import { Bowl } from './table3d.js?v=185';
 import { Ambient } from './ambient.js?v=155';
 import { Fx, COL } from './fx.js?v=155';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
@@ -675,20 +675,20 @@ function chestModal(i) {
     if (!going && !busy) btns += `<button class="gbtn secondary" id="chTime"><span class="lbl sm">${UI.hourglass}Таймер · ${fmtLeft(C.min * 6e4)}</span></button>`;
     btns += `<button class="gbtn primary gold" id="chKey"${M.keys < 1 ? ' disabled' : ''}><span class="lbl sm"><img class="li" src="assets/ic_key.webp?v=166" alt="">Ключ · ${M.keys} шт.</span></button>`;
     btns += `<button class="gbtn secondary gold" id="chBrim"${M.brim < speedCost(c) ? ' disabled' : ''}><span class="lbl sm"><img class="li" src="assets/ic_brim.webp?v=166" alt="">Сера · ${speedCost(c)}</span></button>`;
-    if (j >= 0) btns += `<button class="gbtn secondary" id="chMerge"><span class="lbl sm">Слить два → ${CHESTS[C.next].name}</span></button>`;
+    if (j >= 0) btns += `<button class="gbtn secondary" id="chMerge"><span class="lbl sm">Перековать два → ${CHESTS[C.next].name}</span></button>`;
   }
   modal(`<div class="chestbox cm"><img src="assets/${C.img}.webp?v=184" alt=""></div><h2>${C.name} сундук</h2>
     <div class="chest-meta"><span>${UI.cards}<b class="num">${C.cards}</b> ${plural(C.cards, 'карта', 'карты', 'карт')}</span><span><img src="assets/ic_soul.webp?v=166" alt=""><b class="num">${C.souls[0]}–${C.souls[1]}</b> душ</span></div>
     <div class="odds">${od}</div>${C.sure ? `<p class="sure">Гарантированно: ${RAR[C.sure].toLowerCase()} карта</p>` : ''}
     ${going ? `<p>Откроется через <b>${fmtLeft(c.u - Date.now())}</b></p>` : (!ready && busy ? '<p>Сейчас открывается другой сундук — дождись его или открой этот ключом.</p>' : '')}
-    ${!ready && !going && C.next && j < 0 ? `<p class="small">Получи второй такой же — сможешь слить их в ${CHESTS[C.next].name.toLowerCase()}.</p>` : ''}
+    ${!ready && !going && C.next && j < 0 ? `<p class="small">Получи второй такой же — сможешь перековать их в ${CHESTS[C.next].name.toLowerCase()}.</p>` : ''}
     <div class="mrow">${btns}<button class="gbtn secondary" id="chClose"><span class="lbl sm">Закрыть</span></button></div>`);
   const bind = (id, f) => { const b = document.getElementById(id); if (b) b.addEventListener('click', f); };
   bind('chClose', () => { closeModal(); renderChests(true); });
   bind('chTime', () => { c.u = Date.now() + C.min * 6e4; save(); toast(`Сундук откроется через ${fmtLeft(C.min * 6e4)}`); closeModal(); renderChests(true); });
   const go = (how) => { const loot = openChest(i, how); if (!loot) return toast('Не хватает'); closeModal(); resBar(); renderChests(true); chestFx(loot); };
   bind('chOpen', () => go('timer')); bind('chKey', () => go('key')); bind('chBrim', () => go('brim'));
-  bind('chMerge', () => { const k = canMerge(i); if (k < 0) return; M.chests[i] = { t: C.next, u: null }; M.chests[k] = null; save(); buzz([20, 40]); closeModal(); renderChests(true); toast(`Слияние! Теперь это ${CHESTS[C.next].name.toLowerCase()} сундук`); });
+  bind('chMerge', () => { const k = canMerge(i); if (k < 0) return; M.chests[i] = { t: C.next, u: null }; M.chests[k] = null; save(); buzz([20, 40]); closeModal(); renderChests(true); toast(`Перековка! Теперь это ${CHESTS[C.next].name.toLowerCase()} сундук`); });
 }
 // Chest opening: the chest falls in, the player taps it open, the lid flies off in a burst of light,
 // then every reward rises out of the chest one by one (cards flip, rare ones flare in their colour), then the summary.
