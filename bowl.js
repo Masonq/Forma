@@ -35,7 +35,7 @@ export class Bowl {
     sc.rotation.x = -Math.PI / 2; sc.position.set(CX, 0.002, CZ); sc.receiveShadow = true; this.scene.add(sc);
     this._physics();
     const L = new THREE.TextureLoader();
-    this.tex = {}; for (const s of ['blade', 'fire', 'seal', 'eye', 'skull', 'moon']) { const t = L.load(`${faceUrl}face_${s}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.tex[s] = t; }
+    this.tex = {}; for (const s of ['blade', 'fire', 'seal', 'eye', 'skull', 'moon']) { const t = L.load(`${faceUrl}face_${s}.webp?v=190`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.tex[s] = t; }
     this.geo = new RoundedBoxGeometry(DIE, DIE, DIE, 4, 0.15);
     this.dice = []; this.tweens = []; this.time = 0; this.last = performance.now();
     this.ray = new THREE.Raycaster();

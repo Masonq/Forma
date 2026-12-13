@@ -2,7 +2,7 @@
 // Two canvases: one between the background picture and the demon, one just in front of the demon (smoke).
 const BG = { w: 864, h: 1536 };
 let FX = {};
-fetch('assets/hall_fx.json?v=2').then((r) => r.json()).then((j) => (FX = j)).catch(() => {});
+fetch('assets/hall_fx.json?v=190').then((r) => r.json()).then((j) => (FX = j)).catch(() => {});
 const load = (src) => new Promise((ok) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => ok(null); i.src = src; });
 
 export class Ambient {
@@ -12,7 +12,7 @@ export class Ambient {
     this.t = 0; this.last = performance.now(); this.smoke = [];
     this.rnd = Array.from({ length: 64 }, () => ({ a: Math.random() * 100, b: Math.random() * 100 }));
     this.hall = null; this.glowImg = {}; this.win = document.createElement('canvas');
-    Promise.all([load('assets/clouds.png?v=166'), load('assets/smoke.png?v=166'), load('assets/win_baal.png?v=166')]).then(([c, s, m]) => {
+    Promise.all([load('assets/clouds.png?v=190'), load('assets/smoke.png?v=190'), load('assets/win_baal.png?v=190')]).then(([c, s, m]) => {
       this.clouds = c; this.puff = s; this.mask = m;
       this.loop = this.loop.bind(this); requestAnimationFrame(this.loop);
     });
@@ -21,7 +21,7 @@ export class Ambient {
   setHall(id, s, t) {
     if (this.hall !== id) { this.smoke = []; this.t0 = this.t; }
     this.hall = id; this.hs = s; this.ht = t;
-    if (!this.glowImg[id]) { this.glowImg[id] = 'loading'; load(`assets/glow_${id}.png?v=166`).then((i) => (this.glowImg[id] = i)); }
+    if (!this.glowImg[id]) { this.glowImg[id] = 'loading'; load(`assets/glow_${id}.png?v=190`).then((i) => (this.glowImg[id] = i)); }
   }
   fit() {
     const r = this.s.getBoundingClientRect(), dpr = Math.min(1.5, devicePixelRatio || 1);

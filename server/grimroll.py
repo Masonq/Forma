@@ -79,6 +79,20 @@ def player_card(uid, name, save):
     return {'id': uid, 'name': name, 'xp': int(s.get('xp') or 0), 'wins': int(s.get('wins') or 0), 'stars': int(stars), 'beaten': beaten}
 
 
+TOP = {'ts': 0, 'list': []}
+
+
+def top_players():
+    """Top 100 hunters by stars (then wins), rebuilt from the saves at most once a minute."""
+    if time.time() - TOP['ts'] > 60:
+        rows = q('SELECT id, name, save FROM users WHERE banned=0 AND save IS NOT NULL')
+        cards = [player_card(r['id'], r['name'], r['save']) for r in rows]
+        cards = [c for c in cards if c['wins'] > 0]
+        cards.sort(key=lambda c: (-c['stars'], -c['wins'], -c['xp']))
+        TOP['list'], TOP['ts'] = cards, time.time()
+    return TOP['list']
+
+
 def friends_of(uid):
     today = int(time.time() // DAY)
     rows = q('SELECT u.id, u.name, u.save FROM friends f JOIN users u ON u.id=f.b WHERE f.a=? AND u.banned=0', uid)
@@ -406,6 +420,10 @@ class H(BaseHTTPRequestHandler):
             if p == '/friends' and m == 'GET':
                 me = q('SELECT name, save FROM users WHERE id=?', uid)[0]
                 d = friends_of(uid); d['me'] = player_card(uid, me['name'], me['save']); return self.send(200, d)
+            if p == '/friends/top' and m == 'GET':
+                lst = top_players(); pos = next((i + 1 for i, c in enumerate(lst) if c['id'] == uid), None)
+                me = q('SELECT name, save FROM users WHERE id=?', uid)[0]
+                return self.send(200, {'top': lst[:100], 'me': player_card(uid, me['name'], me['save']), 'pos': pos, 'total': len(lst)})
             if p == '/friends/gift' and m == 'POST':
                 to = int(self.body().get('to') or 0)
                 if not q('SELECT 1 FROM friends WHERE a=? AND b=?', uid, to):

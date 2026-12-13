@@ -1,7 +1,7 @@
-import { Bowl } from './table3d.js?v=189';
-import { Ambient } from './ambient.js?v=155';
+import { Bowl } from './table3d.js?v=190';
+import { Ambient } from './ambient.js?v=190';
 import { Fx, COL } from './fx.js?v=155';
-import { EN } from './i18n_en.js?v=189';
+import { EN } from './i18n_en.js?v=190';
 // Language: Russian for ru/uk/be/kk Telegram users, English for everyone else; the choice in the menu is remembered.
 // Every Russian text in this file is written as T`…`: in English it is looked up in i18n_en.js (built by tools/i18n.py).
 const LANG = (() => { try { const s = localStorage.getItem('grim_lang'); if (s === 'ru' || s === 'en') return s; } catch {}
@@ -319,7 +319,7 @@ function dailyAdd(i, n) { const q = daily(); if (q.t[i] >= DAILY[i].need) return
 const dailyLeft = () => { const q = daily(); return DAILY.filter((_, i) => !q.c[i]).length; };
 const dailyClaimable = () => { const q = daily(); return DAILY.some((t, i) => !q.c[i] && q.t[i] >= t.need); };
 function giveRew(r) { M.souls += r.souls || 0; M.brim += r.brim || 0; M.keys += r.keys || 0; save(); }
-const rewHTML = (r) => r.souls ? `<img src="assets/ic_soul.webp?v=166" alt="">${r.souls}` : r.brim ? `<img src="assets/ic_brim.webp?v=166" alt="">${r.brim}` : r.keys ? `<img src="assets/ic_key.webp?v=166" alt="">${r.keys}` : r.chest ? `<img src="assets/${CHESTS[r.chest].img}.webp?v=166" alt="">${CHESTS[r.chest].name}` : '';
+const rewHTML = (r) => r.souls ? `<img src="assets/ic_soul.webp?v=190" alt="">${r.souls}` : r.brim ? `<img src="assets/ic_brim.webp?v=190" alt="">${r.brim}` : r.keys ? `<img src="assets/ic_key.webp?v=190" alt="">${r.keys}` : r.chest ? `<img src="assets/${CHESTS[r.chest].img}.webp?v=190" alt="">${CHESTS[r.chest].name}` : '';
 const rewText = (r) => r.souls ? `${r.souls} ${plural(r.souls, T`душа`, T`души`, T`душ`)}` : r.brim ? T`${r.brim} серы` : r.keys ? `${r.keys} ${plural(r.keys, T`ключ`, T`ключа`, T`ключей`)}` : r.chest ? T`${CHESTS[r.chest].name.toLowerCase()} сундук` : '';
 function giveChest(t) { const i = M.chests.findIndex((c) => !c); if (i < 0) { const s = Math.round(CHESTS[t].souls[1] * 0.3); M.souls += s; save(); return { lost: true, souls: s }; } M.chests[i] = { t, u: null }; save(); return { slot: i }; }
 const unlocking = () => M.chests.some((c) => c && c.u && c.u > Date.now());
@@ -398,11 +398,11 @@ function cardFrame(id, val, cls, sub, have) {
   const c = CARDS[id], L = M.cards[id] ? M.cards[id].lv : 1;
   const req = []; Object.entries(c.req).forEach(([s, n]) => { for (let i = 0; i < n; i++) req.push([s, have ? ((have[s] || 0) > i ? ' ok' : ' no') : '']); });
   // the rune row is always centred on the plaque, whatever the number of runes (1–4)
-  const runes = req.map(([s, ok], i) => `<span class="rune${ok}" style="left:${50 + (i - (req.length - 1) / 2) * (req.length > 3 ? 17 : 20)}%;width:${req.length > 3 ? 16 : 18}%"><img class="sk" src="assets/rune_socket.webp?v=${CV}" alt=""><img class="rg" src="assets/rune_${s}.webp?v=${CV}" alt=""></span>`).join('');
+  const runes = req.map(([s, ok], i) => `<span class="rune${ok}" style="left:${50 + (i - (req.length - 1) / 2) * (req.length > 3 ? 17 : 20)}%;width:${req.length > 3 ? 16 : 18}%"><img class="sk" src="assets/rune_socket.webp?v=190" alt=""><img class="rg" src="assets/rune_${s}.webp?v=190" alt=""></span>`).join('');
   let pips = ''; for (let i = 1; i <= MAX_LV; i++) pips += `<b${i <= L ? ' class="on"' : ''}></b>`;
-  return `<div class="win"><img class="art" src="assets/cf_${id}.webp?v=${CV}" alt=""></div><img class="fr" src="assets/cframe_${c.rar}.webp?v=${CV}" alt="">`
+  return `<div class="win"><img class="art" src="assets/cf_${id}.webp?v=190" alt=""></div><img class="fr" src="assets/cframe_${c.rar}.webp?v=190" alt="">`
     + `<div class="med"><img src="assets/${MEDAL[cls] || 'med_red'}.webp?v=${CV}" alt=""><span class="num">${val}</span></div>`
-    + `<div class="lvl"><img src="assets/lvl_tag.webp?v=${CV}" alt=""><span class="pips">${pips}</span></div>`
+    + `<div class="lvl"><img src="assets/lvl_tag.webp?v=190" alt=""><span class="pips">${pips}</span></div>`
     + `<div class="nm${c.name.length >= 12 ? ' l2' : c.name.length >= 10 ? ' l1' : ''}">${c.name}</div>${sub ? `<div class="sub">${sub}</div>` : ''}<div class="runes" style="--rn:${req.length}">${runes}</div>`;
 }
 // cards whose new full-size art is drawn (assets/cf_<id>.webp?v=166); the rest still show the small icon art in the window
@@ -413,20 +413,35 @@ function cardHTML(id, o = {}) {
 }
 
 /* ================= loading ================= */
-// card parts share one version (CV) in the preload and in cardFrame — the same URL, so nothing is fetched twice and no socket shows empty
-const CV = 188;
-const ASSETS = ['cframe_common', 'cframe_rare', 'cframe_epic', 'cframe_legend', 'med_red', 'med_blue', 'med_gold', 'med_green', 'lvl_tag', 'rune_socket', ...SYM.map((s) => 'rune_' + s), ...Object.keys(CARDS).map((k) => 'cf_' + k)].map((n) => `assets/${n}.webp?v=${CV}`).concat(['bg_lair', 'bg_battle', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
-  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'face_skull', 'face_moon', 'altar_front', 'ui_round', ...CIRCLES.filter((c) => circleOpen(c.id)).flatMap((c) => c.demons).flatMap((d) => [artId(d.id), artId(d.id) + '2', 'hall_' + artId(d.id)]), ...CH_ORDER.flatMap((t) => [CHESTS[t].img, CHESTS[t].img + '_o']), 'ev_night', 'ev_moon', 'promo_mammon', 'chest_open', 'ui_chalice', ...SYM.map((k) => 'dsym_' + k)].map((n) => `assets/${n}.webp?v=166`))
-  .concat(['assets/lair_altar.png?v=166', 'assets/lair_shelf.png?v=166', 'assets/btn_main.png?v=166', 'assets/btn_gold.png?v=166', 'assets/btn_dark.png?v=166']);
+// Every picture of the game has one version (AV) in every URL, so the loading screen fetches each file once and the game then takes it from the cache.
+// To refresh pictures after changing them: replace ?v=190 everywhere (game.js, style.css, index.html, ambient.js, table3d.js, bowl.js) and AV here.
+const AV = 190, CV = AV, FOES_ART = ['foe_a', 'foe_b', 'foe_c', 'foe_d'];
+// all pictures: what the data names (cards, demons, chests, circles, leagues, duel hunters) + every literal assets/… name in game.js and style.css
+async function allAssets() {
+  const n = new Set(['cframe_common', 'cframe_rare', 'cframe_epic', 'cframe_legend', 'med_red', 'med_blue', 'med_gold', 'med_green', 'lvl_tag', 'rune_socket']);
+  SYM.forEach((s) => ['rune_', 'face_', 'dsym_'].forEach((p) => n.add(p + s)));
+  Object.keys(CARDS).forEach((k) => n.add('cf_' + k));
+  DEMONS.forEach((d) => [artId(d.id), artId(d.id) + '2', 'hall_' + artId(d.id)].forEach((x) => n.add(x)));
+  CH_ORDER.forEach((t) => [CHESTS[t].img, CHESTS[t].img + '_o', `op_${t}_c`, `op_${t}_o`].forEach((x) => n.add(x)));
+  CIRCLES.forEach((c) => c.promo && n.add(c.promo)); n.add(NEXT_CIRCLE.promo);
+  LG.forEach((l) => n.add('lg_' + l)); FOES_ART.forEach((f) => [f, f + '2', 'hall_' + f].forEach((x) => n.add(x)));
+  const urls = new Set([...n].map((x) => `assets/${x}.webp?v=${AV}`));
+  DEMONS.forEach((d) => urls.add(`assets/glow_${artId(d.id)}.png?v=${AV}`));
+  try {
+    const txt = (await Promise.all([fetch(import.meta.url).then((r) => r.text()), fetch((document.querySelector('link[rel=stylesheet]') || {}).href || 'style.css').then((r) => r.text()).catch(() => '')])).join('\n');
+    for (const m of txt.matchAll(/assets\/([A-Za-z0-9_]+\.(?:webp|png|jpg))\?v=/g)) urls.add(`assets/${m[1]}?v=${AV}`);
+  } catch {}
+  return [...urls];
+}
 const HINTS = [T`Зажигаем свечи…`, T`Чертим печати…`, T`Точим клинки…`, T`Тасуем карты…`, T`Будим демонов…`];
 async function boot() {
   // the bar fills smoothly towards the real progress (assets + fonts); it never jumps straight to 100%
   const fill = $('#lfill'), hint = $('#lhint'), pct = $('#lpct');
-  let done = 0, fonts = 0, shown = 0, last = performance.now(), fin;
+  let done = 0, total = 0, fonts = 0, shown = 0, last = performance.now(), fin;
   const finished = new Promise((r) => (fin = r));
   const tick = (t) => {
     const dt = Math.min(0.05, (t - last) / 1000); last = t;
-    const target = 4 + (done / ASSETS.length) * 84 + fonts * 12;
+    const target = 4 + (total ? done / total : 0) * 84 + fonts * 12;
     shown = Math.min(target, shown + dt * (shown < 70 ? 46 : 30));
     fill.style.width = shown.toFixed(1) + '%'; pct.textContent = Math.floor(shown) + '%';
     hint.textContent = HINTS[Math.min(HINTS.length - 1, Math.floor(shown / 100 * HINTS.length))];
@@ -435,7 +450,13 @@ async function boot() {
   requestAnimationFrame(tick);
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => (fonts = 1));
   setTimeout(() => (fonts = 1), 4000);
-  ASSETS.forEach((src) => { const i = new Image(); i.onload = i.onerror = () => done++; i.src = src; });
+  // every picture of the game, 8 at a time; the 3D chest module and the fonts on the side
+  allAssets().then((list) => {
+    total = list.length; let k = 0;
+    const next = () => { if (k >= list.length) return; const i = new Image(); i.decoding = 'async'; i.onload = i.onerror = () => { done++; next(); }; i.src = list[k++]; };
+    for (let w = 0; w < 8; w++) next();
+  });
+  chest3dMod().catch(() => {});
   const cloud = Promise.race([cloudInit(), wait(3000)]);
   await finished; await cloud; await wait(250);
   // one-time gift: a ready iron chest, to see the new 3D chest opening
@@ -463,7 +484,7 @@ const ICO = {
 };
 const NAVIMG = { shop: 'nav_shop', cards: 'nav_cards', lair: 'nav_fight', bestiary: 'nav_beast', friends: 'nav_friends' };
 const NAV = [['shop', T`Лавка`, ICO.shop], ['cards', T`Карты`, ICO.cards], ['lair', T`Бой`, ICO.fight], ['bestiary', T`Бестиарий`, ICO.book], ['friends', T`Друзья`, ICO.friends]];
-document.querySelectorAll('.gnav').forEach((n) => { n.innerHTML = NAV.map(([t, l, ic]) => `<button data-tab="${t}" class="t-${t}${t === n.dataset.on ? ' on' : ''}"><span class="ni"><img src="assets/${NAVIMG[t]}.png?v=166" alt=""></span><span class="nl">${l}</span></button>`).join(''); });
+document.querySelectorAll('.gnav').forEach((n) => { n.innerHTML = NAV.map(([t, l, ic]) => `<button data-tab="${t}" class="t-${t}${t === n.dataset.on ? ' on' : ''}"><span class="ni"><img src="assets/${NAVIMG[t]}.png?v=190" alt=""></span><span class="nl">${l}</span></button>`).join(''); });
 document.addEventListener('click', (e) => {
   const b = e.target.closest('.gnav button'); if (!b) return; const t = b.dataset.tab; buzz(5);
   if (t === b.parentElement.dataset.on) return;
@@ -479,7 +500,7 @@ function openLair() {
 // a new circle opened after its prince fell: the lair moves to it and says so
 let newCircle = null;
 function circleModal(c) {
-  modal(T`<div class="evimg wide"><img src="assets/${c.promo}.webp?v=181" alt=""></div><h2>Круг ${c.roman} · ${c.name}</h2><p>Врата открыты. ${c.demons.map((d) => d.name).join(', ').replace(/, ([^,]*)$/, T` и $1`)} ждут тебя — у каждого своё правило.</p><p class="small">Награды круга щедрее: сундуки на ступень лучше, больше душ и серы, свой путь круга. Вернуться в прошлый круг — стрелками под именем демона.</p><div class="mrow"><button class="gbtn gold" data-a="resume"><span class="lbl">В круг</span></button></div>`);
+  modal(T`<div class="evimg wide"><img src="assets/${c.promo}.webp?v=190" alt=""></div><h2>Круг ${c.roman} · ${c.name}</h2><p>Врата открыты. ${c.demons.map((d) => d.name).join(', ').replace(/, ([^,]*)$/, T` и $1`)} ждут тебя — у каждого своё правило.</p><p class="small">Награды круга щедрее: сундуки на ступень лучше, больше душ и серы, свой путь круга. Вернуться в прошлый круг — стрелками под именем демона.</p><div class="mrow"><button class="gbtn gold" data-a="resume"><span class="lbl">В круг</span></button></div>`);
   buzz([20, 40, 60]); if (pendingLv) $('#mbox').querySelector('[data-a]').addEventListener('click', () => setTimeout(lvUpModal, 200), { once: true });
 }
 function stepCircle(dir) {
@@ -527,9 +548,9 @@ function renderTimers() {
 }
 function renderBar() {
   const d = curDeck(); $('#l-deckn').textContent = M.dAct + 1;
-  const im = $('#l-deckimg'); if (d.length) { im.src = `assets/${CARDS[d[0]].art}.webp?v=178`; im.hidden = false; } else im.hidden = true;
+  const im = $('#l-deckimg'); if (d.length) { im.src = `assets/${CARDS[d[0]].art}.webp?v=190`; im.hidden = false; } else im.hidden = true;
   const q = daily();
-  $('#l-gift').innerHTML = q.x2 ? T`Дар дня: получен ${UI.check}` : T`Дар дня: <img src="assets/ic_soul.webp?v=166" alt="">×2 души`;
+  $('#l-gift').innerHTML = q.x2 ? T`Дар дня: получен ${UI.check}` : T`Дар дня: <img src="assets/ic_soul.webp?v=190" alt="">×2 души`;
   $('#l-gift').classList.toggle('got', q.x2);
   updDuelRail(); loadDuelBadge();
   const left = dailyLeft(); $('#l-dailyn').textContent = left; $('#l-dailyn').hidden = !left;
@@ -594,17 +615,17 @@ function claimPath() {
 }
 // «Дар ночи» / «Кровавая луна» / новый демон
 function nightGift() {
-  if (!nightReady()) return modal(T`<div class="evimg"><img src="assets/ev_night.webp?v=166" alt=""></div><h2>Дар ночи</h2><p>Каждые 18 часов — бесплатный сундук.</p><p>Следующий дар через <b>${fmtShort(M.night - Date.now())}</b></p><div class="mrow">${mClose}</div>`);
+  if (!nightReady()) return modal(T`<div class="evimg"><img src="assets/ev_night.webp?v=190" alt=""></div><h2>Дар ночи</h2><p>Каждые 18 часов — бесплатный сундук.</p><p>Следующий дар через <b>${fmtShort(M.night - Date.now())}</b></p><div class="mrow">${mClose}</div>`);
   const t = hunterLv().L >= 5 ? 'iron' : 'bone';
   M.night = Date.now() + NIGHT_MS; M.chests[4] = { t, u: null }; const loot = openChest(4, 'paid'); M.chests.length = 4; save(); resBar(); renderTimers(); buzz([20, 40]); chestFx(loot);
 }
 $('#ev-night').addEventListener('click', () => { buzz(6); nightGift(); });
-$('#ev-moon').addEventListener('click', () => { buzz(6); modal(T`<div class="evimg sq"><img src="assets/ev_moon.webp?v=166" alt=""></div><h2>Кровавая луна</h2><p>Раз в неделю, в субботу вечером, над собором встаёт кровавая луна: демоны сильнее, а награды — щедрее.</p><p>Событие скоро откроется. До следующей луны: <b>${fmtShort(moonNext() - Date.now())}</b></p><div class="mrow">${mClose}</div>`); });
+$('#ev-moon').addEventListener('click', () => { buzz(6); modal(T`<div class="evimg sq"><img src="assets/ev_moon.webp?v=190" alt=""></div><h2>Кровавая луна</h2><p>Раз в неделю, в субботу вечером, над собором встаёт кровавая луна: демоны сильнее, а награды — щедрее.</p><p>Событие скоро откроется. До следующей луны: <b>${fmtShort(moonNext() - Date.now())}</b></p><div class="mrow">${mClose}</div>`); });
 $('#promo').addEventListener('click', () => {
   buzz(6); const nx = CIRCLES.find((c) => !circleOpen(c.id));
-  if (!nx) return modal(T`<div class="evimg wide"><img src="assets/${NEXT_CIRCLE.promo}.webp?v=181" alt=""></div><h2>Круг ${NEXT_CIRCLE.roman} · ${NEXT_CIRCLE.name}</h2><p>За Кругом ${CIRCLES.at(-1).gen} пылает Круг ${NEXT_CIRCLE.gen}. Его демоны уже точат когти.</p><p class="small">Скоро — в следующих обновлениях.</p><div class="mrow">${mClose}</div>`);
+  if (!nx) return modal(T`<div class="evimg wide"><img src="assets/${NEXT_CIRCLE.promo}.webp?v=190" alt=""></div><h2>Круг ${NEXT_CIRCLE.roman} · ${NEXT_CIRCLE.name}</h2><p>За Кругом ${CIRCLES.at(-1).gen} пылает Круг ${NEXT_CIRCLE.gen}. Его демоны уже точат когти.</p><p class="small">Скоро — в следующих обновлениях.</p><div class="mrow">${mClose}</div>`);
   const pv = CIRCLES[CIRCLES.indexOf(nx) - 1], left = pv.demons.length - prog(pv), prince = pv.demons.at(-1);
-  modal(T`<div class="evimg wide"><img src="assets/${nx.promo}.webp?v=181" alt=""></div><h2>Круг ${nx.roman} · ${nx.name}</h2><p>За Кругом ${pv.gen} ждёт ${nx.demons.at(-1).name}, ${nx.demons.at(-1).sub}, и его свита: ${nx.demons.slice(0, -1).map((d) => d.name).join(', ').replace(/, ([^,]*)$/, T` и $1`)}. Новые правила, сундуки на ступень лучше, больше душ и серы.</p><p class="small">${left > 1 ? T`Осталось победить ${left} ${plural(left, T`демона`, T`демонов`, T`демонов`)} Круга ${pv.gen}.` : T`Победи ${prince.gen} — и врата откроются.`}</p><div class="mrow">${mClose}</div>`);
+  modal(T`<div class="evimg wide"><img src="assets/${nx.promo}.webp?v=190" alt=""></div><h2>Круг ${nx.roman} · ${nx.name}</h2><p>За Кругом ${pv.gen} ждёт ${nx.demons.at(-1).name}, ${nx.demons.at(-1).sub}, и его свита: ${nx.demons.slice(0, -1).map((d) => d.name).join(', ').replace(/, ([^,]*)$/, T` и $1`)}. Новые правила, сундуки на ступень лучше, больше душ и серы.</p><p class="small">${left > 1 ? T`Осталось победить ${left} ${plural(left, T`демона`, T`демонов`, T`демонов`)} Круга ${pv.gen}.` : T`Победи ${prince.gen} — и врата откроются.`}</p><div class="mrow">${mClose}</div>`);
 });
 // profile, news, menu
 function profileModal() {
@@ -702,12 +723,12 @@ function chestModal(i) {
   if (ready) btns = T`<button class="gbtn primary gold" id="chOpen"><span class="lbl">Открыть</span></button>`;
   else {
     if (!going && !busy) btns += T`<button class="gbtn secondary" id="chTime"><span class="lbl sm">${UI.hourglass}Таймер · ${fmtLeft(C.min * 6e4)}</span></button>`;
-    btns += T`<button class="gbtn primary gold" id="chKey"${M.keys < 1 ? ' disabled' : ''}><span class="lbl sm"><img class="li" src="assets/ic_key.webp?v=166" alt="">Ключ · ${M.keys} шт.</span></button>`;
-    btns += T`<button class="gbtn secondary gold" id="chBrim"${M.brim < speedCost(c) ? ' disabled' : ''}><span class="lbl sm"><img class="li" src="assets/ic_brim.webp?v=166" alt="">Сера · ${speedCost(c)}</span></button>`;
+    btns += T`<button class="gbtn primary gold" id="chKey"${M.keys < 1 ? ' disabled' : ''}><span class="lbl sm"><img class="li" src="assets/ic_key.webp?v=190" alt="">Ключ · ${M.keys} шт.</span></button>`;
+    btns += T`<button class="gbtn secondary gold" id="chBrim"${M.brim < speedCost(c) ? ' disabled' : ''}><span class="lbl sm"><img class="li" src="assets/ic_brim.webp?v=190" alt="">Сера · ${speedCost(c)}</span></button>`;
     if (j >= 0) btns += T`<button class="gbtn secondary" id="chMerge"><span class="lbl sm">Перековать два → ${CHESTS[C.next].name}</span></button>`;
   }
-  modal(T`<div class="chestbox cm"><img src="assets/${C.img}.webp?v=184" alt=""></div><h2>${C.name} сундук</h2>
-    <div class="chest-meta"><span>${UI.cards}<b class="num">${C.cards}</b> ${plural(C.cards, T`карта`, T`карты`, T`карт`)}</span><span><img src="assets/ic_soul.webp?v=166" alt=""><b class="num">${C.souls[0]}–${C.souls[1]}</b> душ</span></div>
+  modal(T`<div class="chestbox cm"><img src="assets/${C.img}.webp?v=190" alt=""></div><h2>${C.name} сундук</h2>
+    <div class="chest-meta"><span>${UI.cards}<b class="num">${C.cards}</b> ${plural(C.cards, T`карта`, T`карты`, T`карт`)}</span><span><img src="assets/ic_soul.webp?v=190" alt=""><b class="num">${C.souls[0]}–${C.souls[1]}</b> душ</span></div>
     <div class="odds">${od}</div>${C.sure ? T`<p class="sure">Гарантированно: ${RAR[C.sure].toLowerCase()} карта</p>` : ''}
     ${going ? T`<p>Откроется через <b>${fmtLeft(c.u - Date.now())}</b></p>` : (!ready && busy ? T`<p>Сейчас открывается другой сундук — дождись его или открой этот ключом.</p>` : '')}
     ${!ready && !going && C.next && j < 0 ? T`<p class="small">Получи второй такой же — сможешь перековать их в ${CHESTS[C.next].name.toLowerCase()}.</p>` : ''}
@@ -765,7 +786,7 @@ async function chestFx(loot) {
   for (const [k, n] of Object.entries(loot.cards).sort((a, b) => RARS.indexOf(CARDS[a[0]].rar) - RARS.indexOf(CARDS[b[0]].rar))) steps.push({ kind: 'card', k, n });
   o.innerHTML = T`<div class="rays"></div><div class="op-flash"></div><button class="op-skip">Пропустить</button>
     <div class="ct" id="opT">${CHESTS[loot.from].name} сундук</div>
-    <div class="op-stage"><div class="op-glow"></div><div class="op-beam"></div><div class="op-chest drop" id="opCh" style="--mouth:${MOUTH[loot.from]}"><img class="cl" src="assets/op_${loot.from}_c.webp?v=166" alt=""><img class="opn" src="assets/op_${loot.from}_o.webp?v=166" alt=""></div><div class="op-item" id="opIt"></div></div>
+    <div class="op-stage"><div class="op-glow"></div><div class="op-beam"></div><div class="op-chest drop" id="opCh" style="--mouth:${MOUTH[loot.from]}"><img class="cl" src="assets/op_${loot.from}_c.webp?v=190" alt=""><img class="opn" src="assets/op_${loot.from}_o.webp?v=190" alt=""></div><div class="op-item" id="opIt"></div></div>
     <div class="op-left" id="opLeft"></div><div class="tap" id="opTap">Тап — открыть</div>`;
   o.className = 'opener on op2'; o.dataset.stage = 'drop';
   const fx = opSparks(o), ch = $('#opCh'), st = o.querySelector('.op-stage'), flash = o.querySelector('.op-flash');
@@ -793,7 +814,7 @@ async function chestFx(loot) {
     if (loot.path[q] !== loot.path[q - 1]) {
       const t = loot.path[q]; doFlash('#fff3d0', 0.9);
       if (c3) { const old = c3; c3 = null; try { c3 = await Promise.race([chest3dMod().then((m) => m.Chest3D.create(st, CH3D[t])), wait(2500).then(() => null)]); } catch (e) { c3 = null; } old.dispose(); if (c3) c3.pop(); else ch.style.visibility = ''; }
-      ch.querySelector('.cl').src = `assets/op_${t}_c.webp?v=166`; ch.querySelector('.opn').src = `assets/op_${t}_o.webp?v=166`; ch.style.setProperty('--mouth', MOUTH[t]);
+      ch.querySelector('.cl').src = `assets/op_${t}_c.webp?v=190`; ch.querySelector('.opn').src = `assets/op_${t}_o.webp?v=190`; ch.style.setProperty('--mouth', MOUTH[t]);
       ch.classList.add('up'); $('#opT').textContent = T`${CHESTS[t].name} сундук!`; $('#opT').classList.remove('pop'); void $('#opT').offsetWidth; $('#opT').classList.add('pop');
       const [x, y] = centre(); fx.burst(x, y, 40, '#ffd47a', 480, 80); buzz([30, 30, 60]); await nap(700);
     } else { ch.classList.add('shk'); if (c3) c3.shake(); buzz(15); await nap(430); }
@@ -814,7 +835,7 @@ async function chestFx(loot) {
     if (big) { o.dataset.stage = 'tense'; ch.classList.add('tense'); buzz([15, 40, 15, 40, 15]); await nap(rar === 'legend' ? 1100 : 750); ch.classList.remove('tense'); }
     it.className = 'op-item'; void it.offsetWidth;
     it.innerHTML = S.kind === 'souls'
-      ? `<div class="op-res"><img src="assets/ic_soul.webp?v=166" alt=""></div><div class="op-cap"><b class="op-n" style="visibility:hidden">+0</b><span style="visibility:hidden">${plural(S.n, T`душа`, T`души`, T`душ`)}</span></div>`
+      ? `<div class="op-res"><img src="assets/ic_soul.webp?v=190" alt=""></div><div class="op-cap"><b class="op-n" style="visibility:hidden">+0</b><span style="visibility:hidden">${plural(S.n, T`душа`, T`души`, T`душ`)}</span></div>`
       : `<div class="op-flip"><div class="op-back"></div><div class="op-front card r-${rar}">${cardHTML(S.k)}</div></div><div class="op-cap"><b class="op-n">×${S.n}</b><span class="op-rar r-${rar}">${RAR[rar]} · ${effTxt(S.k)}</span>${loot.fresh.includes(S.k) ? T`<em class="new">Новая</em>` : ''}</div>`;
     // keep the reward (and its count) clear of the thrown-back lid of the 3D chest: lift it, and if there is no room, shrink it
     it.style.top = ''; it.style.scale = '';
@@ -833,7 +854,7 @@ async function chestFx(loot) {
   }
   // 5 — summary
   o.removeEventListener('pointerup', onTap); fx.stop(); if (c3) c3.dispose();
-  const items = [T`<div class="it"><div class="res1"><img src="assets/ic_soul.webp?v=166" alt=""><span>душ</span></div><b class="num">+${loot.souls + loot.conv}</b>${loot.conv ? T`<span class="conv">из них ${loot.conv} — за лишние копии</span>` : ''}</div>`];
+  const items = [T`<div class="it"><div class="res1"><img src="assets/ic_soul.webp?v=190" alt=""><span>душ</span></div><b class="num">+${loot.souls + loot.conv}</b>${loot.conv ? T`<span class="conv">из них ${loot.conv} — за лишние копии</span>` : ''}</div>`];
   for (const [k, n] of Object.entries(loot.cards).sort((a, b) => RARS.indexOf(CARDS[b[0]].rar) - RARS.indexOf(CARDS[a[0]].rar))) {
     items.push(`<div class="it" style="animation-delay:${items.length * 0.07}s"><div class="card r-${CARDS[k].rar}">${cardHTML(k)}${loot.fresh.includes(k) ? T`<span class="new">Новая</span>` : ''}</div><b class="num">×${n}</b><span class="lsub r-${CARDS[k].rar}"><i>${RAR[CARDS[k].rar]}</i>${effTxt(k)}</span>${loot.over && loot.over[k] ? T`<span class="conv">${loot.over[k] === n ? T`уже максимум` : T`${loot.over[k]} лишних`} → в души</span>` : ''}</div>`);
   }
@@ -872,7 +893,7 @@ function renderCards() {
     const orn = (r) => `<svg class="orn${r ? ' r' : ''}" viewBox="0 0 40 24"><path d="M2 12h20M24 12l7-6v12z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M33 12l4-4v8z"/><circle cx="6" cy="12" r="1.6"/></svg>`;
     body.innerHTML = T`<div class="d-slots"><button class="d-orn" data-slot="-1" aria-label="Предыдущая колода">${orn(false)}</button>${M.decks.map((x, i) => `<button class="dslot${i === M.dAct ? ' on' : ''}${x.length ? '' : ' empty'}" data-slot="${i}"><b class="num">${i + 1}</b></button>`).join('')}<button class="d-orn" data-slot="+1" aria-label="Следующая колода">${orn(true)}</button></div>
       <div class="d-grid">${Array.from({ length: DECK_MAX }, (_, i) => d[i] ? dCard(d[i]) : T`<button class="dc add" data-add><span class="dc-f"><span class="plus">${UI.plus}</span><span class="dc-nm">Добавь карту</span></span></button>`).join('')}</div>
-      <div class="d-chips glass">${SYM.filter((s) => need[s]).map((s) => `<span class="dchip"><img src="assets/face_${s}.webp?v=166" alt=""><b class="num">×${need[s]}</b></span>`).join('') || T`<span class="dchip none">Колода пуста</span>`}<button class="upall" id="d-upall"${nUp ? '' : ' disabled'}>Улучшить</button></div>`;
+      <div class="d-chips glass">${SYM.filter((s) => need[s]).map((s) => `<span class="dchip"><img src="assets/face_${s}.webp?v=190" alt=""><b class="num">×${need[s]}</b></span>`).join('') || T`<span class="dchip none">Колода пуста</span>`}<button class="upall" id="d-upall"${nUp ? '' : ' disabled'}>Улучшить</button></div>`;
   } else {
     const ownN = CARD_ORDER.filter(owned).length;
     body.innerHTML = T`<div class="d-cap">Карт в коллекции: <b class="num">${ownN}/${CARD_ORDER.length}</b> · колода ${M.dAct + 1}: <b class="num">${d.length}/${DECK_MAX}</b></div><div class="d-grid coll">${CARD_ORDER.map((id) => dCard(id, true)).join('')}</div><p class="d-note">Копии карт выпадают из сундуков. Набери копии и души — улучши карту.</p>`;
@@ -902,7 +923,7 @@ function cardModal(id) {
   else if (have) info += T`<p class="small">Карта улучшена до максимума.</p>`;
   else info += T`<p class="small">Выпадает из сундуков.</p>`;
   let btns = '';
-  if (have && !max) btns += T`<button class="gbtn gold" id="cmUp"${up ? '' : ' disabled'}><span class="lbl sm">Улучшить · <img class="li" src="assets/ic_soul.webp?v=166" alt="">${COST[L - 1]}</span></button>`;
+  if (have && !max) btns += T`<button class="gbtn gold" id="cmUp"${up ? '' : ' disabled'}><span class="lbl sm">Улучшить · <img class="li" src="assets/ic_soul.webp?v=190" alt="">${COST[L - 1]}</span></button>`;
   if (have) btns += `<button class="gbtn secondary" id="cmDk"><span class="lbl sm">${inDeck(id) ? T`Убрать из колоды` : T`В колоду ${M.dAct + 1}`}</span></button>`;
   modal(`<div class="cm-card"><div class="card r-${c.rar}${have ? '' : ' locked'}">${cardHTML(id)}</div></div><h2>${c.name}</h2>${info}<div class="mrow">${btns}${mClose}</div>`);
   const u = $('#cmUp'); if (u) u.addEventListener('click', () => { if (!canUp(id)) return; doUp(id); save(); buzz([20, 40]); toast(T`${c.name}: ${lv(id)}-й уровень`); renderCards(); cardModal(id); });
@@ -913,7 +934,7 @@ function cardModal(id) {
 function openShop() { renderShop(); show('s-shop'); }
 function renderShop() {
   resBar();
-  $('#sgrid').innerHTML = SHOP.map((o) => { const C = CHESTS[o.t]; return T`<button class="sitem plaque" data-t="${o.t}"><img class="big" src="assets/${C.img}.webp?v=184" alt=""><b>${C.name}</b><small>${C.cards} ${plural(C.cards, T`карта`, T`карты`, T`карт`)} · ${C.souls[0]}–${C.souls[1]} душ</small><span class="price num${M.brim < o.brim ? ' poor' : ''}"><img src="assets/ic_brim.webp?v=166" alt="">${o.brim}</span></button>`; }).join('');
+  $('#sgrid').innerHTML = SHOP.map((o) => { const C = CHESTS[o.t]; return T`<button class="sitem plaque" data-t="${o.t}"><img class="big" src="assets/${C.img}.webp?v=190" alt=""><b>${C.name}</b><small>${C.cards} ${plural(C.cards, T`карта`, T`карты`, T`карт`)} · ${C.souls[0]}–${C.souls[1]} душ</small><span class="price num${M.brim < o.brim ? ' poor' : ''}"><img src="assets/ic_brim.webp?v=190" alt="">${o.brim}</span></button>`; }).join('');
   $('#sgrid').querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
     const o = SHOP.find((x) => x.t === b.dataset.t); if (M.brim < o.brim) return toast(T`Не хватает серы — она даётся за победы`);
     M.brim -= o.brim; M.chests[4] = { t: o.t, u: null }; const loot = openChest(4, 'paid'); M.chests.length = 4; save(); resBar(); renderShop(); chestFx(loot);
@@ -945,7 +966,7 @@ function renderDuel() {
       <div class="du-rt"><span class="cup">${ICO.crown || ''}</span><b class="num">${DU.rating}</b><span>кубков</span></div>
       <div class="du-bar"><i style="width:${Math.max(3, Math.min(100, pct)).toFixed(1)}%"></i></div><small>${nx ? T`до лиги «${trS(DU.leagues[L.i + 1].name)}» — <b class="num">${nx - DU.rating}</b>` : T`Высшая лига ада`}</small></div>
     <div class="du-stats"><span><b class="num">${DU.wins}</b><i>побед</i></span><span><b class="num">${DU.losses}</b><i>поражений</i></span><span><b class="num">${games ? Math.round(DU.wins / games * 100) : 0}%</b><i>винрейт</i></span></div>
-    <div class="du-day plaque"><img src="assets/ch_gold.webp?v=184" alt=""><span><b>Сундук дуэлянта</b><small>${DU.dwins >= DU.chest ? T`Получен сегодня — завтра новый` : T`Победы сегодня: ${DU.dwins} из ${DU.chest}`}</small><span class="du-pips">${Array.from({ length: DU.chest }, (_, i) => `<i class="${i < DU.dwins ? 'on' : ''}"></i>`).join('')}</span></span></div>
+    <div class="du-day plaque"><img src="assets/ch_gold.webp?v=190" alt=""><span><b>Сундук дуэлянта</b><small>${DU.dwins >= DU.chest ? T`Получен сегодня — завтра новый` : T`Победы сегодня: ${DU.dwins} из ${DU.chest}`}</small><span class="du-pips">${Array.from({ length: DU.chest }, (_, i) => `<i class="${i < DU.dwins ? 'on' : ''}"></i>`).join('')}</span></span></div>
     <button class="fbtn red du-find" id="du-find">Найти соперника</button>
     <button class="du-link" id="du-top">Лучшие охотники</button>
     <div class="du-how"><b>Как идёт дуэль</b><p>Оба охотника бросают кости и выбирают карты одновременно — 35 секунд на раунд. Потом карты вскрываются: сначала щиты, потом удары. «Клеймо» и Чаша душ бьют сквозь щит, уловки ослабляют удары соперника. У обоих здоровья в 2,5 раза больше обычного.</p></div>`;
@@ -956,7 +977,7 @@ function duelSearchUI(on, found) {
   el.classList.add('on');
   if (found) {
     const op = found.op, me = hunterLv();
-    el.innerHTML = T`<div class="du-vs"><div class="vs-me"><span class="vs-pic"><img src="assets/hunter_novice.webp?v=166" alt=""></span><b>Ты</b><small>ур. ${me.L} · <span class="num">${DU ? DU.rating : 0}</span> 🏆</small></div><div class="vs-x">VS</div><div class="vs-op"><span class="vs-pic"><img src="assets/${op.foe}.webp?v=186" alt=""></span><b>${esc(op.name)}</b><small>ур. ${op.lvl} · <span class="num">${op.rating}</span> 🏆</small></div></div>`;
+    el.innerHTML = T`<div class="du-vs"><div class="vs-me"><span class="vs-pic"><img src="assets/hunter_novice.webp?v=190" alt=""></span><b>Ты</b><small>ур. ${me.L} · <span class="num">${DU ? DU.rating : 0}</span> 🏆</small></div><div class="vs-x">VS</div><div class="vs-op"><span class="vs-pic"><img src="assets/${op.foe}.webp?v=190" alt=""></span><b>${esc(op.name)}</b><small>ур. ${op.lvl} · <span class="num">${op.rating}</span> 🏆</small></div></div>`;
     buzz([20, 40, 20]); return;
   }
   duSearchAt = duSearchAt || Date.now();
@@ -1057,7 +1078,7 @@ async function duelFinish(st) {
   const title = res.draw ? T`Ничья` : res.won ? T`Победа!` : T`Поражение`;
   modal(T`<div class="du-res"><img class="du-lg sm" src="${lgImg(lg)}" alt=""><h2 class="${res.won ? '' : 'lose'}">${title}</h2><p>${res.won ? T`${esc(D.name)} повержен.` : res.draw ? T`Оба охотника устояли.` : T`${esc(D.name)} оказался сильнее.`}</p>
     <div class="du-dr ${res.dr >= 0 ? 'up' : 'down'}"><b class="num">${res.dr >= 0 ? '+' : ''}${res.dr}</b> кубков · всего <b class="num">${res.rating}</b></div>
-    <div class="rew num">${got.souls ? `<img src="assets/ic_soul.webp?v=166" alt="">+${got.souls}` : ''}</div>${chestTxt}
+    <div class="rew num">${got.souls ? `<img src="assets/ic_soul.webp?v=190" alt="">+${got.souls}` : ''}</div>${chestTxt}
     <div class="mrow"><button class="gbtn primary fight" data-a="duelagain"><span class="lbl">Ещё дуэль</span></button><button class="gbtn secondary" data-a="duelarena"><span class="lbl sm">В арену</span></button></div></div>`);
 }
 function duelTop() {
@@ -1090,7 +1111,7 @@ function renderBeast() {
   const c = CIRCLES.find((x) => x.id === bxCircle) || CIRCLES[0];
   $('#bx-grid').innerHTML = T`<div class="bx-cap">Круг ${c.roman} · ${c.name}${circleOpen(c.id) ? '' : T` · закрыт`}</div>` + c.demons.map((d, i) => {
     const s = beastState(c, i), known = s !== 'far';
-    return `<button class="bx-it ${s}${d.prince ? ' prince' : ''}" data-d="${d.id}"><span class="bx-win"><img src="assets/${artId(d.id)}.webp?v=182" alt="" loading="lazy"></span><img class="bx-fr" src="assets/frame_beast.webp?v=182" alt=""><b class="bx-nm">${known ? d.name : '???'}</b>${d.prince ? T`<span class="bx-crown">Князь</span>` : ''}<span class="bx-st">${s === 'won' ? starsRow(M.stars[d.id] || 0) : s === 'met' ? T`<em>не изгнан</em>` : `<em class="far">${UI.lock}<span>${circleOpen(c.id) ? T`Демон ${i + 1} из ${c.demons.length}` : T`Круг закрыт`}</span></em>`}</span></button>`;
+    return `<button class="bx-it ${s}${d.prince ? ' prince' : ''}" data-d="${d.id}"><span class="bx-win"><img src="assets/${artId(d.id)}.webp?v=182" alt="" loading="lazy"></span><img class="bx-fr" src="assets/frame_beast.webp?v=190" alt=""><b class="bx-nm">${known ? d.name : '???'}</b>${d.prince ? T`<span class="bx-crown">Князь</span>` : ''}<span class="bx-st">${s === 'won' ? starsRow(M.stars[d.id] || 0) : s === 'met' ? T`<em>не изгнан</em>` : `<em class="far">${UI.lock}<span>${circleOpen(c.id) ? T`Демон ${i + 1} из ${c.demons.length}` : T`Круг закрыт`}</span></em>`}</span></button>`;
   }).join('');
 }
 $('#bx-tabs').addEventListener('click', (e) => { const b = e.target.closest('.bx-tab'); if (!b) return; buzz(5); bxCircle = +b.dataset.c; renderBeast(); });
@@ -1121,17 +1142,28 @@ function renderFriends() {
   if (!FR) { el.innerHTML = T`<div class="fr-empty plaque"><p>Собираем братство…</p></div>`; return; }
   const pend = FR.gifts.length * FR.giftSouls + FR.rewards.reduce((a, r) => a + r.souls, 0), pb = FR.rewards.reduce((a, r) => a + r.brim, 0);
   const lv = (p) => hunterLv(p.xp).L;
-  const row = (p, me) => T`<div class="fr-row${me ? ' me' : ''}"><span class="fr-ava">${esc((p.name || '?').trim()[0] || '?')}<i class="num">${lv(p)}</i></span><span class="fr-who"><b>${esc(p.name)}${me ? T` · ты` : ''}</b><small>${starsRow(1, 1)}<span class="num">${p.stars}</span> · изгнано ${p.beaten} · побед ${p.wins}</small></span>${me ? '' : p.sent ? T`<span class="fr-sent">Подарок отправлен</span>` : `<button class="fr-gift" data-to="${p.id}"><img src="assets/ic_soul.webp?v=166" alt="">+${FR.giftSouls}</button>`}</div>`;
+  const row = (p, me) => T`<div class="fr-row${me ? ' me' : ''}"><span class="fr-ava">${esc((p.name || '?').trim()[0] || '?')}<i class="num">${lv(p)}</i></span><span class="fr-who"><b>${esc(p.name)}${me ? T` · ты` : ''}</b><small>${starsRow(1, 1)}<span class="num">${p.stars}</span> · изгнано ${p.beaten} · побед ${p.wins}</small></span>${me ? '' : p.sent ? T`<span class="fr-sent">Подарок отправлен</span>` : `<button class="fr-gift" data-to="${p.id}"><img src="assets/ic_soul.webp?v=190" alt="">+${FR.giftSouls}</button>`}</div>`;
   const list = FR.friends.slice().sort((a, b) => b.stars - a.stars || b.wins - a.wins);
   const rank = [FR.me, ...FR.friends].sort((a, b) => b.stars - a.stars || b.wins - a.wins);
   el.innerHTML = T`<div class="fr-hero"><h2>Братство охотников</h2><p>Зови друзей в охоту на демонов: за каждого, кто придёт по твоей ссылке, — <b class="num">${FR.ref.inviter[0]}</b> душ и <b class="num">${FR.ref.inviter[1]}</b> серы, а другу — <b class="num">${FR.ref.invitee[0]}</b> душ на старт.</p><button class="fbtn red fr-inv" id="fr-inv">Пригласить друга</button></div>`
-    + (pend || pb ? T`<div class="fr-claim plaque"><span><b>Подарки братства</b><small>${[FR.gifts.length ? T`${FR.gifts.length} ${plural(FR.gifts.length, T`подарок`, T`подарка`, T`подарков`)} от друзей` : '', ...FR.rewards.map((r) => trS(r.note))].filter(Boolean).map(esc).join(' · ')}</small></span><button class="fbtn gold fr-cl" id="fr-claim"><img src="assets/ic_soul.webp?v=166" alt="">+${pend}${pb ? ` · <img src="assets/ic_brim.webp?v=166" alt="">+${pb}` : ''}</button></div>` : '')
+    + (pend || pb ? T`<div class="fr-claim plaque"><span><b>Подарки братства</b><small>${[FR.gifts.length ? T`${FR.gifts.length} ${plural(FR.gifts.length, T`подарок`, T`подарка`, T`подарков`)} от друзей` : '', ...FR.rewards.map((r) => trS(r.note))].filter(Boolean).map(esc).join(' · ')}</small></span><button class="fbtn gold fr-cl" id="fr-claim"><img src="assets/ic_soul.webp?v=190" alt="">+${pend}${pb ? ` · <img src="assets/ic_brim.webp?v=190" alt="">+${pb}` : ''}</button></div>` : '')
     + T`<div class="fr-tabs"><button class="${frTab === 'list' ? 'on' : ''}" data-ft="list">Друзья <i class="num">${FR.friends.length}</i></button><button class="${frTab === 'rank' ? 'on' : ''}" data-ft="rank">Рейтинг</button></div>`
     + `<div class="fr-list">${frTab === 'list' ? (list.length ? list.map((p) => row(p)).join('') + T`<p class="fr-note">Каждый день можно подарить каждому другу ${FR.giftSouls} душ.</p>` : T`<div class="fr-none"><p>Пока никого. Пригласи друга — вместе демонов изгонять веселее.</p></div>`)
-      : rank.map((p, i) => `<div class="fr-rk${i < 3 ? ' top' + (i + 1) : ''}"><span class="num pos">${i + 1}</span>${row(p, p.id === FR.me.id)}</div>`).join('')}</div>`;
+      : rankHTML()}</div>`;
+}
+// «Рейтинг»: the top 100 hunters by stars — a podium for places 1–3, full-width rows below, your own place pinned at the end
+let TOPL = null, topBusy = false;
+function rankHTML() {
+  if (!TOPL) { if (!topBusy) { topBusy = true; api('/friends/top').then((r) => { topBusy = false; if (r.s === 200) { TOPL = r.j; renderFriends(); } }).catch(() => (topBusy = false)); } return T`<div class="fr-none"><p>Собираем рейтинг…</p></div>`; }
+  const t = TOPL.top, meId = TOPL.me.id, ava = (p) => esc((p.name || '?').trim()[0] || '?');
+  const pod = (p, place) => p ? `<div class="pd pd${place}${p.id === meId ? ' me' : ''}">${place === 1 ? `<span class="pd-crown">${ICO.crown || ''}</span>` : ''}<span class="pd-ava">${ava(p)}<i class="num">${hunterLv(p.xp).L}</i></span><b class="pd-nm">${esc(p.name)}</b><span class="pd-st">${starsRow(1, 1)}<b class="num">${p.stars}</b></span><span class="pd-base"><b class="num">${place}</b></span></div>` : `<div class="pd pd${place} empty"><span class="pd-base"><b class="num">${place}</b></span></div>`;
+  const line = (p, pos) => `<div class="tr-row${p.id === meId ? ' me' : ''}"><span class="num tr-pos">${pos}</span><span class="fr-ava sm">${ava(p)}<i class="num">${hunterLv(p.xp).L}</i></span><span class="fr-who"><b>${esc(p.name)}${p.id === meId ? T` · ты` : ''}</b><small>${T`изгнано ${p.beaten} · побед ${p.wins}`}</small></span><span class="tr-st">${starsRow(1, 1)}<b class="num">${p.stars}</b></span></div>`;
+  const rest = t.slice(3).map((p, i) => line(p, i + 4)).join('');
+  const mine = TOPL.pos && TOPL.pos <= 100 ? '' : `<div class="tr-mine"><span class="tr-cap">${T`Твоё место`}</span>${line(TOPL.me, TOPL.pos || '—')}</div>`;
+  return `${mine}<div class="podium">${pod(t[1], 2)}${pod(t[0], 1)}${pod(t[2], 3)}</div><div class="tr-cap">${T`Топ-100 охотников по звёздам`}</div>${rest}`;
 }
 $('#fr-body').addEventListener('click', async (e) => {
-  const t = e.target.closest('[data-ft]'); if (t) { buzz(5); frTab = t.dataset.ft; return renderFriends(); }
+  const t = e.target.closest('[data-ft]'); if (t) { buzz(5); frTab = t.dataset.ft; if (frTab === 'rank') TOPL = null; return renderFriends(); }
   if (e.target.closest('#fr-inv')) {
     buzz(8); const link = frLink(); if (!link) return toast(T`Ссылка ещё готовится — попробуй через минуту`);
     const text = T`Сыграем в кости с демонами ада? Заходи в Grimroll по моей ссылке — получишь души на старт 🎲🔥`;
@@ -1840,13 +1872,13 @@ function finish(won, text) {
   save();
   if (won) {
     modal(T`<div class="stars big">${starsRow(stars)}</div><h2>Победа</h2><p>${D.name} повержен за ${F.turn} ${plural(F.turn, T`ход`, T`хода`, T`ходов`)}.${idx === C.demons.length - 1 ? T` Круг ${C.gen} пройден!` : ''}</p>
-      <div class="rew num"><img src="assets/ic_soul.webp?v=166" alt="">+${souls}<img src="assets/ic_brim.webp?v=166" alt="" style="margin-left:10px">+${brim}<span class="xpg">+${xp} опыта</span></div>${x2 ? T`<p class="x2">Дар дня: души ×2</p>` : ''}${back ? T`<p class="x2">${D.name} вернул украденное: +${back} ${plural(back, T`душа`, T`души`, T`душ`)}</p>` : ''}
-      <div class="chestbox wn"><img src="assets/${CHESTS[chest].img}.webp?v=184" alt=""></div>
+      <div class="rew num"><img src="assets/ic_soul.webp?v=190" alt="">+${souls}<img src="assets/ic_brim.webp?v=190" alt="" style="margin-left:10px">+${brim}<span class="xpg">+${xp} опыта</span></div>${x2 ? T`<p class="x2">Дар дня: души ×2</p>` : ''}${back ? T`<p class="x2">${D.name} вернул украденное: +${back} ${plural(back, T`душа`, T`души`, T`душ`)}</p>` : ''}
+      <div class="chestbox wn"><img src="assets/${CHESTS[chest].img}.webp?v=190" alt=""></div>
       <p>${cres.lost ? T`Все ячейки заняты — сундук превращён в ${cres.souls} ${plural(cres.souls, T`душу`, T`души`, T`душ`)}` : T`${CHESTS[chest].name} сундук — ждёт тебя в логове`}</p>
       <ul class="goals"><li class="on">${UI.star}Победа</li><li${F.lostHp <= F.hpMax * 0.5 ? ' class="on"' : ''}>${UI.star}Потерял не больше половины здоровья</li><li${F.turn <= D.best ? ' class="on"' : ''}>${UI.star}Не дольше ${D.best} ${plural(D.best, T`хода`, T`ходов`, T`ходов`)}</li></ul>
       <div class="mrow"><button class="gbtn primary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
   } else {
-    modal(T`<h2 class="lose">Поражение</h2><p>${text}</p>${F.stolen ? T`<p class="small">${D.name} унёс ${F.stolen} ${plural(F.stolen, T`душу`, T`души`, T`душ`)}.</p>` : ''}<div class="rew num">${souls ? `<img src="assets/ic_soul.webp?v=166" alt="">+${souls}` : ''}<span class="xpg">+${xp} опыта</span></div><div class="mrow"><button class="gbtn primary fight" data-a="again"><span class="lbl">Ещё раз</span></button><button class="gbtn secondary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
+    modal(T`<h2 class="lose">Поражение</h2><p>${text}</p>${F.stolen ? T`<p class="small">${D.name} унёс ${F.stolen} ${plural(F.stolen, T`душу`, T`души`, T`душ`)}.</p>` : ''}<div class="rew num">${souls ? `<img src="assets/ic_soul.webp?v=190" alt="">+${souls}` : ''}<span class="xpg">+${xp} опыта</span></div><div class="mrow"><button class="gbtn primary fight" data-a="again"><span class="lbl">Ещё раз</span></button><button class="gbtn secondary" data-a="lair"><span class="lbl">В логово</span></button></div>`);
   }
 }
 $('#mbox').addEventListener('click', (e) => {
