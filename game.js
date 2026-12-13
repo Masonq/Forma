@@ -326,7 +326,7 @@ function cardFrame(id, val, cls, sub, have) {
   const c = CARDS[id], L = M.cards[id] ? M.cards[id].lv : 1;
   const req = []; Object.entries(c.req).forEach(([s, n]) => { for (let i = 0; i < n; i++) req.push([s, (have[s] || 0) > i]); });
   // the rune row is always centred on the plaque, whatever the number of runes (1–4)
-  const runes = req.map(([s, ok], i) => `<span class="rune${ok ? ' ok' : ''}" style="left:${50 + (i - (req.length - 1) / 2) * 16}%"><img src="assets/rune_socket.webp?v=172" alt="">${glyph(s, ok)}</span>`).join('');
+  const runes = req.map(([s, ok], i) => `<span class="rune${ok ? ' ok' : ''}" style="left:${50 + (i - (req.length - 1) / 2) * (req.length > 3 ? 17 : 20)}%;width:${req.length > 3 ? 16 : 18}%"><img src="assets/rune_socket.webp?v=172" alt="">${glyph(s, ok)}</span>`).join('');
   let pips = ''; for (let i = 1; i <= MAX_LV; i++) pips += `<b${i <= L ? ' class="on"' : ''}></b>`;
   return `<div class="win"><img class="art" src="assets/cf_${id}.webp?v=172" alt=""></div><img class="fr" src="assets/cframe_${c.rar}.webp?v=172" alt="">`
     + `<div class="med"><img src="assets/${MEDAL[cls] || 'med_red'}.webp?v=172" alt=""><span class="num">${val}</span></div>`
