@@ -3,7 +3,7 @@ import * as THREE from './lib/three.module.min.js';
 import { RoundedBoxGeometry } from './lib/RoundedBoxGeometry.js';
 import * as CANNON from './lib/cannon-es.js';
 
-export const FACES = ['blade', 'blade', 'fire', 'fire', 'seal', 'eye']; // +x -x +y -y +z -z
+export const FACES = ['blade', 'skull', 'fire', 'moon', 'seal', 'eye']; // +x -x +y -y +z -z
 const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((v) => new THREE.Vector3(...v));
 // Tray geometry and the throw physics live in dicesim.js (the node test uses the same code).
 import { IMG, PPU, ELEV, VIEW, CX, CZ, HD, WB, WF, FA, FB, xLim, DIE, HALF, KEEP_D, DIV_Z, PZ, PD, NOTCH_X, NOTCH_Z, COL_W, makeSim } from './dicesim.js?v=157';
@@ -50,7 +50,7 @@ export class Bowl {
       for (let i = 0; i < a.length; i += 4) { const r = a[i], g = a[i + 1], b = a[i + 2], sat = (Math.max(r, g, b) - Math.min(r, g, b)) / 255, lum = (r * 0.3 + g * 0.59 + b * 0.11) / 255; const k = Math.max(0, Math.min(1, (sat - 0.22) * 3.2 + (0.78 - lum) * 1.6)); a[i] = a[i + 1] = a[i + 2] = Math.round(k * 255); a[i + 3] = 255; }
       x.putImageData(D, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; this.mask[s] = t;
       for (const d of this.dice) for (const m of d.mats) if (m.userData.sym === s) { m.emissiveMap = t; m.needsUpdate = true; } };
-    for (const s of ['blade', 'fire', 'seal', 'eye']) { const t = L.load(`${faceUrl}face_${s}.webp`, (tt) => mkMask(s, tt.image)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.tex[s] = t; }
+    for (const s of ['blade', 'fire', 'seal', 'eye', 'skull', 'moon']) { const t = L.load(`${faceUrl}face_${s}.webp`, (tt) => mkMask(s, tt.image)); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.tex[s] = t; }
     this.hiGeo = new THREE.RingGeometry(0.62, 0.78, 48);
     this.geo = new RoundedBoxGeometry(DIE, DIE, DIE, 4, 0.15);
     this.dice = []; this.tweens = []; this.rings = []; this.time = 0;

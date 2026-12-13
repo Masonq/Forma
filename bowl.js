@@ -3,7 +3,7 @@ import * as THREE from './lib/three.module.min.js';
 import { RoundedBoxGeometry } from './lib/RoundedBoxGeometry.js';
 import * as CANNON from './lib/cannon-es.js';
 
-export const FACES = ['blade', 'blade', 'fire', 'fire', 'seal', 'eye']; // +x -x +y -y +z -z
+export const FACES = ['blade', 'skull', 'fire', 'moon', 'seal', 'eye']; // +x -x +y -y +z -z
 const AXES = [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]].map((v) => new THREE.Vector3(...v));
 // Bowl image bowl2.webp (1406x924): basin floor ellipse centre (703,300) px, semi-axis 550 px, flattening 0.37
 const IMG = { w: 1406, h: 924, cx: 703, cy: 300, a: 550, k: 0.37 };
@@ -35,7 +35,7 @@ export class Bowl {
     sc.rotation.x = -Math.PI / 2; sc.position.set(CX, 0.002, CZ); sc.receiveShadow = true; this.scene.add(sc);
     this._physics();
     const L = new THREE.TextureLoader();
-    this.tex = {}; for (const s of ['blade', 'fire', 'seal', 'eye']) { const t = L.load(`${faceUrl}face_${s}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.tex[s] = t; }
+    this.tex = {}; for (const s of ['blade', 'fire', 'seal', 'eye', 'skull', 'moon']) { const t = L.load(`${faceUrl}face_${s}.webp`); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; this.tex[s] = t; }
     this.geo = new RoundedBoxGeometry(DIE, DIE, DIE, 4, 0.15);
     this.dice = []; this.tweens = []; this.time = 0; this.last = performance.now();
     this.ray = new THREE.Raycaster();

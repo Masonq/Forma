@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=161';
+import { Bowl } from './table3d.js?v=178';
 import { Ambient } from './ambient.js?v=155';
 import { Fx, COL } from './fx.js?v=155';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
@@ -24,13 +24,15 @@ const pickW = (w) => { let r = Math.random() * w.reduce((a, b) => a + b, 0); for
 const plural = (n, a, b, c) => { const m10 = n % 10, m100 = n % 100; return m10 === 1 && m100 !== 11 ? a : m10 >= 2 && m10 <= 4 && (m100 < 12 || m100 > 14) ? b : c; };
 
 /* ================= DATA ================= */
-const SYM = ['blade', 'fire', 'seal', 'eye'];
-const FACES = ['blade', 'blade', 'fire', 'fire', 'seal', 'eye'];
+const SYM = ['blade', 'fire', 'seal', 'eye', 'skull', 'moon'];
+const FACES = ['blade', 'skull', 'fire', 'moon', 'seal', 'eye'];   // six different faces, each 1 in 6 (13 Dec 2026)
 const GLYPH = {
   blade: '<path d="M18 3l3 3-11 11-3 1 1-3z" fill="#F6D58A"/><path d="M6 15l3 3-3 3-3-3z" fill="#C48A2C"/>',
   fire: '<path d="M12 2c1 4 6 6 6 12a6 6 0 01-12 0c0-3 2-5 3-6 0 2 1 3 2 3 0-3-1-6 1-9z" fill="#FF8A3A"/><path d="M12 12c1 2 3 3 3 5a3 3 0 01-6 0c0-1 1-2 1-3 1 1 2 0 2-2z" fill="#FFD27A"/>',
   seal: '<circle cx="12" cy="12" r="9" fill="none" stroke="#8FD3FF" stroke-width="2"/><path d="M12 5l2 5h5l-4 3 2 5-5-3-5 3 2-5-4-3h5z" fill="#8FD3FF"/>',
   eye: '<path d="M2 12c3-5 7-7 10-7s7 2 10 7c-3 5-7 7-10 7s-7-2-10-7z" fill="none" stroke="#E2AE4C" stroke-width="2"/><circle cx="12" cy="12" r="3.5" fill="#E2AE4C"/>',
+  skull: '<path d="M12 3c-4.4 0-8 3.2-8 7.5 0 2.6 1.3 4.3 3 5.3V19c0 .6.4 1 1 1h8c.6 0 1-.4 1-1v-3.2c1.7-1 3-2.7 3-5.3C20 6.2 16.4 3 12 3z" fill="#E8DFC8"/><circle cx="9" cy="11" r="2" fill="#3a2a3a"/><circle cx="15" cy="11" r="2" fill="#3a2a3a"/><path d="M10 17v3M12 17v3M14 17v3" stroke="#8a7a6a" stroke-width="1"/>',
+  moon: '<path d="M15 3a9 9 0 100 18 7 7 0 010-18z" fill="#C9C2FF"/><path d="M19 5l.7 1.6 1.6.7-1.6.7L19 9.6l-.7-1.6-1.6-.7 1.6-.7z" fill="#E6E2FF"/>',
 };
 // small interface icons in the gold line style (no emoji anywhere in the UI)
 const UI = {
@@ -50,23 +52,27 @@ const glyph = (s, ok) => `<svg viewBox="0 0 24 24" class="${ok ? 'ok' : ''}">${G
 const RARS = ['common', 'rare', 'epic', 'legend'];
 const RAR = { common: 'Обычная', rare: 'Редкая', epic: 'Эпическая', legend: 'Легендарная' };
 const CARDS = {
-  slash:    { name: 'Рассечь', kind: 'strike', rar: 'common', art: 'c_slash', req: { blade: 2 }, dmg: 7, up: { dmg: 1 } },
-  whirl:    { name: 'Вихрь клинков', kind: 'strike', rar: 'common', art: 'c_whirl', req: { blade: 3 }, dmg: 15, up: { dmg: 2 } },
-  fireball: { name: 'Адский огонь', kind: 'strike', rar: 'common', art: 'c_fireball', req: { fire: 3 }, dmg: 18, up: { dmg: 2 } },
-  ward:     { name: 'Печать', kind: 'trick', rar: 'common', art: 'c_ward', req: { seal: 2 }, block: 8, up: { block: 2 } },
-  cut:      { name: 'Подрез', kind: 'trick', rar: 'common', art: 'c_cut', req: { blade: 1, eye: 1 }, next: 5, up: { next: 1 } },
-  chains:   { name: 'Цепи ока', kind: 'trick', rar: 'rare', art: 'c_chains', req: { eye: 2 }, weaken: 5, up: { weaken: 1 } },
-  bleed:    { name: 'Кровопуск', kind: 'strike', rar: 'rare', art: 'c_bleed', req: { blade: 2, eye: 1 }, dmg: 9, heal: 4, up: { dmg: 1, heal: 1 } },
-  brand:    { name: 'Клеймо', kind: 'strike', rar: 'rare', art: 'c_brand', req: { fire: 2 }, dmg: 7, pierce: true, up: { dmg: 1 } },
-  wall:     { name: 'Стена печатей', kind: 'trick', rar: 'rare', art: 'c_wall', req: { seal: 2 }, block: 13, up: { block: 2 } },
-  censer:   { name: 'Кадило', kind: 'strike', rar: 'epic', art: 'c_censer', req: { fire: 1, seal: 1 }, dmg: 4, block: 4, up: { dmg: 1, block: 1 } },
-  eclipse:  { name: 'Затмение', kind: 'trick', rar: 'epic', art: 'c_eclipse', req: { eye: 2, blade: 1 }, weaken: 12, up: { weaken: 2 } },
-  inferno:  { name: 'Пекло', kind: 'strike', rar: 'epic', art: 'c_inferno', req: { fire: 4 }, dmg: 34, up: { dmg: 3 } },
-  relic:    { name: 'Святыня', kind: 'strike', rar: 'legend', art: 'c_relic', req: { blade: 1, fire: 1, seal: 1, eye: 1 }, dmg: 22, block: 8, cleanse: true, up: { dmg: 2, block: 1 } },
-  judgment: { name: 'Судный час', kind: 'strike', rar: 'legend', art: 'c_judgment', req: { blade: 4 }, dmg: 42, up: { dmg: 4 } },
+  slash:    { name: 'Рассечь', kind: 'strike', rar: 'common', art: 'cf_slash', req: { blade: 1 }, dmg: 6, up: { dmg: 1 } },
+  crescent: { name: 'Лунный серп', kind: 'strike', rar: 'common', art: 'cf_crescent', req: { moon: 2 }, dmg: 8, up: { dmg: 1 } },
+  whirl:    { name: 'Вихрь клинков', kind: 'strike', rar: 'common', art: 'cf_whirl', req: { blade: 1, moon: 1 }, dmg: 12, up: { dmg: 2 } },
+  fireball: { name: 'Адский огонь', kind: 'strike', rar: 'common', art: 'cf_fireball', req: { fire: 1, skull: 1 }, dmg: 15, up: { dmg: 2 } },
+  ward:     { name: 'Печать', kind: 'trick', rar: 'common', art: 'cf_ward', req: { seal: 2 }, block: 8, up: { block: 2 } },
+  veil:     { name: 'Лунный покров', kind: 'trick', rar: 'common', art: 'cf_veil', req: { moon: 1, seal: 1 }, block: 7, up: { block: 2 } },
+  cut:      { name: 'Подрез', kind: 'trick', rar: 'common', art: 'cf_cut', req: { blade: 1, eye: 1 }, next: 5, up: { next: 1 } },
+  chains:   { name: 'Цепи ока', kind: 'trick', rar: 'rare', art: 'cf_chains', req: { eye: 2 }, weaken: 5, up: { weaken: 1 } },
+  curse:    { name: 'Проклятие', kind: 'trick', rar: 'rare', art: 'cf_curse', req: { skull: 2 }, weaken: 6, up: { weaken: 1 } },
+  bleed:    { name: 'Кровопуск', kind: 'strike', rar: 'rare', art: 'cf_bleed', req: { skull: 1, eye: 1 }, dmg: 9, heal: 4, up: { dmg: 1, heal: 1 } },
+  brand:    { name: 'Клеймо', kind: 'strike', rar: 'rare', art: 'cf_brand', req: { fire: 1 }, dmg: 7, pierce: true, up: { dmg: 1 } },
+  wall:     { name: 'Стена печатей', kind: 'trick', rar: 'rare', art: 'cf_wall', req: { seal: 2 }, block: 13, up: { block: 2 } },
+  censer:   { name: 'Кадило', kind: 'strike', rar: 'epic', art: 'cf_censer', req: { fire: 1, seal: 1 }, dmg: 4, block: 4, up: { dmg: 1, block: 1 } },
+  eclipse:  { name: 'Затмение', kind: 'trick', rar: 'epic', art: 'cf_eclipse', req: { moon: 2, eye: 1 }, weaken: 12, up: { weaken: 2 } },
+  execute:  { name: 'Казнь', kind: 'strike', rar: 'epic', art: 'cf_execute', req: { skull: 2, blade: 1 }, dmg: 30, up: { dmg: 3 } },
+  inferno:  { name: 'Пекло', kind: 'strike', rar: 'epic', art: 'cf_inferno', req: { fire: 2, skull: 1 }, dmg: 34, up: { dmg: 3 } },
+  relic:    { name: 'Святыня', kind: 'strike', rar: 'legend', art: 'cf_relic', req: { seal: 1, skull: 1, moon: 1 }, dmg: 22, block: 8, cleanse: true, up: { dmg: 2, block: 1 } },
+  judgment: { name: 'Судный час', kind: 'strike', rar: 'legend', art: 'cf_judgment', req: { blade: 2, moon: 1 }, dmg: 42, up: { dmg: 4 } },
 };
 const CARD_ORDER = Object.keys(CARDS);
-const START = ['slash', 'whirl', 'fireball', 'ward', 'cut'];
+const START = ['slash', 'crescent', 'whirl', 'fireball', 'ward', 'cut'];
 const MAX_LV = 5;
 const NEED = { common: [2, 4, 8, 16], rare: [1, 2, 4, 8], epic: [1, 1, 2, 4], legend: [1, 1, 1, 2] };
 const COST = [30, 90, 250, 600];
@@ -326,7 +332,7 @@ function cardFrame(id, val, cls, sub, have) {
   const c = CARDS[id], L = M.cards[id] ? M.cards[id].lv : 1;
   const req = []; Object.entries(c.req).forEach(([s, n]) => { for (let i = 0; i < n; i++) req.push([s, (have[s] || 0) > i]); });
   // the rune row is always centred on the plaque, whatever the number of runes (1–4)
-  const runes = req.map(([s, ok], i) => `<span class="rune${ok ? ' ok' : ''}" style="left:${50 + (i - (req.length - 1) / 2) * (req.length > 3 ? 17 : 20)}%;width:${req.length > 3 ? 16 : 18}%"><img class="sk" src="assets/rune_socket.webp?v=172" alt=""><img class="rg" src="assets/rune_${s}.webp?v=175" alt=""></span>`).join('');
+  const runes = req.map(([s, ok], i) => `<span class="rune${ok ? ' ok' : ''}" style="left:${50 + (i - (req.length - 1) / 2) * (req.length > 3 ? 17 : 20)}%;width:${req.length > 3 ? 16 : 18}%"><img class="sk" src="assets/rune_socket.webp?v=172" alt=""><img class="rg" src="assets/rune_${s}.webp?v=178" alt=""></span>`).join('');
   let pips = ''; for (let i = 1; i <= MAX_LV; i++) pips += `<b${i <= L ? ' class="on"' : ''}></b>`;
   return `<div class="win"><img class="art" src="assets/cf_${id}.webp?v=172" alt=""></div><img class="fr" src="assets/cframe_${c.rar}.webp?v=172" alt="">`
     + `<div class="med"><img src="assets/${MEDAL[cls] || 'med_red'}.webp?v=172" alt=""><span class="num">${val}</span></div>`
@@ -342,7 +348,7 @@ function cardHTML(id, o = {}) {
 
 /* ================= loading ================= */
 const ASSETS = ['cframe_common', 'cframe_rare', 'cframe_epic', 'cframe_legend', 'med_red', 'med_blue', 'med_gold', 'lvl_tag', 'rune_socket', 'rune_blade', 'rune_fire', 'rune_seal', 'rune_eye', ...Object.keys(CARDS).map((k) => 'cf_' + k), 'bg_lair', 'bg_battle', 'hunter_novice', 'hold_ring', 'hold_lock', 'btn_primary_l', 'btn_secondary_l', 'btn_danger_l', 'ic_soul', 'ic_brim', 'ic_key',
-  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'altar_front', 'ui_round', ...CIRCLES.filter((c) => circleOpen(c.id)).flatMap((c) => c.demons).flatMap((d) => [artId(d.id), artId(d.id) + '2', 'hall_' + artId(d.id)]), ...CH_ORDER.flatMap((t) => [CHESTS[t].img, CHESTS[t].img + '_o']), ...CARD_ORDER.map((k) => CARDS[k].art), 'ev_night', 'ev_moon', 'promo_mammon', 'chest_open', 'ui_chalice', ...SYM.map((k) => 'dsym_' + k)].map((n) => `assets/${n}.webp?v=166`)
+  'face_blade', 'face_fire', 'face_seal', 'face_eye', 'face_skull', 'face_moon', 'altar_front', 'ui_round', ...CIRCLES.filter((c) => circleOpen(c.id)).flatMap((c) => c.demons).flatMap((d) => [artId(d.id), artId(d.id) + '2', 'hall_' + artId(d.id)]), ...CH_ORDER.flatMap((t) => [CHESTS[t].img, CHESTS[t].img + '_o']), ...CARD_ORDER.map((k) => CARDS[k].art), 'ev_night', 'ev_moon', 'promo_mammon', 'chest_open', 'ui_chalice', ...SYM.map((k) => 'dsym_' + k)].map((n) => `assets/${n}.webp?v=166`)
   .concat(['assets/lair_altar.png?v=166', 'assets/lair_shelf.png?v=166', 'assets/btn_main.png?v=166', 'assets/btn_gold.png?v=166', 'assets/btn_dark.png?v=166']);
 const HINTS = ['Зажигаем свечи…', 'Чертим печати…', 'Точим клинки…', 'Тасуем карты…', 'Будим демонов…'];
 async function boot() {
@@ -454,7 +460,7 @@ function renderTimers() {
 }
 function renderBar() {
   const d = curDeck(); $('#l-deckn').textContent = M.dAct + 1;
-  const im = $('#l-deckimg'); if (d.length) { im.src = `assets/${CARDS[d[0]].art}.webp?v=166`; im.hidden = false; } else im.hidden = true;
+  const im = $('#l-deckimg'); if (d.length) { im.src = `assets/${CARDS[d[0]].art}.webp?v=178`; im.hidden = false; } else im.hidden = true;
   const q = daily();
   $('#l-gift').innerHTML = q.x2 ? `Дар дня: получен ${UI.check}` : `Дар дня: <img src="assets/ic_soul.webp?v=166" alt="">×2 души`;
   $('#l-gift').classList.toggle('got', q.x2);
@@ -793,7 +799,7 @@ function renderCards() {
   document.querySelectorAll('#s-cards .dtab').forEach((t) => t.classList.toggle('on', t.dataset.t === dTab));
   const body = $('#d-body'), d = curDeck();
   if (dTab === 'deck') {
-    const need = { blade: 0, fire: 0, seal: 0, eye: 0 }; d.forEach((id) => Object.entries(CARDS[id].req).forEach(([s, n]) => (need[s] += n)));
+    const need = Object.fromEntries(SYM.map((s) => [s, 0])); d.forEach((id) => Object.entries(CARDS[id].req).forEach(([s, n]) => (need[s] += n)));
     const orn = (r) => `<svg class="orn${r ? ' r' : ''}" viewBox="0 0 40 24"><path d="M2 12h20M24 12l7-6v12z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M33 12l4-4v8z"/><circle cx="6" cy="12" r="1.6"/></svg>`;
     body.innerHTML = `<div class="d-slots"><button class="d-orn" data-slot="-1" aria-label="Предыдущая колода">${orn(false)}</button>${M.decks.map((x, i) => `<button class="dslot${i === M.dAct ? ' on' : ''}${x.length ? '' : ' empty'}" data-slot="${i}"><b class="num">${i + 1}</b></button>`).join('')}<button class="d-orn" data-slot="+1" aria-label="Следующая колода">${orn(true)}</button></div>
       <div class="d-grid">${Array.from({ length: DECK_MAX }, (_, i) => d[i] ? dCard(d[i]) : `<button class="dc add" data-add><span class="dc-f"><span class="plus">${UI.plus}</span><span class="dc-nm">Добавь карту</span></span></button>`).join('')}</div>
@@ -889,7 +895,7 @@ const unusedN = () => F.dice.filter((d) => !d.used).length;
 const stealNow = () => !!D.steal && F.turn % D.stealEvery === 0 && F.dhp >= D.hp * D.stealStop;
 const moveOf = (k) => D.moves[k % D.moves.length];
 const deckIds = () => { fixDeck(); return CARD_ORDER.filter(inDeck); };
-function counts() { const c = { blade: 0, fire: 0, seal: 0, eye: 0 }; F.dice.forEach((d) => { if (!d.used && !d.ch && d.v) c[d.v]++; }); return c; }
+function counts() { const c = Object.fromEntries(SYM.map((s) => [s, 0])); F.dice.forEach((d) => { if (!d.used && !d.ch && d.v) c[d.v]++; }); return c; }
 function canPlay(id) { if (!F.rolled || F.over || F.busy || F.played.includes(id)) return false; const c = counts(); return Object.entries(CARDS[id].req).every(([s, n]) => c[s] >= n); }
 function strikeDmg(id) { let d = st(id, 'dmg') + F.next + (F.fb ? 0 : FIRST_BLOOD); if (invisible()) d = Math.round(d * 0.5); return d; }
 function pickDice(id) { const req = { ...CARDS[id].req }, out = []; const order = [...F.dice].filter((d) => !d.used && !d.ch && d.v).sort((a, b) => b.kept - a.kept); for (const d of order) if (req[d.v] > 0) { req[d.v]--; out.push(d); } return out; }
@@ -1504,7 +1510,7 @@ $('#mbox').addEventListener('click', (e) => {
 $('#b-roll').addEventListener('click', roll);
 $('#b-end').addEventListener('click', endTurn);
 $('#b-undo').addEventListener('click', undo);
-const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p class="tipline"><b>Как играть:</b> ${D.tip}</p><ul class="mrules"><li>Задержи палец на кубиках — они поднимутся в руку. Поводи пальцем и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его в ячейку, он не перебрасывается.</li><li>До ${maxRolls()} бросков за ход. После первой сыгранной карты бросать уже нельзя.</li><li>Грани кубика: клинок ×2, пламя ×2, печать, око.</li><li>Красная лента с числом — карта «Удар». Синяя (щит) и бронзовая — уловки.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — бесплатный удар ${MILL_DMG} сквозь щит.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
+const ruleInfo = () => modal(`<h2>${D.rule}</h2><p>${D.text}</p><p class="tipline"><b>Как играть:</b> ${D.tip}</p><ul class="mrules"><li>Задержи палец на кубиках — они поднимутся в руку. Поводи пальцем и отпусти — бросок. Или нажми «Бросить».</li><li>Тап по кубику — отложить его в ячейку, он не перебрасывается.</li><li>До ${maxRolls()} бросков за ход. После первой сыгранной карты бросать уже нельзя.</li><li>Грани кубика: клинок, череп, пламя, луна, печать, око — по одной.</li><li>Красная лента с числом — карта «Удар». Синяя (щит) и бронзовая — уловки.</li><li>Каждый потраченный кубик зажигает свечу душ. ${MILL_MAX} свечей — бесплатный удар ${MILL_DMG} сквозь щит.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
 const globeInfo = (hp) => modal(hp ? `<h2>Здоровье</h2><p>Сколько ударов ты ещё выдержишь. Мигающая часть полосы — сколько здоровья отнимет удар демона в конце хода.</p><ul class="mrules"><li>Синий щит над полосой здоровья — блок: он поглощает урон этого хода.</li><li>Здоровье на 0 — бой проигран.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>` : `<h2>Свечи душ</h2><p>Каждый кубик, потраченный на сыгранную карту, зажигает одну свечу.</p><ul class="mrules"><li>Горят все ${MILL_MAX} свечей — души сами бьют демона на ${MILL_DMG} урона, сквозь любой щит, и свечи гаснут. Лишние души зажигают свечи заново.</li><li>Свечи горят и между ходами, ничего тратить не нужно.</li></ul><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Понятно</span></button></div>`);
 $('#q-hp').addEventListener('click', (e) => { e.stopPropagation(); globeInfo(true); }); $('#q-soul').addEventListener('click', (e) => { e.stopPropagation(); globeInfo(false); });
 $('#b-info').addEventListener('click', ruleInfo); $('#rule').addEventListener('click', ruleInfo);

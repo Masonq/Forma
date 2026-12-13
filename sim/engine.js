@@ -35,34 +35,35 @@ function loadData(src = SRC) {
 // ---------- fast seeded RNG ----------
 function rng(seed) { let s = seed >>> 0 || 1; return () => { s ^= s << 13; s >>>= 0; s ^= s >> 17; s ^= s << 5; s >>>= 0; return s / 4294967296; }; }
 
-const SI = { blade: 0, fire: 1, seal: 2, eye: 3 };
 
 function makeEngine(G) {
+  const K = G.SYM.length, SI = Object.fromEntries(G.SYM.map((s, i) => [s, i])), Z = () => Array(K).fill(0);
   const FACE_I = G.FACES.map((f) => SI[f]);
-  const P = [0, 0, 0, 0]; FACE_I.forEach((i) => (P[i] += 1 / FACE_I.length));
+  const P = Z(); FACE_I.forEach((i) => (P[i] += 1 / FACE_I.length));
   const stat = (id, k, L) => (G.CARDS[id][k] || 0) + ((G.CARDS[id].up || {})[k] || 0) * (L - 1);
-  const reqV = (id) => { const r = [0, 0, 0, 0]; for (const [s, n] of Object.entries(G.CARDS[id].req)) r[SI[s]] += n; return r; };
+  const reqV = (id) => { const r = Z(); for (const [s, n] of Object.entries(G.CARDS[id].req)) r[SI[s]] += n; return r; };
 
   // ---- exact probability to complete a need vector with `free` dice in `r` rolls (keep greedy matches) ----
   const memo = new Map();
   const outcomes = [];  // outcomes[n] = list of [counts[4], prob]
+  const fact = (k) => { let x = 1; for (let i = 2; i <= k; i++) x *= i; return x; };
   for (let n = 0; n <= 5; n++) {
     const list = [];
-    for (let a = 0; a <= n; a++) for (let b = 0; a + b <= n; b++) for (let c = 0; a + b + c <= n; c++) {
-      const d = n - a - b - c; const f = (k) => { let x = 1; for (let i = 2; i <= k; i++) x *= i; return x; };
-      const pr = f(n) / (f(a) * f(b) * f(c) * f(d)) * P[0] ** a * P[1] ** b * P[2] ** c * P[3] ** d;
-      list.push([[a, b, c, d], pr]);
-    }
+    const rec = (i, left, cur) => {
+      if (i === K - 1) { const c = [...cur, left]; let pr = fact(n); c.forEach((x, j) => { pr = pr / fact(x) * P[j] ** x; }); list.push([c, pr]); return; }
+      for (let a = 0; a <= left; a++) rec(i + 1, left - a, [...cur, a]);
+    };
+    rec(0, n, []);
     outcomes.push(list);
   }
   function pDone(need, free, r) {
-    const ns = need[0] + need[1] + need[2] + need[3];
+    const ns = need.reduce((a, b) => a + b, 0);
     if (ns === 0) return 1; if (r <= 0 || ns > free) return 0;
     const key = need.join('') + free + r; const m = memo.get(key); if (m !== undefined) return m;
     let p = 0;
     for (const [cnt, pr] of outcomes[free]) {
-      const nn = [0, 0, 0, 0]; let kept = 0;
-      for (let i = 0; i < 4; i++) { const k = Math.min(cnt[i], need[i]); nn[i] = need[i] - k; kept += k; }
+      const nn = Z(); let kept = 0;
+      for (let i = 0; i < K; i++) { const k = Math.min(cnt[i], need[i]); nn[i] = need[i] - k; kept += k; }
       p += pr * pDone(nn, free - kept, r - 1);
     }
     memo.set(key, p); return p;
@@ -77,8 +78,8 @@ function makeEngine(G) {
     // all card sets that fit in 5 dice
     const sets = [];
     for (let m = 1; m < 1 << cards.length; m++) {
-      const req = [0, 0, 0, 0], ids = []; let n = 0;
-      for (let i = 0; i < cards.length; i++) if (m & (1 << i)) { ids.push(i); n += cards[i].n; for (let k = 0; k < 4; k++) req[k] += cards[i].req[k]; }
+      const req = Z(), ids = []; let n = 0;
+      for (let i = 0; i < cards.length; i++) if (m & (1 << i)) { ids.push(i); n += cards[i].n; for (let k = 0; k < K; k++) req[k] += cards[i].req[k]; }
       if (n <= 5) sets.push({ m, ids, req, n });
     }
     const F = { dhp: demon.hp, dsh: 0, php: hpMax, burn: 0, mill: 0, turn: 0, mi: 0, dmgDone: 0, lostHp: 0, millHits: 0, steals: 0, tolls: 0, fire: 0 };
@@ -150,15 +151,15 @@ function makeEngine(G) {
         if (!first && demon.toll) { F.php -= demon.toll; F.lostHp += demon.toll; F.tolls += demon.toll; }
         for (let i = 0; i < nd; i++) if (!kept[i]) dice[i] = FACE_I[Math.floor(R() * FACE_I.length)];
         rolls--;
-        const cnt = [0, 0, 0, 0]; dice.forEach((d) => cnt[d]++);
+        const cnt = Z(); dice.forEach((d) => cnt[d]++);
         // choose a target set by expected gain
         let bi = -1, be = 0, bestNow = 0;
         for (let j = 0; j < sets.length; j++) {
           const s = sets[j], g = val[j].gain; if (g <= 0) continue;
           if (casual && s.ids.length > 1) { /* a casual player aims at one card at a time */ const ok = s.req.every((r, k) => r <= cnt[k]); if (ok && g > bestNow) bestNow = g; continue; }
-          const need = [0, 0, 0, 0]; let have = 0;
-          for (let k = 0; k < 4; k++) { const h = Math.min(cnt[k], s.req[k]); need[k] = s.req[k] - h; have += h; }
-          const ok = need[0] + need[1] + need[2] + need[3] === 0;
+          const need = Z(); let have = 0;
+          for (let k = 0; k < K; k++) { const h = Math.min(cnt[k], s.req[k]); need[k] = s.req[k] - h; have += h; }
+          const ok = need.every((x) => x === 0);
           if (ok && g > bestNow) bestNow = g;
           const e = ok ? g : g * pDone(need, nd - have, rolls);
           if (e > be) { be = e; bi = j; }
@@ -170,7 +171,7 @@ function makeEngine(G) {
         if (kept.every(Boolean)) break;
       }
       // play the best set the dice allow
-      const cnt = [0, 0, 0, 0]; dice.forEach((d) => cnt[d]++);
+      const cnt = Z(); dice.forEach((d) => cnt[d]++);
       let pj = -1, pg = 0;
       for (let j = 0; j < sets.length; j++) { const s = sets[j]; if (s.req.every((r, k) => r <= cnt[k]) && val[j].gain > pg) { pg = val[j].gain; pj = j; } }
       // the values were computed before the tolls were paid: recount the chosen set with today's health
