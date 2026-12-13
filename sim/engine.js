@@ -22,7 +22,8 @@ function loadData(src = SRC) {
   const lostChest = src.match(/Math\.round\(CHESTS\[t\]\.souls\[1\] \* ([\d.]+)\)/);
   if (!speed || !lostChest) throw new Error('chest constants not found in game.js');
   if (!loss || !hp || !turnCap || !burnAdd || !invis || !startBrim) throw new Error('reward/rule constants not found in game.js');
-  const data = new Function(body + '\nreturn { SYM, FACES, RARS, CARDS, CARD_ORDER, START, MAX_LV, NEED, COST, CHESTS, CH_ORDER, DROP, SPIN_UP, SHOP, MILL_MAX, MILL_DMG, FIRST_BLOOD, CIRCLES, DEMONS };')();
+  const T = (s, ...v) => s.reduce((a, x, i) => a + x + (i < v.length ? v[i] : ''), '');   // game.js writes its texts as T`…`
+  const data = new Function('T', body + '\nreturn { SYM, FACES, RARS, CARDS, CARD_ORDER, START, MAX_LV, NEED, COST, CHESTS, CH_ORDER, DROP, SPIN_UP, SHOP, MILL_MAX, MILL_DMG, FIRST_BLOOD, CIRCLES, DEMONS };')(T);
   data.LOSS_DIV = +loss[1];
   data.HP = (L) => +hp[1] + +hp[2] * (L - 1);   // hunter health at level L
   data.HUNTER = { hp: data.HP(1) };

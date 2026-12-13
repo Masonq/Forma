@@ -18,6 +18,8 @@ DAY_CHEST = 5           # wins in a day for the duel chest
 NAMES = ['Ворон', 'Mrak', 'Тёмный_Лис', 'Сербский_Волк', 'Asmodey_93', 'Лилит', 'Kostolom', 'Инквизитор', 'Охотница', 'Dark_Monk', 'Пепел', 'Nikola_BG',
          'Святой_Отец', 'Ведьмак', 'Стрига', 'Мара', 'Gravedigger', 'Чёрный_Пёс', 'Бес_в_ребре', 'Карающий', 'Severin', 'Иней', 'Morana', 'Кровавый_Барон',
          'Psalm23', 'Кистень', 'Ловчий', 'Zmaj', 'Отшельница', 'Полночь', 'Dragan', 'Свеча', 'Хромой_Пёс', 'Vuk_NS', 'Тень', 'Grešnik']
+NAMES_EN = ['Raven', 'Mrak', 'DarkFox', 'Asmodey_93', 'Lilith', 'Inquisitor', 'Huntress', 'Dark_Monk', 'Ash', 'Nikola_BG', 'Witcher', 'Striga', 'Mara', 'Gravedigger',
+            'BlackDog', 'Severin', 'Frost', 'Morana', 'BloodBaron', 'Psalm23', 'Flail', 'Hunter_K', 'Zmaj', 'Hermit', 'Midnight', 'Dragan', 'Candle', 'Vuk_NS', 'Shade', 'Sinner']
 FOES = ['foe_a', 'foe_b', 'foe_c', 'foe_d']
 
 LOCK = threading.RLock()
@@ -158,11 +160,11 @@ def _bot_plan(m):
             s['ready_at'] = time.time() + random.uniform(5, 19)
 
 
-def queue(uid, name, rating, lvl, hp, deck):
+def queue(uid, name, rating, lvl, hp, deck, lang='ru'):
     with LOCK:
         if uid in BY_USER and BY_USER[uid] in MATCH and not MATCH[BY_USER[uid]]['over']:
             return
-        QUEUE[uid] = {'ts': time.time(), 'rating': rating, 'deck': deck, 'hp': hp, 'name': name, 'lvl': lvl, 'bot_at': time.time() + random.uniform(*BOT_AFTER)}
+        QUEUE[uid] = {'ts': time.time(), 'rating': rating, 'deck': deck, 'hp': hp, 'name': name, 'lvl': lvl, 'lang': lang, 'bot_at': time.time() + random.uniform(*BOT_AFTER)}
         _matchmake()
 
 
@@ -190,7 +192,7 @@ def _matchmake():
         if now >= qa['bot_at']:
             QUEUE.pop(a)
             r = max(0, qa['rating'] + random.randint(-40, 40)); lvl = max(1, qa['lvl'] + random.randint(-2, 2))
-            bot = _side(-random.randint(1, 10 ** 9), random.choice(NAMES), r, lvl, max(50, qa['hp'] + random.choice([-4, -2, 0, 2, 4])), bot_deck(r, lvl, qa['deck']), bot=True)
+            bot = _side(-random.randint(1, 10 ** 9), random.choice(NAMES if qa.get('lang') == 'ru' else NAMES_EN), r, lvl, max(50, qa['hp'] + random.choice([-4, -2, 0, 2, 4])), bot_deck(r, lvl, qa['deck']), bot=True)
             _new_match(_side(a, qa['name'], qa['rating'], qa['lvl'], qa['hp'], qa['deck']), bot)
 
 

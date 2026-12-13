@@ -194,16 +194,35 @@ CAPTION = ('<b>Grimroll — Шесть граней Ада</b>\n\n'
            '🗝 <b>Открывай сундуки</b> — редкие и легендарные карты\n\n'
            'Круги ада ждут. Первый бой — пара минут 👇')
 PLAY = {'inline_keyboard': [[{'text': '🎲 Играть', 'web_app': {'url': SITE}}]]}
-SETUP_V = 3
+DESCRIPTION_EN = ('🎲 Grimroll — a dark dice duel with the demons of hell.\n\n'
+                  '🔥 Roll the dice with your finger, collect symbols and play strike and trick cards.\n'
+                  '👹 Every demon breaks the rules in its own way — find the key to it.\n'
+                  '🗝 Open chests, build a deck of rare and legendary cards, descend through the circles of hell.\n\n'
+                  'Press «Start» — and fight!')
+SHORT_EN = 'A dice duel with the demons of hell: roll, play cards, open chests 🎲🔥'
+CAPTION_EN = ('<b>Grimroll — Six Faces of Hell</b>\n\n'
+              'The demons have taken their altars. To banish them, you will have to play dice with them.\n\n'
+              '🎲 <b>Roll the dice</b> — hold and shake them like real ones\n'
+              '🃏 <b>Play cards</b> — strikes, shields and cunning tricks\n'
+              '👹 <b>Break the demons\' rules</b> — each has a curse of its own\n'
+              '🗝 <b>Open chests</b> — rare and legendary cards\n'
+              '⚔️ <b>Duel other hunters</b> — leagues and trophies\n\n'
+              'The circles of hell are waiting. The first fight takes a couple of minutes 👇')
+PLAY_EN = {'inline_keyboard': [[{'text': '🎲 Play', 'web_app': {'url': SITE}}]]}
+RU_LANGS = ('ru', 'uk', 'be', 'kk')
+SETUP_V = 4
 
 
 def bot_setup():
     if kv('bot_setup', 0) == SETUP_V:
         return
-    log = [('description', tg('setMyDescription', {'description': DESCRIPTION})),
-           ('short', tg('setMyShortDescription', {'short_description': SHORT})),
-           ('commands', tg('setMyCommands', {'commands': [{'command': 'start', 'description': 'Начать игру'}, {'command': 'play', 'description': 'Открыть Grimroll'}]})),
-           ('menu', tg('setChatMenuButton', {'menu_button': {'type': 'web_app', 'text': 'Играть', 'web_app': {'url': SITE}}}))]
+    log = [('description', tg('setMyDescription', {'description': DESCRIPTION_EN})),
+           ('short', tg('setMyShortDescription', {'short_description': SHORT_EN})),
+           ('description_ru', tg('setMyDescription', {'description': DESCRIPTION, 'language_code': 'ru'})),
+           ('short_ru', tg('setMyShortDescription', {'short_description': SHORT, 'language_code': 'ru'})),
+           ('commands_en', tg('setMyCommands', {'commands': [{'command': 'start', 'description': 'Start the game'}, {'command': 'play', 'description': 'Open Grimroll'}]})),
+           ('commands', tg('setMyCommands', {'commands': [{'command': 'start', 'description': 'Начать игру'}, {'command': 'play', 'description': 'Открыть Grimroll'}], 'language_code': 'ru'})),
+           ('menu', tg('setChatMenuButton', {'menu_button': {'type': 'web_app', 'text': '🎲 Grimroll', 'web_app': {'url': SITE}}}))]
     try:
         img = open('/opt/demons/assets/bot_avatar.jpg', 'rb').read()
         log.append(('photo', tg('setMyProfilePhoto', {'photo': json.dumps({'type': 'static', 'photo': 'attach://avatar'})}, {'avatar': ('avatar.jpg', img)})))
@@ -215,10 +234,12 @@ def bot_setup():
         kv_set('bot_setup', SETUP_V)
 
 
-def welcome(chat):
-    r = tg('sendPhoto', {'chat_id': chat, 'photo': SITE + 'assets/bot_banner.jpg', 'caption': CAPTION, 'parse_mode': 'HTML', 'reply_markup': PLAY})
+def welcome(chat, lang=''):
+    ru = (lang or '').lower().startswith(RU_LANGS)
+    cap, play = (CAPTION, PLAY) if ru else (CAPTION_EN, PLAY_EN)
+    r = tg('sendPhoto', {'chat_id': chat, 'photo': SITE + 'assets/bot_banner.jpg', 'caption': cap, 'parse_mode': 'HTML', 'reply_markup': play})
     if not r.get('ok'):
-        tg('sendMessage', {'chat_id': chat, 'text': CAPTION, 'parse_mode': 'HTML', 'reply_markup': PLAY})
+        tg('sendMessage', {'chat_id': chat, 'text': cap, 'parse_mode': 'HTML', 'reply_markup': play})
 
 
 def admin_link(uid):
@@ -253,8 +274,8 @@ def bot_loop():
                     tg('sendMessage', {'chat_id': chat['id'], 'text': '🔐 Админка Grimroll. Ссылка действует 30 дней, никому её не пересылай.',
                                        'reply_markup': {'inline_keyboard': [[{'text': 'Открыть админку', 'url': admin_link(fr['id'])}]]}})
                 continue
-            if t.startswith('/start') or t.startswith('/play') or t.lower() in ('играть', 'старт'):
-                welcome(chat['id'])
+            if t.startswith('/start') or t.startswith('/play') or t.lower() in ('играть', 'старт', 'play', 'start'):
+                welcome(chat['id'], fr.get('language_code', ''))
 
 
 BROADCAST = {'running': False, 'sent': 0, 'failed': 0, 'total': 0}
@@ -421,7 +442,8 @@ class H(BaseHTTPRequestHandler):
             save = json.loads(row['save']) if row['save'] else {}
             name = q('SELECT name FROM users WHERE id=?', uid)[0]['name']
             hp = max(50, min(int(b.get('hp') or 50), 50 + 2 * 200)); lvl = max(1, min(int(b.get('lvl') or 1), 200))
-            duel.queue(uid, name, duel.profile(uid)['rating'], lvl, hp, duel.clean_deck(b.get('deck'), save))
+            ul = (q('SELECT lang FROM users WHERE id=?', uid)[0]['lang'] or '').lower()
+            duel.queue(uid, name, duel.profile(uid)['rating'], lvl, hp, duel.clean_deck(b.get('deck'), save), 'ru' if ul.startswith(RU_LANGS) else 'en')
             return self.send(200, duel.state(uid))
         if p == '/cancel' and m == 'POST':
             duel.cancel(uid); return self.send(200, {'ok': True})
