@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=183';
+import { Bowl } from './table3d.js?v=184';
 import { Ambient } from './ambient.js?v=155';
 import { Fx, COL } from './fx.js?v=155';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
@@ -517,7 +517,7 @@ function renderChests(force) {
     if (!c) return `<button class="sc empty" data-i="${i}"><span class="cimg">${PED}</span></button>`;
     const C = CHESTS[c.t], ready = c.u && c.u <= Date.now(), going = c.u && !ready, mg = canMerge(i) >= 0;
     const fx = ready ? '<span class="rays2"></span><span class="spk"><i></i><i></i><i></i><i></i><i></i><i></i></span>' : going ? '<span class="tring"></span>' : '';
-    return `<button class="sc ${ready ? 'ready' : going ? 'going' : 'idle'} c-${c.t}" data-i="${i}">${fx}<span class="cimg">${PED}<img src="assets/${ready ? C.img + '_o' : C.img}.webp" alt=""></span>${mg ? '<span class="mg">×2</span>' : ''}<span class="cpill">${ready ? 'Открыть!' : going ? ICO.clock + fmtShort(c.u - Date.now()) : C.name}</span></button>`;
+    return `<button class="sc ${ready ? 'ready' : going ? 'going' : 'idle'} c-${c.t}" data-i="${i}">${fx}<span class="cimg">${PED}<img src="assets/${ready ? C.img + '_o' : C.img}.webp?v=184" alt=""></span>${mg ? '<span class="mg">×2</span>' : ''}<span class="cpill">${ready ? 'Открыть!' : going ? ICO.clock + fmtShort(c.u - Date.now()) : C.name}</span></button>`;
   }).join('');
   row.querySelectorAll('.sc:not(.empty)').forEach((b) => b.addEventListener('click', () => { buzz(6); chestModal(+b.dataset.i); }));
   row.querySelectorAll('.sc.empty').forEach((b) => b.addEventListener('click', () => toast('Побеждай демонов — сундуки появятся здесь')));
@@ -677,7 +677,7 @@ function chestModal(i) {
     btns += `<button class="gbtn secondary gold" id="chBrim"${M.brim < speedCost(c) ? ' disabled' : ''}><span class="lbl sm"><img class="li" src="assets/ic_brim.webp?v=166" alt="">Сера · ${speedCost(c)}</span></button>`;
     if (j >= 0) btns += `<button class="gbtn secondary" id="chMerge"><span class="lbl sm">Слить два → ${CHESTS[C.next].name}</span></button>`;
   }
-  modal(`<div class="chestbox cm"><img src="assets/${C.img}.webp?v=166" alt=""></div><h2>${C.name} сундук</h2>
+  modal(`<div class="chestbox cm"><img src="assets/${C.img}.webp?v=184" alt=""></div><h2>${C.name} сундук</h2>
     <div class="chest-meta"><span>${UI.cards}<b class="num">${C.cards}</b> ${plural(C.cards, 'карта', 'карты', 'карт')}</span><span><img src="assets/ic_soul.webp?v=166" alt=""><b class="num">${C.souls[0]}–${C.souls[1]}</b> душ</span></div>
     <div class="odds">${od}</div>${C.sure ? `<p class="sure">Гарантированно: ${RAR[C.sure].toLowerCase()} карта</p>` : ''}
     ${going ? `<p>Откроется через <b>${fmtLeft(c.u - Date.now())}</b></p>` : (!ready && busy ? '<p>Сейчас открывается другой сундук — дождись его или открой этот ключом.</p>' : '')}
@@ -884,7 +884,7 @@ function cardModal(id) {
 function openShop() { renderShop(); show('s-shop'); }
 function renderShop() {
   resBar();
-  $('#sgrid').innerHTML = SHOP.map((o) => { const C = CHESTS[o.t]; return `<button class="sitem plaque" data-t="${o.t}"><img class="big" src="assets/${C.img}.webp?v=166" alt=""><b>${C.name}</b><small>${C.cards} ${plural(C.cards, 'карта', 'карты', 'карт')} · ${C.souls[0]}–${C.souls[1]} душ</small><span class="price num${M.brim < o.brim ? ' poor' : ''}"><img src="assets/ic_brim.webp?v=166" alt="">${o.brim}</span></button>`; }).join('');
+  $('#sgrid').innerHTML = SHOP.map((o) => { const C = CHESTS[o.t]; return `<button class="sitem plaque" data-t="${o.t}"><img class="big" src="assets/${C.img}.webp?v=184" alt=""><b>${C.name}</b><small>${C.cards} ${plural(C.cards, 'карта', 'карты', 'карт')} · ${C.souls[0]}–${C.souls[1]} душ</small><span class="price num${M.brim < o.brim ? ' poor' : ''}"><img src="assets/ic_brim.webp?v=166" alt="">${o.brim}</span></button>`; }).join('');
   $('#sgrid').querySelectorAll('[data-t]').forEach((b) => b.addEventListener('click', () => {
     const o = SHOP.find((x) => x.t === b.dataset.t); if (M.brim < o.brim) return toast('Не хватает серы — она даётся за победы');
     M.brim -= o.brim; M.chests[4] = { t: o.t, u: null }; const loot = openChest(4, 'paid'); M.chests.length = 4; save(); resBar(); renderShop(); chestFx(loot);
@@ -1648,7 +1648,7 @@ function finish(won, text) {
   if (won) {
     modal(`<div class="stars big">${starsRow(stars)}</div><h2>Победа</h2><p>${D.name} повержен за ${F.turn} ${plural(F.turn, 'ход', 'хода', 'ходов')}.${idx === C.demons.length - 1 ? ` Круг ${C.gen} пройден!` : ''}</p>
       <div class="rew num"><img src="assets/ic_soul.webp?v=166" alt="">+${souls}<img src="assets/ic_brim.webp?v=166" alt="" style="margin-left:10px">+${brim}<span class="xpg">+${xp} опыта</span></div>${x2 ? '<p class="x2">Дар дня: души ×2</p>' : ''}${back ? `<p class="x2">${D.name} вернул украденное: +${back} ${plural(back, 'душа', 'души', 'душ')}</p>` : ''}
-      <div class="chestbox wn"><img src="assets/${CHESTS[chest].img}.webp?v=166" alt=""></div>
+      <div class="chestbox wn"><img src="assets/${CHESTS[chest].img}.webp?v=184" alt=""></div>
       <p>${cres.lost ? `Все ячейки заняты — сундук превращён в ${cres.souls} ${plural(cres.souls, 'душу', 'души', 'душ')}` : `${CHESTS[chest].name} сундук — ждёт тебя в логове`}</p>
       <ul class="goals"><li class="on">${UI.star}Победа</li><li${F.lostHp <= F.hpMax * 0.5 ? ' class="on"' : ''}>${UI.star}Потерял не больше половины здоровья</li><li${F.turn <= D.best ? ' class="on"' : ''}>${UI.star}Не дольше ${D.best} ${plural(D.best, 'хода', 'ходов', 'ходов')}</li></ul>
       <div class="mrow"><button class="gbtn primary" data-a="lair"><span class="lbl">В логово</span></button></div>`);

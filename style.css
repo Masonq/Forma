@@ -2243,3 +2243,13 @@ html{font-variant-numeric:lining-nums}
 .fr-cl{height:10cqw;font-size:4cqw;padding:0 3.4cqw}
 .fan .card .nm{margin-left:0!important;width:auto!important;padding:0!important}
 .fan .card.strip .nm{width:var(--nw)!important}
+
+/* v184: chests stand on their plates (base on the plate's face, a contact shadow under them), sharp HD images */
+.sc .cimg img{max-width:100%;max-height:19cqw;margin-bottom:-.6cqw}
+.sc.ready .cimg img{max-width:108%;max-height:22cqw}
+.sc.going .cimg img,.sc.idle .cimg img{filter:drop-shadow(0 .4cqw .5cqw rgba(0,0,0,.85)) drop-shadow(0 1.6cqw 1.2cqw rgba(0,0,0,.5))}
+.sc:not(.empty) .cimg::before{content:'';position:absolute;left:50%;bottom:.2cqw;width:72%;height:3.6cqw;transform:translateX(-50%);border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.75),rgba(0,0,0,.35) 60%,transparent);z-index:1;pointer-events:none}
+.sc.ready .cimg img{animation:cglow 2.2s ease-in-out infinite}
+@keyframes cglow{0%,100%{filter:drop-shadow(0 0 1.2cqw rgba(255,200,90,.45)) drop-shadow(0 .5cqw .6cqw rgba(0,0,0,.8))}50%{filter:drop-shadow(0 0 3cqw rgba(255,200,90,.85)) drop-shadow(0 .5cqw .6cqw rgba(0,0,0,.8))}}
+.sc .cimg img{max-width:86%;margin-bottom:.4cqw}
+.sc.ready .cimg img{max-width:94%}
