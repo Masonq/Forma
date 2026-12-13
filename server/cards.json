@@ -1,0 +1,461 @@
+{
+ "cards": {
+  "slash": {
+   "req": {
+    "blade": 1
+   },
+   "dmg": 6,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "common",
+   "up": {
+    "dmg": 1
+   },
+   "name": "Рассечь"
+  },
+  "crescent": {
+   "req": {
+    "moon": 2
+   },
+   "dmg": 8,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "common",
+   "up": {
+    "dmg": 1
+   },
+   "name": "Лунный серп"
+  },
+  "whirl": {
+   "req": {
+    "blade": 1,
+    "moon": 1
+   },
+   "dmg": 12,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "common",
+   "up": {
+    "dmg": 2
+   },
+   "name": "Вихрь клинков"
+  },
+  "fireball": {
+   "req": {
+    "fire": 1,
+    "skull": 1
+   },
+   "dmg": 15,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "common",
+   "up": {
+    "dmg": 2
+   },
+   "name": "Адский огонь"
+  },
+  "ward": {
+   "req": {
+    "seal": 2
+   },
+   "dmg": 0,
+   "block": 8,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "common",
+   "up": {
+    "block": 2
+   },
+   "name": "Печать"
+  },
+  "veil": {
+   "req": {
+    "moon": 1,
+    "seal": 1
+   },
+   "dmg": 0,
+   "block": 7,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "common",
+   "up": {
+    "block": 2
+   },
+   "name": "Лунный покров"
+  },
+  "cut": {
+   "req": {
+    "blade": 1,
+    "eye": 1
+   },
+   "dmg": 0,
+   "block": 0,
+   "heal": 0,
+   "next": 5,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "common",
+   "up": {
+    "next": 1
+   },
+   "name": "Подрез"
+  },
+  "chains": {
+   "req": {
+    "eye": 2
+   },
+   "dmg": 0,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 5,
+   "pierce": false,
+   "rar": "rare",
+   "up": {
+    "weaken": 1
+   },
+   "name": "Цепи ока"
+  },
+  "curse": {
+   "req": {
+    "skull": 2
+   },
+   "dmg": 0,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 6,
+   "pierce": false,
+   "rar": "rare",
+   "up": {
+    "weaken": 1
+   },
+   "name": "Проклятие"
+  },
+  "bleed": {
+   "req": {
+    "skull": 1,
+    "eye": 1
+   },
+   "dmg": 9,
+   "block": 0,
+   "heal": 4,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "rare",
+   "up": {
+    "dmg": 1,
+    "heal": 1
+   },
+   "name": "Кровопуск"
+  },
+  "brand": {
+   "req": {
+    "fire": 1
+   },
+   "dmg": 7,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": true,
+   "rar": "rare",
+   "up": {
+    "dmg": 1
+   },
+   "name": "Клеймо"
+  },
+  "wall": {
+   "req": {
+    "seal": 2
+   },
+   "dmg": 0,
+   "block": 13,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "rare",
+   "up": {
+    "block": 2
+   },
+   "name": "Стена печатей"
+  },
+  "bloodmoon": {
+   "req": {
+    "moon": 1,
+    "eye": 1
+   },
+   "dmg": 0,
+   "block": 0,
+   "heal": 9,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "rare",
+   "up": {
+    "heal": 1
+   },
+   "name": "Кровавая луна"
+  },
+  "spear": {
+   "req": {
+    "seal": 1,
+    "blade": 1
+   },
+   "dmg": 12,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": true,
+   "rar": "rare",
+   "up": {
+    "dmg": 1
+   },
+   "name": "Копьё света"
+  },
+  "drown": {
+   "req": {
+    "moon": 1,
+    "skull": 1
+   },
+   "dmg": 10,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 3,
+   "pierce": false,
+   "rar": "rare",
+   "up": {
+    "dmg": 1,
+    "weaken": 1
+   },
+   "name": "Утопление"
+  },
+  "censer": {
+   "req": {
+    "fire": 1,
+    "seal": 1
+   },
+   "dmg": 4,
+   "block": 4,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "epic",
+   "up": {
+    "dmg": 1,
+    "block": 1
+   },
+   "name": "Кадило"
+  },
+  "eclipse": {
+   "req": {
+    "moon": 2,
+    "eye": 1
+   },
+   "dmg": 0,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 12,
+   "pierce": false,
+   "rar": "epic",
+   "up": {
+    "weaken": 2
+   },
+   "name": "Затмение"
+  },
+  "execute": {
+   "req": {
+    "skull": 2,
+    "blade": 1
+   },
+   "dmg": 30,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "epic",
+   "up": {
+    "dmg": 3
+   },
+   "name": "Казнь"
+  },
+  "inferno": {
+   "req": {
+    "fire": 2,
+    "skull": 1
+   },
+   "dmg": 34,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "epic",
+   "up": {
+    "dmg": 3
+   },
+   "name": "Пекло"
+  },
+  "bonestorm": {
+   "req": {
+    "skull": 2,
+    "moon": 1
+   },
+   "dmg": 26,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "epic",
+   "up": {
+    "dmg": 3
+   },
+   "name": "Костяной вихрь"
+  },
+  "mirror": {
+   "req": {
+    "eye": 2,
+    "seal": 1
+   },
+   "dmg": 0,
+   "block": 12,
+   "heal": 0,
+   "next": 6,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "epic",
+   "up": {
+    "block": 2,
+    "next": 1
+   },
+   "name": "Зеркало"
+  },
+  "abyss": {
+   "req": {
+    "blade": 2,
+    "skull": 1
+   },
+   "dmg": 28,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "epic",
+   "up": {
+    "dmg": 3
+   },
+   "name": "Удар бездны"
+  },
+  "relic": {
+   "req": {
+    "seal": 1,
+    "skull": 1,
+    "moon": 1
+   },
+   "dmg": 22,
+   "block": 8,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "legend",
+   "up": {
+    "dmg": 2,
+    "block": 1
+   },
+   "name": "Святыня"
+  },
+  "judgment": {
+   "req": {
+    "blade": 2,
+    "moon": 1
+   },
+   "dmg": 42,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "legend",
+   "up": {
+    "dmg": 4
+   },
+   "name": "Судный час"
+  },
+  "heavens": {
+   "req": {
+    "fire": 2,
+    "eye": 1,
+    "seal": 1
+   },
+   "dmg": 36,
+   "block": 0,
+   "heal": 8,
+   "next": 0,
+   "weaken": 0,
+   "pierce": false,
+   "rar": "legend",
+   "up": {
+    "dmg": 4,
+    "heal": 1
+   },
+   "name": "Гнев небес"
+  },
+  "envycrown": {
+   "req": {
+    "eye": 1,
+    "moon": 1,
+    "skull": 1,
+    "blade": 1
+   },
+   "dmg": 32,
+   "block": 0,
+   "heal": 0,
+   "next": 0,
+   "weaken": 6,
+   "pierce": false,
+   "rar": "legend",
+   "up": {
+    "dmg": 3,
+    "weaken": 1
+   },
+   "name": "Корона зависти"
+  }
+ },
+ "faces": [
+  "blade",
+  "skull",
+  "fire",
+  "moon",
+  "seal",
+  "eye"
+ ],
+ "mill": 8,
+ "millDmg": 12,
+ "fb": 5
+}

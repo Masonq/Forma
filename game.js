@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=185';
+import { Bowl } from './table3d.js?v=186';
 import { Ambient } from './ambient.js?v=155';
 import { Fx, COL } from './fx.js?v=155';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
@@ -891,6 +891,161 @@ function renderShop() {
   }));
 }
 
+/* ================= DUELS ================= */
+// Hunter against hunter. Both roll and pick cards at the same time; «Готово» sends the cards, the server resolves the round
+// (shields, weakening, strikes, heals, the soul cup) when both are ready or the 35 s are up. The battle screen is reused:
+// the opponent stands where a demon stands (D is a stand-in), cards are only marked as played until the round is resolved.
+const LG = ['bronze', 'silver', 'gold', 'flame', 'prince'];
+let DUEL = null, DU = null, duSearchT = 0, duSearchAt = 0;
+const lgImg = (i) => `assets/lg_${LG[i] || 'bronze'}.webp?v=186`;
+const mmss = (s) => `${Math.floor(s / 60)}:${String(Math.max(0, s % 60)).padStart(2, '0')}`;
+async function openDuel() {
+  show('s-duel'); resBar(); renderDuel();
+  if (!cloudTok) return;
+  try { const r = await api('/duel'); if (r.s === 200) { DU = r.j.me; renderDuel(); updDuelRail(); if (r.j.state && r.j.state.s === 'fight') resumeDuel(r.j.state); else if (r.j.state && r.j.state.s === 'search') duelSearchUI(true); } } catch {}
+}
+function updDuelRail() { const im = $('#ev-duelimg'); if (im && DU) im.src = lgImg(DU.league.i); }
+function renderDuel() {
+  const el = $('#du-body');
+  if (!TGI) { el.innerHTML = `<div class="du-hero"><img class="du-lg" src="${lgImg(0)}" alt=""><b class="du-lgn">Дуэли</b></div><div class="fr-empty plaque"><p>Дуэли с другими охотниками работают в Telegram. Открой игру через бота.</p></div>`; return; }
+  if (!DU) { el.innerHTML = `<div class="du-hero"><img class="du-lg" src="${lgImg(0)}" alt=""><b class="du-lgn">Арена</b><small>Собираем охотников…</small></div>`; return; }
+  const L = DU.league, nx = L.next, pct = nx ? (DU.rating - L.lo) / (nx - L.lo) * 100 : 100, games = DU.wins + DU.losses;
+  el.innerHTML = `<div class="du-hero"><div class="du-glow l${L.i}"></div><img class="du-lg" src="${lgImg(L.i)}" alt=""><b class="du-lgn">${L.name}</b>
+      <div class="du-rt"><span class="cup">${ICO.crown || ''}</span><b class="num">${DU.rating}</b><span>кубков</span></div>
+      <div class="du-bar"><i style="width:${Math.max(3, Math.min(100, pct)).toFixed(1)}%"></i></div><small>${nx ? `до лиги «${DU.leagues[L.i + 1].name}» — <b class="num">${nx - DU.rating}</b>` : 'Высшая лига ада'}</small></div>
+    <div class="du-stats"><span><b class="num">${DU.wins}</b><i>побед</i></span><span><b class="num">${DU.losses}</b><i>поражений</i></span><span><b class="num">${games ? Math.round(DU.wins / games * 100) : 0}%</b><i>винрейт</i></span></div>
+    <div class="du-day plaque"><img src="assets/ch_gold.webp?v=184" alt=""><span><b>Сундук дуэлянта</b><small>${DU.dwins >= DU.chest ? 'Получен сегодня — завтра новый' : `Победы сегодня: ${DU.dwins} из ${DU.chest}`}</small><span class="du-pips">${Array.from({ length: DU.chest }, (_, i) => `<i class="${i < DU.dwins ? 'on' : ''}"></i>`).join('')}</span></span></div>
+    <button class="fbtn red du-find" id="du-find">Найти соперника</button>
+    <button class="du-link" id="du-top">Лучшие охотники</button>
+    <div class="du-how"><b>Как идёт дуэль</b><p>Оба охотника бросают кости и выбирают карты одновременно — 35 секунд на раунд. Потом карты вскрываются: сначала щиты, потом удары. «Клеймо» и Чаша душ бьют сквозь щит, уловки ослабляют удары соперника. У обоих здоровья в 2,5 раза больше обычного.</p></div>`;
+}
+function duelSearchUI(on, found) {
+  const el = $('#du-search'); clearInterval(duSearchT);
+  if (!on) { el.classList.remove('on'); el.innerHTML = ''; return; }
+  el.classList.add('on');
+  if (found) {
+    const op = found.op, me = hunterLv();
+    el.innerHTML = `<div class="du-vs"><div class="vs-me"><span class="vs-pic"><img src="assets/hunter_novice.webp?v=166" alt=""></span><b>Ты</b><small>ур. ${me.L} · <span class="num">${DU ? DU.rating : 0}</span> 🏆</small></div><div class="vs-x">VS</div><div class="vs-op"><span class="vs-pic"><img src="assets/${op.foe}.webp?v=186" alt=""></span><b>${esc(op.name)}</b><small>ур. ${op.lvl} · <span class="num">${op.rating}</span> 🏆</small></div></div>`;
+    buzz([20, 40, 20]); return;
+  }
+  duSearchAt = duSearchAt || Date.now();
+  el.innerHTML = `<div class="du-ring"><i></i><i></i><img src="${lgImg(DU ? DU.league.i : 0)}" alt=""></div><b class="du-st">Поиск соперника</b><small class="du-sub">Ищем охотника твоей лиги…</small><span class="du-time num" id="du-time">0:00</span><button class="fbtn du-cancel" id="du-cancel">Отмена</button>`;
+  const tick = () => { const t = $('#du-time'); if (t) t.textContent = mmss(Math.floor((Date.now() - duSearchAt) / 1000)); };
+  tick(); duSearchT = setInterval(tick, 500);
+}
+async function duelFind() {
+  if (!cloudTok) return toast('Дуэли работают в Telegram');
+  const deck = deckIds().map((id) => ({ id, lv: M.cards[id] ? M.cards[id].lv : 1 }));
+  if (!deck.length) return toast('Собери колоду');
+  buzz(10); duSearchAt = Date.now(); duelSearchUI(true);
+  const r = await api('/duel/queue', 'POST', { deck, hp: HUNTER.hp, lvl: hunterLv().L }).catch(() => null);
+  if (!r || r.s !== 200) { duelSearchUI(false); return toast('Не получилось — попробуй ещё раз'); }
+  duelWait();
+}
+async function duelWait() {
+  while ($('#du-search').classList.contains('on')) {
+    await wait(1000);
+    const r = await api('/duel/state').catch(() => null); if (!r || r.s !== 200) continue;
+    if (r.j.s === 'fight') { duelSearchUI(true, r.j); await wait(2300); duelSearchUI(false); return startDuel(r.j); }
+    if (r.j.s === 'idle') { duelSearchUI(false); return; }
+  }
+}
+function startDuel(st) {
+  duSearchAt = 0;
+  DUEL = { round: st.round, left: st.left, op: st.op, me: st.me, sent: false, resolving: false, shown: 0 };
+  D = { id: st.op.foe, name: st.op.name, gen: st.op.name, sub: 'Охотник', hp: st.op.max, moves: [[{ t: 'atk', v: 0 }]], rule: 'Дуэль', c: CIRCLES[0], duel: true,
+    text: 'Оба охотника бросают кости и выбирают карты одновременно — 35 секунд на раунд. Нажми «Готово» (стрелка), когда выбрал карты. Потом карты вскрываются: сначала щиты, потом удары; «сквозь щит» и Чаша душ бьют мимо щита, уловки ослабляют удары соперника.',
+    tip: 'Смотри, сколько здоровья у соперника: иногда лучше щит, чем ещё один слабый удар.' };
+  startBattle(); F.dhp = st.op.hp; F.php = st.me.hp; F.mill = st.me.mill || 0; renderAll();
+  duelLoop();
+}
+function resumeDuel(st) { if (DUEL) return; startDuel(st); }
+// in a duel a card is only put on the table: it acts when the round is resolved
+function duelPlay(id) {
+  F.hist.push(snap());
+  const used = pickDice(id), m0 = F.mill, el = [...$('#fan').children].find((e) => e.dataset.id === id);
+  F.mill += used.length; diceFx(used, m0, Math.max(0, Math.min(MILL_MAX, F.mill) - m0));
+  used.forEach((d) => { d.used = true; bowl.spend(d.id); });
+  if (el && fx) { const t = fx.hitPoint(); fx.flyCard(el, t.x, t.y + 60, 'gold', 260); }
+  F.played.push(id); buzz([12, 20]); hoverCard = null; renderAll();
+}
+async function duelSend() {
+  if (!DUEL || DUEL.sent) return;
+  DUEL.sent = true; F.busy = true; renderButtons(); renderTop();
+  const dice = F.dice.filter((d) => d.used && d.v).map((d) => d.v);
+  await api('/duel/play', 'POST', { round: DUEL.round, cards: F.played.slice(), dice }).catch(() => null);
+}
+async function duelEnd() { if (F.over || !DUEL) return; buzz(10); duelSend(); }
+async function duelLoop() {
+  const d0 = DUEL;
+  while (DUEL === d0 && !F.over) {
+    await wait(900); if (DUEL !== d0) return;
+    const r = await api('/duel/state').catch(() => null); if (!r || r.s !== 200 || DUEL !== d0) continue;
+    const st = r.j; if (st.s === 'idle') { DUEL = null; return openDuel(); }
+    DUEL.left = st.left; DUEL.op = { ...DUEL.op, ...st.op }; if (!DUEL.resolving) renderTop();
+    if (!DUEL.sent && st.round === DUEL.round && st.left <= 1 && !DUEL.resolving) duelSend();
+    const L = st.log.find((x) => x.round === DUEL.round);
+    if (L && !DUEL.resolving) { DUEL.resolving = true; await duelResolve(L); if (DUEL !== d0) return; DUEL.resolving = false;
+      if (st.s === 'over') return duelFinish(st);
+      DUEL.round = st.round; DUEL.sent = false; DUEL.left = st.left; F.busy = false; newTurn(); }
+    else if (st.s === 'over' && !DUEL.resolving && !L) return duelFinish(st);
+  }
+}
+async function duelResolve(L) {
+  const f = F; F.busy = true; renderButtons(); await fxIdle(); if (gone(f)) return;
+  // what the opponent played
+  const rev = $('#duRev') || Object.assign(document.createElement('div'), { id: 'duRev', className: 'du-rev' }); $('#s-battle').appendChild(rev);
+  rev.innerHTML = `<b>${esc(D.name)}</b>${L.op.cards.length ? L.op.cards.map((c) => `<span class="rc r-${CARDS[c].rar}">${CARDS[c].name}</span>`).join('') : '<span class="rc none">не сыграл ни одной карты</span>'}`;
+  rev.classList.add('on'); buzz(15); await sleep(1500); rev.classList.remove('on'); if (gone(f)) return;
+  if (L.me.block) { F.block = L.me.block; renderMe(); }
+  if (L.me.heal) { healFx(L.me.heal); F.php += L.me.heal; renderMe(); await sleep(400); }
+  if (L.op.heal) { const p = fx.hitPoint(); fx.num(p.x, p.y - 8, `+${L.op.heal}`, 'лечится', 'n-block'); F.dhp += L.op.heal; renderTop(); await sleep(400); }
+  if (L.op.block) { demonShieldFx(L.op.block, 'Щит соперника'); await sleep(500); }
+  // my blows on him
+  for (const h of L.op.taken) {
+    const real = h.d - h.abs, hit = { real, abs: h.abs, dmg: h.d, skin: false };
+    V.pend.push(hit); F.dhp -= real; demonImpact(h.card === 'soul' ? 'brand' : h.card, hit, h.card === 'soul' ? 'Чаша душ' : CARDS[h.card].name + (h.abs ? ` · щит −${h.abs}` : ''));
+    await sleep(520); if (gone(f)) return;
+  }
+  await fxIdle(); if (gone(f)) return;
+  // his blows on me
+  F.atk = true;
+  for (const h of L.me.taken) { const real = h.d - h.abs, before = Math.max(0, F.php); const s = demonStrike(real, h.abs, before); await sleep(240); F.php -= real; renderMe(); await s; await sleep(380); if (gone(f)) return; }
+  if (L.me.cards.some((c) => CARDS[c].dmg)) F.fb = true;   // «Первая кровь» is spent with the first strike
+  F.atk = false; F.php = L.me.hp; F.dhp = L.op.hp; F.mill = L.me.mill; F.block = 0; renderAll(); await sleep(300);
+}
+async function duelFinish(st) {
+  const res = st.res || { won: st.winner === 0 ? false : false, draw: !st.winner, dr: 0, rating: DU ? DU.rating : 0, souls: 0, chest: null };
+  F.over = true; F.busy = false; renderButtons(); DUEL = null;
+  if (res.won && fx) { const p = fx.hitPoint(); fx.glow(p.x, p.y, 160, 'gold', 700); fx.shake(6, 420); $('#demonArt').classList.add('dead'); await sleep(900); }
+  const cl = await api('/duel/claim', 'POST', {}).catch(() => null), got = cl && cl.s === 200 ? cl.j : { souls: 0, chest: null };
+  M.souls += got.souls || 0; let chestTxt = '';
+  if (got.chest) { const i = M.chests.findIndex((c) => !c); if (i >= 0 && i < 4) { M.chests[i] = { t: got.chest, u: null }; chestTxt = `<p class="small">Сундук дуэлянта (${CHESTS[got.chest].name.toLowerCase()}) ждёт на алтаре.</p>`; } else { M.pendChest = got.chest; chestTxt = '<p class="small">Сундук дуэлянта откроется сразу — алтарь занят.</p>'; } }
+  save(); resBar();
+  const lg = (() => { let i = 0; (DU ? DU.leagues : []).forEach((l, k) => { if (res.rating >= l.lo) i = k; }); return i; })();
+  const title = res.draw ? 'Ничья' : res.won ? 'Победа!' : 'Поражение';
+  modal(`<div class="du-res"><img class="du-lg sm" src="${lgImg(lg)}" alt=""><h2 class="${res.won ? '' : 'lose'}">${title}</h2><p>${res.won ? `${esc(D.name)} повержен.` : res.draw ? 'Оба охотника устояли.' : `${esc(D.name)} оказался сильнее.`}</p>
+    <div class="du-dr ${res.dr >= 0 ? 'up' : 'down'}"><b class="num">${res.dr >= 0 ? '+' : ''}${res.dr}</b> кубков · всего <b class="num">${res.rating}</b></div>
+    <div class="rew num">${got.souls ? `<img src="assets/ic_soul.webp?v=166" alt="">+${got.souls}` : ''}</div>${chestTxt}
+    <div class="mrow"><button class="gbtn primary fight" data-a="duelagain"><span class="lbl">Ещё дуэль</span></button><button class="gbtn secondary" data-a="duelarena"><span class="lbl sm">В арену</span></button></div></div>`);
+}
+function duelTop() {
+  const left = DUEL.sent ? 'ждём соперника' : mmss(DUEL.left || 0);
+  $('#tline').innerHTML = `<b>Раунд ${DUEL.round}</b><i>· ${left} · ${DUEL.op.ready ? 'соперник готов' : 'соперник думает…'}</i>`;
+  $('#intent').innerHTML = ''; $('#nextint').textContent = '';
+  const low = !DUEL.sent && DUEL.left <= 10; $('#tline').classList.toggle('hurry', low);
+}
+$('#du-body').addEventListener('click', async (e) => {
+  if (e.target.closest('#du-find')) return duelFind();
+  if (e.target.closest('#du-top')) {
+    buzz(6); const r = await api('/duel/top').catch(() => null); if (!r || r.s !== 200) return toast('Не получилось загрузить');
+    const t = r.j.top;
+    modal(`<h2>Лучшие охотники</h2><div class="du-toplist">${t.length ? t.map((p, i) => `<div class="du-tr${i < 3 ? ' t' + (i + 1) : ''}"><span class="num pos">${i + 1}</span><img src="${lgImg(p.league)}" alt=""><b>${esc(p.name)}</b><span class="num">${p.rating}</span></div>`).join('') : '<p class="small">Пока никто не дрался. Будь первым!</p>'}</div><div class="mrow">${mClose}</div>`);
+  }
+});
+$('#du-search').addEventListener('click', async (e) => { if (e.target.closest('#du-cancel')) { buzz(6); duelSearchUI(false); duSearchAt = 0; await api('/duel/cancel', 'POST', {}).catch(() => {}); } });
+$('#ev-duel').addEventListener('click', () => { buzz(6); openDuel(); });
+
 /* ================= BESTIARY ================= */
 // every demon of every circle: met (open) ones show portrait, rule and your record; the rest stay dark until you reach them
 let bxCircle = 0;
@@ -1035,7 +1190,7 @@ const rageNow = () => (D.rage ? D.rage * (F.turn - 1) : 0);
 const enraged = () => !!D.wrath && F.dhp < D.hp * D.wrathAt;
 const atkVal = (x) => Math.max(0, Math.round((x.v + rageNow() + (D.jealous ? D.jealous * F.played.length : 0)) * (enraged() ? 1 + D.wrath : 1)) - F.dweak);
 const moveText = (m) => m.map((x) => x.t === 'atk' ? `Удар ${atkVal(x)}${x.n ? '×' + x.n : ''}` : x.t === 'shield' ? `Щит ${x.v}` : `Сон, щит ${x.v}`).join(' + ');
-function incoming() { let t = 0; moveOf(F.mi).forEach((x) => { if (x.t === 'atk') t += atkVal(x) * (x.n || 1); }); return t; }
+function incoming() { if (DUEL) return 0; let t = 0; moveOf(F.mi).forEach((x) => { if (x.t === 'atk') t += atkVal(x) * (x.n || 1); }); return t; }
 function renderTop() {
   const dhp = shownDhp(); $('#d-name').textContent = D.name; $('#d-hpn').textContent = `${dhp} / ${D.hp}`;
   const seg = $('#dseg'), N = Math.ceil(D.hp / 10);
@@ -1046,11 +1201,13 @@ function renderTop() {
   $('#tline').innerHTML = invisible() ? `${ICON.unknown}<b>Невидим</b><i>· удары по нему ×0,5</i>` : `${m.some((x) => x.t === 'atk') ? ICON.atk : ICON.shield}<b>${moveText(m)}</b><i>· далее ${moveText(moveOf(F.mi + 1)).toLowerCase()}</i>`;
   $('#nextint').textContent = 'далее: ' + moveText(moveOf(F.mi + 1)).toLowerCase();
   $('#dstat').innerHTML = (F.dsh ? `<span>${ICON.shield}${F.dsh}</span>` : '') + (F.dweak ? `<span class="w">−${F.dweak} к удару</span>` : '');
+  if (DUEL) duelTop();
   const rt = ruleChip(); $('#ruletxt').textContent = rt; $('#rule').classList.toggle('on', !!rt);
   $('#demonArt').classList.toggle('ghost', invisible());
 }
 // the short rule reminder next to the demon's intent (empty — hidden)
 function ruleChip() {
+  if (DUEL) return '';
   if (invisible()) return 'урон ×0,5';
   if ((D.id === 'agares' && F.turn % 3 === 0) || D.id === 'belphegor') return '2 броска';
   if (D.id === 'amon') return F.burn ? `горишь ${F.burn}` : '';
@@ -1307,7 +1464,7 @@ function ensureBowl() {
   bowl.onTapDie = (id, state) => (state === 'kept' ? unkeep(id) : keep(id));
 }
 function startBattle() {
-  const hpMax = HUNTER.hp;
+  const hpMax = DUEL ? DUEL.me.max : HUNTER.hp;
   F = { hpMax, dhp: D.hp, dsh: 0, dweak: 0, php: hpMax, block: 0, next: 0, burn: 0, mill: 0, turn: 0, mi: 0, dice: [], rollsLeft: 0, rolled: false, played: [], busy: false, over: false, hist: [], dmgDone: 0, lostHp: 0, strikes: 0, maxRolls: 3, stolen: 0, tolls: 0, fire: 0 };
   hoverCard = null; handFocus = -1; $('#fan').innerHTML = ''; $('#fan').dataset.sig = '';
   const art = $('#demonArt'); art.className = 'demon-art' + (gilded(D.id) ? ' gild' : ''); art.src = `assets/${artId(D.id)}2.webp?v=4`;
@@ -1318,7 +1475,7 @@ function startBattle() {
   try { if (!hasWebGL()) throw new Error('no webgl'); ensureBowl(); } catch (err) {
     F.over = true; modal('<h2>Стол не запустился</h2><p>Браузеру не хватает 3D-графики (WebGL), без неё кубики не бросить.</p><p class="small">Обнови Telegram или открой игру в Chrome/Safari. Если не поможет — включи аппаратное ускорение в настройках браузера.</p><div class="mrow"><button class="gbtn primary" data-a="lair"><span class="lbl">В логово</span></button></div>'); return;
   }
-  if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt')); if (!fx) fx = new Fx($('#s-battle'), art); resetFx(); layoutHall(); newTurn(); if (!M.tut) setTimeout(() => { if (F && !F.over && $('#s-battle').classList.contains('on')) coach(0); }, 1200);
+  if (!window.__amb) window.__amb = new Ambient($('#s-battle'), $('#ambB'), $('#ambF'), $('#demonArt')); if (!fx) fx = new Fx($('#s-battle'), art); resetFx(); layoutHall(); newTurn(); if (!M.tut && !DUEL) setTimeout(() => { if (F && !F.over && $('#s-battle').classList.contains('on')) coach(0); }, 1200);
 }
 // a battle that was left (surrender) or replaced by a new one must not go on in the background
 const gone = (f) => F !== f || f.over;
@@ -1531,6 +1688,7 @@ function chainFx(id) {
 }
 async function play(id) {
   if (!F || F.busy) return;
+  if (DUEL && canPlay(id) && !DUEL.sent) return duelPlay(id);
   if (!canPlay(id)) { if (F.played.includes(id)) return; toast(!F.rolled ? 'Сначала брось кубики — задержи палец на кубиках и отпусти или нажми «Бросить»' : 'Не хватает символов для этой карты'); return; }
   F.hist.push(snap());
   const c = CARDS[id], used = pickDice(id), m0 = F.mill;
@@ -1572,6 +1730,7 @@ function undo() {
 }
 const fxIdle = async (max = 1600) => { const t = performance.now(); while ((V.pend.length || V.flare) && performance.now() - t < max) await wait(40); };
 async function endTurn() {
+  if (DUEL) return duelEnd();
   if (F.busy || F.over || !F.rolled) return;
   const f = F; F.busy = true; F.hist = []; renderButtons();
   await fxIdle(); if (gone(f)) return;
@@ -1658,6 +1817,9 @@ function finish(won, text) {
 }
 $('#mbox').addEventListener('click', (e) => {
   const b = e.target.closest('[data-a]'); if (!b) return; closeModal();
+  if (b.dataset.a === 'lair' && DUEL) { F.over = true; F.busy = false; DUEL = null; api('/duel/leave', 'POST', {}).catch(() => {}); return openDuel(); }   // a duel given up is lost
+  if (b.dataset.a === 'duelagain') { openDuel(); return duelFind(); }
+  if (b.dataset.a === 'duelarena') { openDuel(); if (M.pendChest) { const t = M.pendChest; delete M.pendChest; M.chests[4] = { t, u: null }; const loot = openChest(4, 'paid'); M.chests.length = 4; save(); resBar(); chestFx(loot); } return; }
   if (b.dataset.a === 'lair' && F && !F.over) { F.over = true; F.busy = false; }   // surrender: the battle stops here
   if (b.dataset.a === 'giveup') { modal('<h2>Сдаться?</h2><p>Бой будет проигран, награды не будет.</p><div class="mrow"><button class="gbtn primary" data-a="resume"><span class="lbl">Продолжить бой</span></button><button class="gbtn danger" data-a="lair"><span class="lbl">Сдаться</span></button></div>'); return; }
   if (b.dataset.a === 'again') startBattle(); else if (b.dataset.a === 'resume') { if (F && !F.over && $('#s-battle').classList.contains('on')) setTimeout(renderButtons, 0); } else openLair();

@@ -4,6 +4,8 @@ Standard library only (http.server + sqlite3). Listens on 127.0.0.1:8790, nginx 
 Secrets live outside the repo: bot token in /root/.grimroll_tok, signing key in /var/lib/grimroll/secret."""
 import hashlib, hmac, json, os, secrets, sqlite3, sys, threading, time, urllib.error, urllib.parse, urllib.request, uuid
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import duel
 
 PORT = 8790
 SITE = 'https://demons.89-208-113-147.sslip.io/'
@@ -112,6 +114,9 @@ def touch_user(u, chat=None):
       u['id'], name, u.get('username') or '', u.get('language_code') or '', now, now, 1 if chat else 0)
     if chat:
         q('UPDATE users SET chat=1 WHERE id=?', u['id'])
+
+
+duel.init(q)
 
 
 # ---------------- tokens ----------------
@@ -392,6 +397,8 @@ class H(BaseHTTPRequestHandler):
                     r = DB.execute('SELECT COALESCE(SUM(souls),0) s, COALESCE(SUM(brim),0) b FROM rewards WHERE uid=? AND claimed=0', (uid,)).fetchone()
                     DB.execute('UPDATE gifts SET claimed=1 WHERE dst=? AND claimed=0', (uid,)); DB.execute('UPDATE rewards SET claimed=1 WHERE uid=? AND claimed=0', (uid,))
                 return self.send(200, {'souls': g * GIFT_SOULS + r['s'], 'brim': r['b']})
+            if p.startswith('/duel'):
+                return self.duel(m, p[5:], uid, row)
             if p == '/event' and m == 'POST':
                 b = self.body()
                 if b.get('t') in ('win', 'lose', 'chest', 'start'):
@@ -401,6 +408,30 @@ class H(BaseHTTPRequestHandler):
         except Exception as e:
             print('error', self.path, repr(e), flush=True)
             return self.send(500, {'error': 'server'})
+
+    def duel(self, m, p, uid, row):
+        if p in ('', '/') and m == 'GET':
+            return self.send(200, {'me': duel.profile(uid), 'state': duel.state(uid)})
+        if p == '/state' and m == 'GET':
+            return self.send(200, duel.state(uid))
+        if p == '/top' and m == 'GET':
+            return self.send(200, {'top': duel.top(), 'me': duel.profile(uid)})
+        b = self.body() if m == 'POST' else {}
+        if p == '/queue' and m == 'POST':
+            save = json.loads(row['save']) if row['save'] else {}
+            name = q('SELECT name FROM users WHERE id=?', uid)[0]['name']
+            hp = max(50, min(int(b.get('hp') or 50), 50 + 2 * 200)); lvl = max(1, min(int(b.get('lvl') or 1), 200))
+            duel.queue(uid, name, duel.profile(uid)['rating'], lvl, hp, duel.clean_deck(b.get('deck'), save))
+            return self.send(200, duel.state(uid))
+        if p == '/cancel' and m == 'POST':
+            duel.cancel(uid); return self.send(200, {'ok': True})
+        if p == '/play' and m == 'POST':
+            return self.send(200, {'ok': duel.play(uid, int(b.get('round') or 0), [str(x) for x in (b.get('cards') or [])], [str(x) for x in (b.get('dice') or [])])})
+        if p == '/leave' and m == 'POST':
+            duel.leave(uid); return self.send(200, {'ok': True})
+        if p == '/claim' and m == 'POST':
+            return self.send(200, duel.claim(uid) or {'souls': 0, 'chest': None})
+        return self.send(404, {'error': 'not found'})
 
     def admin(self, m, p, qs):
         uid = self.bearer('adm')
@@ -480,11 +511,12 @@ class H(BaseHTTPRequestHandler):
 
 def watch_self():
     """Exit when this file changes (the repo is pulled by cron); systemd starts the new version."""
-    f = os.path.abspath(__file__); m0 = os.path.getmtime(f)
+    d = os.path.dirname(os.path.abspath(__file__)); fs = [os.path.join(d, x) for x in ('grimroll.py', 'duel.py', 'cards.json')]
+    mt = lambda: [os.path.getmtime(f) if os.path.exists(f) else 0 for f in fs]; m0 = mt()
     while True:
         time.sleep(30)
         try:
-            if os.path.getmtime(f) != m0:
+            if mt() != m0:
                 print('code changed, restarting', flush=True); os._exit(0)
         except OSError:
             pass

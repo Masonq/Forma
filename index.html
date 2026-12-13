@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="assets/bot_avatar.jpg?v=166"><link rel="apple-touch-icon" href="assets/bot_avatar.jpg?v=166">
-<link rel="stylesheet" href="style.css?v=185">
+<link rel="stylesheet" href="style.css?v=186">
 </head>
 <body>
 <div id="app">
@@ -46,6 +46,7 @@
     </div>
     <div class="l-rail r">
       <button class="ev promo" id="promo"><span class="med"><img src="assets/promo_mammon.webp?v=166" alt=""></span><span class="tpill rib">Новый демон!</span></button>
+      <button class="ev duel" id="ev-duel"><span class="med"><img id="ev-duelimg" src="assets/lg_bronze.webp?v=186" alt=""></span><span class="tpill rib">Дуэль</span></button>
     </div>
     <div class="l-stage" id="l-stage">
       <div class="l-mist"></div>
@@ -90,6 +91,19 @@
     <nav class="gnav" data-on="shop"></nav>
   </section>
 
+
+  <!-- Дуэли -->
+  <section class="screen" id="s-duel">
+    <div class="cover"></div><div class="shade"></div>
+    <div class="d-top">
+      <div class="gpill num"><img src="assets/ic_soul.webp?v=166" alt=""><span class="soulsv">0</span></div>
+      <div class="gpill num"><img src="assets/ic_brim.webp?v=166" alt=""><span class="brimv">0</span><button class="gplus sm" data-shop aria-label="Лавка"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button></div>
+      <div class="gpill num"><img src="assets/ic_key.webp?v=166" alt=""><span class="keysv">0</span><button class="gplus sm" data-shop aria-label="Лавка"><svg viewBox="0 0 16 16"><path d="M8 3v10M3 8h10"/></svg></button></div>
+    </div>
+    <div class="du-body" id="du-body"></div>
+    <div class="du-search" id="du-search"></div>
+    <nav class="gnav" data-on="duel"></nav>
+  </section>
 
   <!-- Бестиарий -->
   <section class="screen" id="s-beast">
@@ -161,6 +175,6 @@
   <div class="toast plaque" id="toast"></div>
   <div class="opener" id="opener"></div>
 </div>
-<script type="module" src="game.js?v=185"></script>
+<script type="module" src="game.js?v=186"></script>
 </body>
 </html>
