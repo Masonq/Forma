@@ -11,7 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+SC:wght@600;700&family=Cormorant+Garamond:wght@500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
 <link rel="icon" href="assets/bot_avatar.jpg?v=166"><link rel="apple-touch-icon" href="assets/bot_avatar.jpg?v=166">
-<link rel="stylesheet" href="style.css?v=186">
+<link rel="stylesheet" href="style.css?v=187">
 </head>
 <body>
 <div id="app">
@@ -46,7 +46,6 @@
     </div>
     <div class="l-rail r">
       <button class="ev promo" id="promo"><span class="med"><img src="assets/promo_mammon.webp?v=166" alt=""></span><span class="tpill rib">Новый демон!</span></button>
-      <button class="ev duel" id="ev-duel"><span class="med"><img id="ev-duelimg" src="assets/lg_bronze.webp?v=186" alt=""></span><span class="tpill rib">Дуэль</span></button>
     </div>
     <div class="l-stage" id="l-stage">
       <div class="l-mist"></div>
@@ -59,7 +58,10 @@
     <div class="l-shelf"><img class="shelf" src="assets/lair_shelf.png?v=166" alt=""><i class="cfl" style="left:4%;animation-delay:-0.3s"></i><i class="cfl" style="left:7.4%;animation-delay:-1.1s"></i><i class="cfl" style="left:27%;animation-delay:-1.9s"></i><i class="cfl" style="left:71.6%;animation-delay:-0.7s"></i><i class="cfl" style="left:88.4%;animation-delay:-1.5s"></i><i class="cfl" style="left:92.6%;animation-delay:-2.2s"></i><i class="cfl" style="left:96.3%;animation-delay:-0.9s"></i><div class="chests2" id="chests"></div></div>
     <div class="l-bar glass">
       <button class="slot" id="l-deck" aria-label="Колода"><span class="ring"><span class="dk"><img id="l-deckimg" alt=""></span></span><i class="badge num" id="l-deckn">1</i></button>
-      <button class="fight2" id="b-play"><span class="horns"><svg viewBox="0 0 60 16"><path d="M14 15c-1-6-4-10-9-13 2 4 2 9 3 13zM46 15c1-6 4-10 9-13-2 4-2 9-3 13z"/></svg></span><b>В бой</b><small id="l-gift"></small></button>
+      <div class="fpair">
+        <div class="fp-clip"><button class="fight2" id="b-play"><b>В бой</b><small id="l-gift"></small></button><button class="duel2" id="b-duel" aria-label="Дуэль"><img class="fp-lg" id="l-lgimg" src="assets/lg_bronze.webp?v=187" alt=""><b>Дуэль</b></button><i class="fp-seam"></i></div>
+        <span class="horns"><svg viewBox="0 0 60 16"><path d="M14 15c-1-6-4-10-9-13 2 4 2 9 3 13zM46 15c1-6 4-10 9-13-2 4-2 9-3 13z"/></svg></span>
+      </div>
       <button class="slot" id="l-daily" aria-label="Испытания дня"><span class="ring"><img class="chal" src="assets/ui_chalice.webp?v=166" alt=""></span><i class="badge num" id="l-dailyn"></i></button>
     </div>
     <nav class="gnav" data-on="lair"></nav>
@@ -175,6 +177,6 @@
   <div class="toast plaque" id="toast"></div>
   <div class="opener" id="opener"></div>
 </div>
-<script type="module" src="game.js?v=186"></script>
+<script type="module" src="game.js?v=187"></script>
 </body>
 </html>

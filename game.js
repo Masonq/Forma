@@ -1,4 +1,4 @@
-import { Bowl } from './table3d.js?v=186';
+import { Bowl } from './table3d.js?v=187';
 import { Ambient } from './ambient.js?v=155';
 import { Fx, COL } from './fx.js?v=155';
 // Telegram WebApp: full height, no swipe-to-close while shaking the table or swiping cards, safe areas under Telegram's own header
@@ -237,6 +237,7 @@ async function cloudInit() {
     if (me.j.banned) { cloudTok = null; setTimeout(() => modal('<h2>Доступ закрыт</h2><p>Аккаунт заблокирован. Если это ошибка — напиши боту.</p>'), 600); return; }
     const sv = me.j.save;
     if (sv && (sv._ts || 0) > (M._ts || 0)) adoptSave(sv); else cloudPush(true);
+    loadDuelBadge();
   } catch {}
 }
 const esc = (x) => String(x).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
@@ -504,6 +505,7 @@ function renderBar() {
   const q = daily();
   $('#l-gift').innerHTML = q.x2 ? `Дар дня: получен ${UI.check}` : `Дар дня: <img src="assets/ic_soul.webp?v=166" alt="">×2 души`;
   $('#l-gift').classList.toggle('got', q.x2);
+  updDuelRail(); loadDuelBadge();
   const left = dailyLeft(); $('#l-dailyn').textContent = left; $('#l-dailyn').hidden = !left;
   $('#l-daily').classList.toggle('ready', dailyClaimable());
 }
@@ -904,7 +906,9 @@ async function openDuel() {
   if (!cloudTok) return;
   try { const r = await api('/duel'); if (r.s === 200) { DU = r.j.me; renderDuel(); updDuelRail(); if (r.j.state && r.j.state.s === 'fight') resumeDuel(r.j.state); else if (r.j.state && r.j.state.s === 'search') duelSearchUI(true); } } catch {}
 }
-function updDuelRail() { const im = $('#ev-duelimg'); if (im && DU) im.src = lgImg(DU.league.i); }
+function updDuelRail() { if (!DU) return; const im = $('#l-lgimg'); if (im) im.src = lgImg(DU.league.i); const t = $('#l-trophy'); if (t) t.textContent = `${DU.rating} 🏆`; }
+let duLoad = false;
+async function loadDuelBadge() { if (DU || duLoad || !cloudTok) return; duLoad = true; try { const r = await api('/duel'); if (r.s === 200) { DU = r.j.me; updDuelRail(); } } catch {} duLoad = false; }
 function renderDuel() {
   const el = $('#du-body');
   if (!TGI) { el.innerHTML = `<div class="du-hero"><img class="du-lg" src="${lgImg(0)}" alt=""><b class="du-lgn">Дуэли</b></div><div class="fr-empty plaque"><p>Дуэли с другими охотниками работают в Telegram. Открой игру через бота.</p></div>`; return; }
@@ -1044,7 +1048,7 @@ $('#du-body').addEventListener('click', async (e) => {
   }
 });
 $('#du-search').addEventListener('click', async (e) => { if (e.target.closest('#du-cancel')) { buzz(6); duelSearchUI(false); duSearchAt = 0; await api('/duel/cancel', 'POST', {}).catch(() => {}); } });
-$('#ev-duel').addEventListener('click', () => { buzz(6); openDuel(); });
+$('#b-duel').addEventListener('click', () => { buzz(8); openDuel(); });
 
 /* ================= BESTIARY ================= */
 // every demon of every circle: met (open) ones show portrait, rule and your record; the rest stay dark until you reach them
