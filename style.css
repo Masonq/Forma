@@ -2072,20 +2072,34 @@ html{font-variant-numeric:lining-nums}
 /* v158 live 3D demon (same box and fade as the picture) */
 #s-battle .demon3d{position:absolute;z-index:0;pointer-events:none;-webkit-mask-image:linear-gradient(180deg,#000 70%,transparent 97%);mask-image:linear-gradient(180deg,#000 70%,transparent 97%)}
 
-/* ===== card frame v2: full-size art under a painted frame ===== */
-.card{aspect-ratio:.74!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;container-type:inline-size}
-.card .win{position:absolute;left:5.5%;right:5.5%;top:4.5%;bottom:10%;border-radius:3px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#3b211b,#120a0a 75%);z-index:0}
-.card .win img.art{position:absolute;left:50%;top:13%;width:66%;max-height:48%;object-fit:contain;transform:translateX(-50%);filter:drop-shadow(0 4px 4px rgba(0,0,0,.7))}
-.card .win img.art.full{left:0!important;top:0!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover;transform:none!important;filter:none}
-.card .win::after{content:'';position:absolute;left:0;right:0;bottom:0;height:46%;background:linear-gradient(rgba(8,4,4,0),rgba(8,4,4,.94) 70%)}
+/* ===== card v3 ===== */
+.card{aspect-ratio:.75!important;padding:0!important;border:0!important;background:transparent!important;box-shadow:none!important;container-type:inline-size;overflow:visible}
+.card>.val,.card>.req,.card>.kindtag,.card>.stars{display:none!important}
+.card .win{position:absolute;left:16%;right:15%;top:5%;bottom:40%;overflow:hidden;background:#120a0a;z-index:0}
+.card .win img.art{position:absolute!important;left:0!important;top:0!important;width:100%!important;height:100%!important;max-height:none!important;object-fit:cover;transform:none!important;filter:none!important}
 .card img.fr{position:absolute;left:0;top:0;width:100%;height:100%;z-index:2;pointer-events:none}
-.card .req{position:absolute!important;left:0;right:0;bottom:22%;z-index:3;justify-content:center;margin:0!important;min-height:0!important}
-.card .req svg{width:13cqw!important;height:13cqw!important}
-.card .sub{position:absolute;left:8%;right:8%;bottom:14.5%;z-index:3;text-align:center;font-size:8cqw!important;line-height:1.1;margin:0!important;color:#cdbfa6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.card .nm{position:absolute;left:15%;right:15%;top:87.5%;height:9.5%;z-index:3;display:flex;align-items:center;justify-content:center;font-size:9.5cqw!important;line-height:1!important;white-space:nowrap;color:#f2e6cf;text-shadow:0 1px 2px #000}
-.card.r-rare .nm{color:#a9cbff}.card.r-epic .nm{color:#ffb27a}.card.r-legend .nm{color:#ffe08c}
-.card .val{z-index:4}
-.card.can .fr{filter:drop-shadow(0 0 5px rgba(255,205,110,.95))}
+.card .med{position:absolute;left:1.5%;top:1.2%;width:22%;aspect-ratio:1;z-index:4}
+.card .med img{position:absolute;inset:0;width:100%;height:100%}
+.card .med .num{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-family:var(--serif);font-weight:700;font-size:13cqw;line-height:1;color:#fff;text-shadow:0 0 3px #000,0 1px 2px #000,0 0 6px rgba(0,0,0,.8)}
+.card .lvl{position:absolute;right:0;top:2%;width:36%;aspect-ratio:400/151;z-index:4}
+.card .lvl img{position:absolute;inset:0;width:100%;height:100%}
+.card .lvl .pips{position:absolute;left:0;right:0;top:18%;height:50%;display:flex;align-items:center;justify-content:center;gap:1.3cqw}
+.card .lvl .pips b{width:3.4cqw;height:3.4cqw;border-radius:50%;background:rgba(0,0,0,.6);box-shadow:inset 0 0 0 .4cqw rgba(255,255,255,.15)}
+.card .lvl .pips b.on{background:#ffe2a0;box-shadow:0 0 1.6cqw rgba(255,210,120,.95)}
+.card .nm{position:absolute!important;left:17%;right:17%;top:58.5%;height:9%;z-index:3;display:flex;align-items:center;justify-content:center;text-align:center;font-family:var(--serif);font-weight:700;font-size:9.5cqw!important;line-height:.95!important;color:#f6e7c6;text-shadow:0 1px 2px #000,0 0 4px rgba(0,0,0,.8);white-space:normal;margin:0!important}
+.card .nm span{white-space:nowrap}
+.card .sub{position:absolute!important;left:22%;right:22%;top:49%;z-index:3;padding:.6cqw 1cqw;border-radius:6cqw;background:rgba(10,6,6,.78);text-align:center;font-size:7cqw!important;line-height:1.15;color:#e9dcc0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0!important}
+.card .runes{position:absolute;left:0;top:0;width:100%;height:100%;z-index:3;pointer-events:none}
+.card .rune{position:absolute;top:84%;width:11.5%;aspect-ratio:1;transform:translate(-50%,-50%);display:flex;align-items:center;justify-content:center}
+.card .rune.s0{left:28.3%}.card .rune.s1{left:43.7%}.card .rune.s2{left:59.2%}.card .rune.s3{left:74.5%}
+.card .rune svg{width:96%;height:96%;opacity:.6;filter:grayscale(.55) brightness(.85)}
+.card .rune.ok svg{opacity:1;filter:drop-shadow(0 0 1.5cqw rgba(255,210,120,.95))}
+.card.can .fr{filter:drop-shadow(0 0 2.2cqw rgba(255,205,110,.95))}
 .card.can{box-shadow:none!important}
-.fan .card .kindtag{z-index:3;top:9%;left:9%;font-size:7cqw}
-.fan .card .nm span{white-space:nowrap}
+.card::before{display:none!important}
+.card.indeck::after{left:auto!important;right:-4%!important;top:auto!important;bottom:-3%!important;z-index:6}
+.dc{aspect-ratio:auto!important;display:flex!important;flex-direction:column;align-items:stretch;gap:1.2cqw}
+.dc>.card{display:block;width:100%;max-width:none;flex:none}
+.dc .dc-bar{position:relative!important;left:auto!important;right:auto!important;bottom:auto!important;margin:0 4%}
+.dc.locked>.card{filter:grayscale(.85) brightness(.6)}
+.cm-card .card{width:min(52vw,210px)!important}
