@@ -3,6 +3,8 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { GTAOPass } from 'three/addons/postprocessing/GTAOPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { Water } from 'three/addons/objects/Water.js';
 import * as TX from './textures.js';
 import { buildCity, PLAY } from './city.js';
 import { PROPS, mat } from './props.js';
@@ -17,7 +19,7 @@ const step = async (p, txt) => { loadBar.style.width = p + '%'; loadTxt.textCont
 const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure = 0.78;
+renderer.toneMappingExposure = 0.86;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 
@@ -27,8 +29,8 @@ const E = { renderer, scene, camera, PROPS, PLAY, quality: 2 };
 E.fx = new THREE.Group(); scene.add(E.fx);
 
 // ---------- sky + light ----------
-const SUN = new THREE.Vector3(-0.62, 0.0, 0.58).normalize().multiplyScalar(Math.cos(0.6)).setY(Math.sin(0.6)).normalize();
-const HOR = [0.62, 0.77, 0.94];
+const SUN = new THREE.Vector3(-0.62, 0.0, 0.58).normalize().multiplyScalar(Math.cos(0.36)).setY(Math.sin(0.36)).normalize();
+const HOR = [0.46, 0.63, 0.86];
 const skyMat = new THREE.ShaderMaterial({
   side: THREE.BackSide, depthWrite: false, fog: false,
   uniforms: { sunDir: { value: SUN }, tCloud: { value: null }, time: { value: 0 } },
@@ -37,45 +39,45 @@ const skyMat = new THREE.ShaderMaterial({
     uniform vec3 sunDir; uniform sampler2D tCloud; uniform float time; varying vec3 vDir;
     void main(){
       vec3 d = normalize(vDir); float h = max(d.y, 0.0);
-      vec3 zen = vec3(0.08, 0.21, 0.58), mid = vec3(0.22, 0.46, 0.86), hor = vec3(0.62, 0.77, 0.94);
+      vec3 zen = vec3(0.045, 0.14, 0.44), mid = vec3(0.14, 0.34, 0.74), hor = vec3(0.46, 0.63, 0.86);
       vec3 col = mix(hor, mid, smoothstep(0.0, 0.17, h)); col = mix(col, zen, smoothstep(0.15, 0.95, h));
       float sd = max(dot(d, sunDir), 0.0);
-      col += vec3(1.0, 0.8, 0.5) * (pow(sd, 5.0) * 0.22 + pow(sd, 40.0) * 0.5);
+      col += vec3(1.0, 0.78, 0.48) * (pow(sd, 4.0) * 0.16 + pow(sd, 16.0) * 0.45 + pow(sd, 90.0) * 1.4);
       col += vec3(1.0, 0.94, 0.82) * smoothstep(0.9992, 0.9997, sd) * 40.0;
-      col = mix(col, hor * 0.92, smoothstep(0.0, -0.06, d.y));
+      col = mix(col, hor * 0.9, smoothstep(0.0, -0.06, d.y));
       vec2 uv = d.xz / (h + 0.16) * 0.15;
       float c1 = texture2D(tCloud, uv + vec2(time * 0.0016, 0.0)).r;
       float c2 = texture2D(tCloud, uv * 2.7 + vec2(0.0, time * 0.0024)).r;
       float c3 = texture2D(tCloud, uv * 7.1 + vec2(time * 0.003, 0.3)).r;
       float n = c1 * 0.62 + c2 * 0.28 + c3 * 0.1;
-      float c = smoothstep(0.54, 0.74, n) * smoothstep(0.035, 0.22, d.y);
+      float c = smoothstep(0.5, 0.72, n) * smoothstep(0.02, 0.18, d.y);
       vec3 lit = vec3(1.22, 1.17, 1.08) + vec3(0.5, 0.36, 0.2) * pow(sd, 6.0);
       vec3 cc = mix(vec3(0.66, 0.72, 0.82), lit, smoothstep(0.5, 0.8, c1 * 0.6 + c2 * 0.4 + 0.12));
       col = mix(col, cc, c * 0.92);
-      gl_FragColor = vec4(col * 1.2, 1.0);
+      gl_FragColor = vec4(col, 1.0);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
     }`,
 });
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 24), skyMat); sky.scale.setScalar(5000); sky.frustumCulled = false; sky.renderOrder = -10; E.fx.add(sky);
-const sun = new THREE.DirectionalLight(0xffe9c8, 4.3);
+const sun = new THREE.DirectionalLight(0xffe2b8, 4.6);
 sun.castShadow = true; sun.shadow.bias = -0.0005; sun.shadow.normalBias = 0.05; sun.shadow.radius = 2.2;
 scene.add(sun, sun.target);
-const hemi = new THREE.HemisphereLight(0xbcd3f2, 0x8f7c62, 0.5); scene.add(hemi);
-scene.fog = new THREE.FogExp2(0xffffff, 0.00058); scene.fog.color.setRGB(HOR[0] * 1.12, HOR[1] * 1.12, HOR[2] * 1.12);
+const hemi = new THREE.HemisphereLight(0xb4cdf5, 0x9a8468, 0.85); scene.add(hemi);
+scene.fog = new THREE.FogExp2(0xffffff, 0.00021); scene.fog.color.setRGB(HOR[0] * 1.05, HOR[1] * 1.03, HOR[2]);
 
 function makeEnv() {
   const pm = new THREE.PMREMGenerator(renderer), s2 = new THREE.Scene();
   const sk = new THREE.Mesh(sky.geometry, skyMat); sk.scale.setScalar(5000); s2.add(sk);
-  scene.environment = pm.fromScene(s2, 0, 1, 9000).texture; scene.environmentIntensity = 0.5;
+  scene.environment = pm.fromScene(s2, 0, 1, 9000).texture; scene.environmentIntensity = 0.7;
   pm.dispose();
 }
 
 // ---------- drone camera ----------
-const D = { x: 0, z: 2, dist: 150, yaw: 0.5, vx: 0, vz: 0, minD: 30, maxD: 240, fly: null, orbit: false, enabled: true };
+const D = { x: 0, z: 26, dist: 185, yaw: 2.62, vx: 0, vz: 0, minD: 30, maxD: 240, fly: null, orbit: false, enabled: true };
 E.drone = D;
-const elev = (d) => Math.max(Math.asin(Math.min(1, 17 / d)), lerp(0.42, 0.6, smooth(40, 240, d)));
-const TILT = 0.17;
+const elev = (d) => Math.max(Math.asin(Math.min(1, 17 / d)), lerp(0.4, 0.56, smooth(40, 240, d)));
+const TILT = 0.2;
 function placeCamera() {
   const el = elev(D.dist), ch = Math.cos(el) * D.dist;
   camera.position.set(D.x + Math.sin(D.yaw) * ch, Math.sin(el) * D.dist, D.z + Math.cos(D.yaw) * ch);
@@ -220,7 +222,9 @@ function setupComposer() {
   gtao.blendIntensity = 0.9;
   const gr = gtao.render.bind(gtao);
   gtao.render = (...a) => { E.fx.visible = false; gr(...a); E.fx.visible = true; };
-  composer.addPass(gtao); composer.addPass(new OutputPass());
+  composer.addPass(gtao);
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(w / 2, h / 2), 0.3, 0.75, 2.2));
+  composer.addPass(new OutputPass());
 }
 function resize() {
   const cap = E.quality === 0 ? 1.5 : 2, dpr = Math.min(window.devicePixelRatio || 1, cap);
@@ -296,8 +300,15 @@ function frame(now) {
   skyMat.uniforms.tCloud.value = TX.makeNoiseTex(256);
   makeEnv();
   E.city = buildCity(scene, T, E.fx);
+  // lake with real reflections of sky, mountains and islands (the town itself is skipped in the mirror pass)
+  T.waterN.repeat.set(1, 1);
+  const water = new Water(new THREE.PlaneGeometry(16000, 9000), { textureWidth: 512, textureHeight: 512, waterNormals: T.waterN, sunDirection: SUN.clone(), sunColor: 0xffe6c0, waterColor: 0x052c3d, distortionScale: 2.4, fog: true });
+  water.rotation.x = -Math.PI / 2; water.position.set(0, -1.9, 97 + 4500); water.material.uniforms.size.value = 0.55; water.frustumCulled = false;
+  const wb = water.onBeforeRender;
+  water.onBeforeRender = function (r, s, c) { E.city.root.visible = false; wb.call(this, r, s, c); E.city.root.visible = true; };
+  scene.add(water); E.water = water;
   await step(88, 'Зажигаем солнце');
-  const cu = E.city.update; E.city.update = (t) => { cu(t); skyMat.uniforms.time.value = t; };
+  const cu = E.city.update; E.city.update = (t) => { cu(t); skyMat.uniforms.time.value = t; water.material.uniforms.time.value = t * 0.5; };
   makeThumbs();
   placeCamera(); updateShadow();
   renderer.compile(scene, camera);

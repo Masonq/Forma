@@ -97,9 +97,9 @@ export function startGame(E) {
     const hid = E.setHidden(h.type, h.x, h.z, h.ry); hid.twitch = true; hid.next = 5;
     const p = PROPS[h.type];
     seek = { h, left: SEEK_TIME, tries: TRIES, wrong: new Set(), over: false, fromFriend };
-    setTop(`<div class="hud"><div class="chip"><img class="mini" src="${E.thumbs[h.type]}" alt=""><span>Найди ${p.acc}</span></div><div class="timer" id="timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle id="arc" cx="22" cy="22" r="19"/></svg><b id="sec">${SEEK_TIME}</b></div><div class="tries" id="tries">${'<i></i>'.repeat(TRIES)}</div></div>`);
-    setSheet(`<p class="tip">${fromFriend ? 'Друг' : 'Кто-то'} прячется среди таких же предметов. Он иногда шевелится. Тапни подозрительный.</p>`);
-    E.flyTo(0, 2, 170, undefined, 900);
+    setTop(`<div class="hud"><div class="chip"><img class="mini" src="${E.thumbs[h.type]}" alt=""><span>${p.name}</span></div><div class="timer" id="timer"><svg viewBox="0 0 44 44"><circle cx="22" cy="22" r="19"/><circle id="arc" cx="22" cy="22" r="19"/></svg><b id="sec">${SEEK_TIME}</b></div><div class="tries" id="tries">${'<i></i>'.repeat(TRIES)}</div></div>`);
+    setSheet(`<p class="tip">${fromFriend ? 'Друг' : 'Кто-то'} прячется здесь: ${p.name.toLowerCase()}. Таких в городе много, но он иногда шевелится. Тапни подозрительный.</p>`);
+    E.flyTo(0, 2, 170, 0.5, 1100);
     const arc = $('#arc'), sec = $('#sec'), C = 2 * Math.PI * 19; arc.style.strokeDasharray = C;
     E.onFrame = (dt) => {
       if (seek.over) return;

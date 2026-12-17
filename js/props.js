@@ -111,7 +111,7 @@ function bench() {
 export const PROPS = [
   { id: 'barrel', name: 'Бочка', acc: 'бочку', make: barrel, h: 1.02, r: 0.42 },
   { id: 'crate', name: 'Ящик', acc: 'ящик', make: crate, h: 0.74, r: 0.5 },
-  { id: 'pot', name: 'Горшок', acc: 'горшок с цветами', make: pot, h: 1.0, r: 0.34 },
+  { id: 'pot', name: 'Горшок', acc: 'горшок', make: pot, h: 1.0, r: 0.34 },
   { id: 'lantern', name: 'Фонарь', acc: 'фонарь', make: lantern, h: 3.75, r: 0.25 },
   { id: 'cart', name: 'Тележка', acc: 'тележку', make: cart, h: 1.2, r: 1.2 },
   { id: 'bench', name: 'Скамейка', acc: 'скамейку', make: bench, h: 0.95, r: 0.9 },

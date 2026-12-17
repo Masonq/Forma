@@ -218,7 +218,6 @@ export function buildCity(scene, T, fx) {
     if (inner && ci !== 3 && ri !== 3) { o.tall = ''; }
     fillBlock(XC[ci][0], XC[ci][1], ZR[ri][0], ZR[ri][1], o);
   }
-  for (let ci = 0; ci < XC.length; ci++) { fillBlock(XC[ci][0], XC[ci][1], 147, 201, { lod: true }); fillBlock(XC[ci][0], XC[ci][1], 207, 261, { lod: true }); }
 
   // ---------- church ----------
   (function church() {
@@ -351,12 +350,11 @@ export function buildCity(scene, T, fx) {
     gStone.setMatrix(null);
     const st = hex('#bdb4a2'), stD = mul(st, 0.6);
     gStone.box(-109, 0.45, 96.6, 262, 0.9, 0.5, st); gStone.box(135, 0.45, 96.6, 210, 0.9, 0.5, st);
-    gStone.quad([-1500, -2.6, 97], [1500, -2.6, 97], [1500, 0, 97], [-1500, 0, 97], [stD, stD, st, st]);
-    gStone.quad([1500, -2.6, 141], [-1500, -2.6, 141], [-1500, 0, 141], [1500, 0, 141], [stD, stD, st, st]);
+    gStone.quad([-2600, -2.6, 97], [2600, -2.6, 97], [2600, 0, 97], [-2600, 0, 97], [stD, stD, st, st]);
     gStone.box(26, -0.2, 119, 7, 0.5, 44.6, st, { bottom: true });
     for (const x of [22.7, 29.3]) gStone.box(x, 0.5, 119, 0.4, 1.0, 44.6, st);
     for (const z of [109, 119, 129]) gStone.box(26, -1.6, z, 7.6, 2.6, 2.2, mul(st, 0.9));
-    blocks.push([-240, 22.5, 96.2, 150], [29.5, 240, 96.2, 150], [22.3, 23.1, 96, 142], [28.9, 29.7, 96, 142]);
+    blocks.push([-3000, 3000, 96.2, 9000]);
     for (let x = -86; x <= 90; x += 11.5) {
       if (x > 16 && x < 36) continue;
       tree(x, 91.2, rr(0.95, 1.15));
@@ -368,7 +366,7 @@ export function buildCity(scene, T, fx) {
   })();
 
   // outskirts: scattered farmhouses, hedgerows and woods
-  const inTown = (x, z, pad = 0) => (Math.abs(x) < 236 + pad && z > -214 - pad && z < 270 + pad) || (z > 90 - pad && z < 148 + pad);
+  const inTown = (x, z, pad = 0) => (Math.abs(x) < 236 + pad && z > -214 - pad) && z < 100 || z > 86 - pad;
   for (let k = 0; k < 90; k++) {
     const a = R() * Math.PI * 2, r = rr(260, 500), x = Math.sin(a) * r * 1.15, z = Math.cos(a) * r;
     if (inTown(x, z, 14)) continue;
@@ -380,6 +378,41 @@ export function buildCity(scene, T, fx) {
   for (let k = 0; k < 30; k++) {     // hedgerows along field edges
     const hx = Math.round(rr(-560, 560) / 70) * 70, hz = Math.round(rr(-560, 560) / 70) * 70, along = R() > 0.5;
     for (let j = 0; j < 12; j++) { const x = hx + (along ? j * 6 + rr(-1, 1) : rr(-1, 1)), z = hz + (along ? rr(-1, 1) : j * 6 + rr(-1, 1)); if (inTown(x, z, 6)) continue; const s = rr(0.9, 1.5); iTrunk.add(mat(x, 0, z, 0, 0, 0, s), [0.8, 0.8, 0.8]); iLeafL.add(mat(x, 0, z, 0, R() * 6, 0, s), [rr(0.7, 1), rr(0.8, 1.05), 0.85]); }
+  }
+
+  // ---------- mountains across the lake ----------
+  const far = new THREE.Group(); scene.add(far);
+  (function mountains() {
+    const ridged = (u, v, per, seed) => { let sum = 0, a = 0.5, f = per, t = 0; for (let o = 0; o < 6; o++) { let n = 1 - Math.abs(2 * fbm(u, v, f, 1, seed + o * 7) - 1); n *= n; sum += a * n; t += a; a *= 0.5; f *= 2; } return sum / t; };
+    const nx = 340, nz = 120, X0 = -7000, X1 = 7000, Z0 = 1500, Z1 = 6200, pos = [], colr = [], idx = [];
+    const peaks = [[2300, 3900, 1150, 820], [3600, 4300, 1350, 760], [-3400, 4600, 900, 1000], [600, 5200, 700, 1200]];
+    for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
+      const u = i / nx, v = j / nz, x = X0 + (X1 - X0) * u, z = Z0 + (Z1 - Z0) * v;
+      const env = Math.pow(Math.sin(Math.PI * Math.min(1, v * 1.08)), 0.7) * Math.min(1, v * 7);
+      const r = ridged(u * 3, v, 4, 31), big = fbm(u * 2, v, 3, 3, 5);
+      const r2 = ridged(u * 7, v * 2.4, 5, 57), r3 = ridged(u * 16, v * 5.5, 9, 91);
+      let h = env * (50 + 520 * r * (0.4 + 0.8 * big) + 150 * r2 * big + 34 * r3);
+      for (const p of peaks) { const d = Math.hypot(x - p[0], z - p[1]) / p[3]; h += p[2] * Math.exp(-d * d * 2.4) * (0.3 + 0.75 * r + 0.5 * r2 + 0.12 * r3); }
+      const n = fbm(u * 6, v * 2, 16, 3, 77);
+      pos.push(x, h - 8, z);
+      const snow = Math.min(1, Math.max(0, (h - 700 - n * 200 + r3 * 110) / 80)), rock = Math.min(1, Math.max(0, (h - 90 + r3 * 120) / 220));
+      const lo = [0.09 + n * 0.05, 0.13 + n * 0.06, 0.09], sh = 0.5 + r3 * 0.6, ro = [(0.2 + n * 0.07) * sh, (0.19 + n * 0.06) * sh, (0.19 + n * 0.05) * sh];
+      const c = [lo[0] + (ro[0] - lo[0]) * rock, lo[1] + (ro[1] - lo[1]) * rock, lo[2] + (ro[2] - lo[2]) * rock];
+      colr.push(c[0] + (1.0 - c[0]) * snow, c[1] + (1.0 - c[1]) * snow, c[2] + (1.04 - c[2]) * snow);
+    }
+    for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + 1, c = a + nx + 1, d = c + 1; idx.push(a, c, b, b, c, d); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(colr, 3)); g.setIndex(idx); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); m.frustumCulled = false; far.add(m);
+  })();
+  // islands on the lake
+  for (const [ix, iz, ir] of [[-300, 360, 62], [210, 560, 95], [-620, 760, 48], [520, 300, 36]]) {
+    const ig = new THREE.CylinderGeometry(ir, ir + 9, 3.2, 28).translate(ix, -1.58, iz), ic = new Float32Array(ig.attributes.position.count * 3);
+    for (let k = 0; k < ic.length; k += 3) { const top = ig.attributes.position.getY(k / 3) > -1; ic[k] = top ? 0.42 : 0.5; ic[k + 1] = top ? 0.5 : 0.46; ic[k + 2] = top ? 0.26 : 0.36; }
+    ig.setAttribute('color', new THREE.BufferAttribute(ic, 3));
+    const im = new THREE.Mesh(ig, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })); im.receiveShadow = true; far.add(im);
+    const nh = Math.round(ir / 14);
+    for (let k = 0; k < nh; k++) { const a = R() * 6.283, d = R() * ir * 0.5; house(ix + Math.sin(a) * d, iz + Math.cos(a) * d, rr(7, 11), rr(6, 8), pick([0, Math.PI / 2, Math.PI, -Math.PI / 2]), { lod: true, floors: R() < 0.6 ? 2 : 1 }); }
+    for (let k = 0; k < ir * 0.45; k++) { const a = R() * 6.283, d = Math.sqrt(R()) * (ir - 3), x = ix + Math.sin(a) * d, z = iz + Math.cos(a) * d, sc = rr(1.0, 1.8); iTrunk.add(mat(x, 0, z, 0, 0, 0, sc), [0.8, 0.8, 0.8]); (R() < 0.3 ? iCyp : iLeafL).add(mat(x, 0, z, 0, R() * 6, 0, sc), [rr(0.7, 1), rr(0.8, 1.05), 0.85]); }
   }
 
   // ---------- materials + meshes ----------
@@ -411,7 +444,6 @@ export function buildCity(scene, T, fx) {
     return add(g, m, false);
   };
   ground(-236, 236, -214, 97, T.cobble, 2.6, 0, 1.0);
-  ground(-236, 236, 141, 270, T.cobble, 2.6, 0, 1.0);
   ground(-27, 27, -23, 23, T.slabs, 3.4, 0.02, 0.98);
   (function fields() {
     const cell = 70, n = 60, pal = ['#86a552', '#93ad59', '#789c48', '#b2b866', '#d0bf6e', '#9cb35f', '#bda862', '#8aa856', '#d9c97a', '#6f9644', '#a08a55'].map(hex);
@@ -425,14 +457,11 @@ export function buildCity(scene, T, fx) {
         g.quad([ax, -0.04, bz2], [bx2, -0.04, bz2], [bx2, -0.04, az], [ax, -0.04, az], c, null, R(), R());
       }
     };
-    strip(-2100, 2100, -2100, 97); strip(-2100, 2100, 141, 2100);
+    strip(-2100, 2100, -2100, 97);
     add(g.build(), std({ vertexColors: true, roughness: 1 }), false);
   })();
 
   // water
-  const mWater = std({ color: 0x24454e, roughness: 0.16, metalness: 0.75, normalMap: T.waterN, envMapIntensity: 1.9 });
-  mWater.normalScale.set(0.5, 0.5); T.waterN.repeat.set(140, 4);
-  const wg = new THREE.PlaneGeometry(3000, 44).rotateX(-Math.PI / 2).translate(0, -1.9, 119); add(wg, mWater, false);
   const mPool = std({ color: 0x3f6a70, roughness: 0.05, metalness: 0.5, envMapIntensity: 1.6 });
   for (const w of waterDiscs) add(new THREE.CircleGeometry(w[3], w[4]).rotateX(-Math.PI / 2).translate(w[0], w[1], w[2]), mPool, false);
   // fountain jets
@@ -514,8 +543,9 @@ export function buildCity(scene, T, fx) {
       const x = Math.sin(a) * r, z = Math.cos(a) * r;
       const n = fbm(i / seg, t * 0.5, 6, 5, 1200), n2 = fbm(i / seg, t * 0.5, 14, 3, 1300);
       const ramp = Math.min(1, t * 3.2) * (1 - 0.55 * t);
-      const y = -6 + ramp * (8 + n * 95 + n2 * 22) * (0.55 + 0.45 * Math.sin(a * 2 + 1));
-      pos.push(x, y, z);
+      const y = -6 + ramp * (20 + n * 250 + n2 * 45) * (0.55 + 0.45 * Math.sin(a * 2 + 1));
+      const south = Math.min(1, Math.max(0, (z + 260) / 320));
+      pos.push(x, y * (1 - south) - 14 * south, z);
       const g = 0.8 + n2 * 0.4; colr.push(0.3 * g, 0.42 * g, 0.3 * g);
     }
     for (let j = 0; j < rings; j++) for (let i = 0; i < seg; i++) { const a = j * (seg + 1) + i, b = a + 1, c = a + seg + 1, d = c + 1; idx.push(a, b, c, b, d, c); }
@@ -536,7 +566,6 @@ export function buildCity(scene, T, fx) {
   const dm = new THREE.Object3D();
 
   function update(t) {
-    T.waterN.offset.set(t * 0.004, t * 0.012);
     jetMesh.material.opacity = 0.5 + 0.08 * Math.sin(t * 7);
     for (const q of puffs) {
       const f = (t * 0.07 + q.ph) % 1;
@@ -553,5 +582,5 @@ export function buildCity(scene, T, fx) {
   }
 
   const walkable = (x, z, pad = 0.3) => x > PLAY.x0 && x < PLAY.x1 && z > PLAY.z0 && z < PLAY.z1 && !blocked(x, z, pad);
-  return { root, update, walkable, decoys, propMeshes, propGeos, mProp, occluders: [walls, roofs, stone], rng: R };
+  return { root, far, update, walkable, decoys, propMeshes, propGeos, mProp, occluders: [walls, roofs, stone], rng: R };
 }
