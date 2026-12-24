@@ -1,0 +1,812 @@
+{
+"cards": [
+{
+"id": "gloom_stalker",
+"name": "Gloom Stalker",
+"type": "unit",
+"rar": "common",
+"tags": [
+"shadow"
+],
+"cost": 3,
+"atk": 3,
+"hp": 4
+},
+{
+"id": "night_reaver",
+"name": "Night Reaver",
+"type": "unit",
+"rar": "common",
+"tags": [
+"shadow",
+"blade"
+],
+"cost": 4,
+"atk": 3,
+"hp": 3,
+"kw": [
+"charge"
+]
+},
+{
+"id": "umbral_hound",
+"name": "Umbral Hound",
+"type": "unit",
+"rar": "common",
+"tags": [
+"shadow"
+],
+"cost": 4,
+"atk": 4,
+"hp": 4,
+"death": [
+[
+"dmgHero",
+2
+]
+]
+},
+{
+"id": "whisper_assassin",
+"name": "Whisper Assassin",
+"type": "unit",
+"rar": "rare",
+"tags": [
+"shadow",
+"blade"
+],
+"cost": 5,
+"atk": 5,
+"hp": 3,
+"kw": [
+"charge"
+]
+},
+{
+"id": "veilborn_witch",
+"name": "Veilborn Witch",
+"type": "unit",
+"rar": "rare",
+"tags": [
+"shadow"
+],
+"cost": 5,
+"atk": 4,
+"hp": 5,
+"play": [
+[
+"dmgLane",
+3
+]
+]
+},
+{
+"id": "shadow_colossus",
+"name": "Shadow Colossus",
+"type": "unit",
+"rar": "epic",
+"tags": [
+"shadow"
+],
+"cost": 7,
+"atk": 7,
+"hp": 9
+},
+{
+"id": "dark_bargain",
+"name": "Dark Bargain",
+"type": "spell",
+"rar": "common",
+"tags": [
+"shadow"
+],
+"cost": 3,
+"play": [
+[
+"draw",
+3
+],
+[
+"selfDmg",
+1
+]
+]
+},
+{
+"id": "crown_of_night",
+"name": "Crown of Night",
+"type": "artifact",
+"rar": "rare",
+"tags": [
+"shadow"
+],
+"cost": 5,
+"turns": 4,
+"art": [
+[
+"atkAll",
+1
+]
+]
+},
+{
+"id": "rift_crawler",
+"name": "Rift Crawler",
+"type": "unit",
+"rar": "common",
+"tags": [
+"void"
+],
+"cost": 3,
+"atk": 3,
+"hp": 4,
+"death": [
+[
+"mana",
+2
+]
+]
+},
+{
+"id": "hollow_monk",
+"name": "Hollow Monk",
+"type": "unit",
+"rar": "common",
+"tags": [
+"void"
+],
+"cost": 4,
+"atk": 4,
+"hp": 5
+},
+{
+"id": "abyss_leech",
+"name": "Abyss Leech",
+"type": "unit",
+"rar": "common",
+"tags": [
+"void"
+],
+"cost": 4,
+"atk": 3,
+"hp": 6,
+"kw": [
+"lifesteal"
+]
+},
+{
+"id": "null_weaver",
+"name": "Null Weaver",
+"type": "unit",
+"rar": "rare",
+"tags": [
+"void"
+],
+"cost": 5,
+"atk": 4,
+"hp": 6,
+"play": [
+[
+"freezeLane",
+1
+]
+]
+},
+{
+"id": "devourer",
+"name": "Devourer",
+"type": "unit",
+"rar": "epic",
+"tags": [
+"void"
+],
+"cost": 7,
+"atk": 6,
+"hp": 6,
+"play": [
+[
+"dmgLane",
+4
+]
+]
+},
+{
+"id": "void_lance",
+"name": "Void Lance",
+"type": "spell",
+"rar": "common",
+"tags": [
+"void"
+],
+"cost": 4,
+"play": [
+[
+"dmgTarget",
+6
+]
+],
+"target": true
+},
+{
+"id": "singularity",
+"name": "Singularity",
+"type": "spell",
+"rar": "epic",
+"tags": [
+"void"
+],
+"cost": 8,
+"play": [
+[
+"dmgAll",
+5
+]
+]
+},
+{
+"id": "heart_of_the_abyss",
+"name": "Heart of the Abyss",
+"type": "artifact",
+"rar": "rare",
+"tags": [
+"void"
+],
+"cost": 5,
+"turns": 3,
+"art": [
+[
+"dmgHero",
+3
+]
+]
+},
+{
+"id": "oath_squire",
+"name": "Oath Squire",
+"type": "unit",
+"rar": "common",
+"tags": [
+"oath"
+],
+"cost": 3,
+"atk": 2,
+"hp": 5
+},
+{
+"id": "dawn_sentinel",
+"name": "Dawn Sentinel",
+"type": "unit",
+"rar": "common",
+"tags": [
+"oath"
+],
+"cost": 4,
+"atk": 3,
+"hp": 3,
+"kw": [
+"shield"
+]
+},
+{
+"id": "gilded_templar",
+"name": "Gilded Templar",
+"type": "unit",
+"rar": "common",
+"tags": [
+"oath"
+],
+"cost": 5,
+"atk": 4,
+"hp": 6
+},
+{
+"id": "sunblade_paladin",
+"name": "Sunblade Paladin",
+"type": "unit",
+"rar": "rare",
+"tags": [
+"oath",
+"blade"
+],
+"cost": 6,
+"atk": 5,
+"hp": 4,
+"kw": [
+"shield"
+]
+},
+{
+"id": "choir_matron",
+"name": "Choir Matron",
+"type": "unit",
+"rar": "rare",
+"tags": [
+"oath"
+],
+"cost": 5,
+"atk": 3,
+"hp": 5,
+"play": [
+[
+"heal",
+4
+]
+]
+},
+{
+"id": "golden_warden",
+"name": "Golden Warden",
+"type": "unit",
+"rar": "epic",
+"tags": [
+"oath"
+],
+"cost": 7,
+"atk": 5,
+"hp": 7,
+"kw": [
+"shield"
+]
+},
+{
+"id": "vow_of_light",
+"name": "Vow of Light",
+"type": "spell",
+"rar": "common",
+"tags": [
+"oath"
+],
+"cost": 4,
+"play": [
+[
+"shieldAll",
+1
+],
+[
+"heal",
+5
+]
+]
+},
+{
+"id": "reliquary",
+"name": "Reliquary of Dawn",
+"type": "artifact",
+"rar": "rare",
+"tags": [
+"oath"
+],
+"cost": 5,
+"turns": 3,
+"art": [
+[
+"heal",
+3
+]
+]
+},
+{
+"id": "moon_acolyte",
+"name": "Moon Acolyte",
+"type": "unit",
+"rar": "common",
+"tags": [
+"eclipse"
+],
+"cost": 4,
+"atk": 2,
+"hp": 3,
+"play": [
+[
+"draw",
+1
+]
+]
+},
+{
+"id": "corona_drake",
+"name": "Corona Drake",
+"type": "unit",
+"rar": "rare",
+"tags": [
+"eclipse"
+],
+"cost": 6,
+"atk": 5,
+"hp": 4,
+"kw": [
+"charge"
+]
+},
+{
+"id": "duskwing",
+"name": "Duskwing",
+"type": "unit",
+"rar": "common",
+"tags": [
+"eclipse"
+],
+"cost": 4,
+"atk": 4,
+"hp": 4
+},
+{
+"id": "penumbra_oracle",
+"name": "Penumbra Oracle",
+"type": "unit",
+"rar": "rare",
+"tags": [
+"eclipse"
+],
+"cost": 5,
+"atk": 4,
+"hp": 4,
+"play": [
+[
+"dmgHero",
+2
+],
+[
+"heal",
+2
+]
+]
+},
+{
+"id": "moonfall",
+"name": "Moonfall",
+"type": "spell",
+"rar": "common",
+"tags": [
+"eclipse"
+],
+"cost": 5,
+"play": [
+[
+"dmgTarget",
+5
+],
+[
+"dmgHero",
+2
+]
+],
+"target": true
+},
+{
+"id": "black_sun",
+"name": "Black Sun",
+"type": "spell",
+"rar": "epic",
+"tags": [
+"eclipse"
+],
+"cost": 7,
+"play": [
+[
+"dmgHero",
+5
+]
+]
+},
+{
+"id": "eclipse_tide",
+"name": "Eclipse Tide",
+"type": "spell",
+"rar": "rare",
+"tags": [
+"eclipse"
+],
+"cost": 6,
+"play": [
+[
+"buffAll",
+1
+]
+]
+},
+{
+"id": "veil_of_eclipse",
+"name": "Veil of Eclipse",
+"type": "spell",
+"rar": "legendary",
+"tags": [
+"eclipse",
+"shadow"
+],
+"cost": 9,
+"play": [
+[
+"dmgAll",
+6
+],
+[
+"freezeAll",
+1
+]
+]
+},
+{
+"id": "blade_novice",
+"name": "Blade Novice",
+"type": "unit",
+"rar": "common",
+"tags": [
+"blade"
+],
+"cost": 3,
+"atk": 4,
+"hp": 2
+},
+{
+"id": "duelist",
+"name": "Duelist",
+"type": "unit",
+"rar": "common",
+"tags": [
+"blade"
+],
+"cost": 4,
+"atk": 4,
+"hp": 4
+},
+{
+"id": "iron_dancer",
+"name": "Iron Dancer",
+"type": "unit",
+"rar": "rare",
+"tags": [
+"blade"
+],
+"cost": 5,
+"atk": 4,
+"hp": 5,
+"kw": [
+"pierce"
+]
+},
+{
+"id": "thousand_cuts",
+"name": "Thousand Cuts",
+"type": "spell",
+"rar": "epic",
+"tags": [
+"blade"
+],
+"cost": 6,
+"play": [
+[
+"dmgAll",
+3
+],
+[
+"dmgHero",
+2
+]
+]
+},
+{
+"id": "whetstone_idol",
+"name": "Whetstone Idol",
+"type": "artifact",
+"rar": "common",
+"tags": [
+"blade"
+],
+"cost": 4,
+"turns": 3,
+"art": [
+[
+"atkAll",
+1
+]
+]
+},
+{
+"id": "aurelian",
+"name": "Aurelian, Blade of Oaths",
+"type": "unit",
+"rar": "legendary",
+"tags": [
+"oath",
+"blade"
+],
+"cost": 9,
+"atk": 7,
+"hp": 8,
+"kw": [
+"shield",
+"pierce"
+]
+},
+{
+"id": "nyx",
+"name": "Nyx, Mother of Shadows",
+"type": "unit",
+"rar": "legendary",
+"tags": [
+"shadow"
+],
+"cost": 8,
+"atk": 6,
+"hp": 7,
+"kw": [
+"lifesteal"
+],
+"death": [
+[
+"draw",
+2
+]
+]
+},
+{
+"id": "moon_eater",
+"name": "Moon Eater",
+"type": "unit",
+"rar": "legendary",
+"tags": [
+"void",
+"eclipse"
+],
+"cost": 10,
+"atk": 8,
+"hp": 8,
+"play": [
+[
+"dmgAll",
+2
+]
+]
+}
+],
+"decks": {
+"night": {
+"name": "Night Court",
+"tags": [
+"shadow",
+"void"
+],
+"list": [
+"gloom_stalker",
+"gloom_stalker",
+"night_reaver",
+"night_reaver",
+"umbral_hound",
+"umbral_hound",
+"whisper_assassin",
+"whisper_assassin",
+"veilborn_witch",
+"veilborn_witch",
+"shadow_colossus",
+"shadow_colossus",
+"dark_bargain",
+"dark_bargain",
+"crown_of_night",
+"crown_of_night",
+"rift_crawler",
+"rift_crawler",
+"hollow_monk",
+"hollow_monk",
+"abyss_leech",
+"abyss_leech",
+"null_weaver",
+"null_weaver",
+"devourer",
+"devourer",
+"void_lance",
+"void_lance",
+"singularity",
+"singularity",
+"heart_of_the_abyss",
+"heart_of_the_abyss",
+"penumbra_oracle",
+"penumbra_oracle",
+"moonfall",
+"moonfall",
+"duskwing",
+"duskwing",
+"nyx",
+"moon_eater"
+]
+},
+"dawn": {
+"name": "Golden Oath",
+"tags": [
+"oath",
+"blade"
+],
+"list": [
+"oath_squire",
+"oath_squire",
+"dawn_sentinel",
+"dawn_sentinel",
+"gilded_templar",
+"gilded_templar",
+"sunblade_paladin",
+"sunblade_paladin",
+"choir_matron",
+"choir_matron",
+"golden_warden",
+"golden_warden",
+"vow_of_light",
+"vow_of_light",
+"reliquary",
+"reliquary",
+"blade_novice",
+"blade_novice",
+"duelist",
+"duelist",
+"iron_dancer",
+"iron_dancer",
+"thousand_cuts",
+"thousand_cuts",
+"whetstone_idol",
+"whetstone_idol",
+"night_reaver",
+"night_reaver",
+"whisper_assassin",
+"whisper_assassin",
+"void_lance",
+"void_lance",
+"hollow_monk",
+"hollow_monk",
+"moonfall",
+"moonfall",
+"corona_drake",
+"corona_drake",
+"aurelian",
+"nyx"
+]
+},
+"eclipse": {
+"name": "Eclipse Blades",
+"tags": [
+"eclipse",
+"blade"
+],
+"list": [
+"moon_acolyte",
+"moon_acolyte",
+"corona_drake",
+"corona_drake",
+"duskwing",
+"duskwing",
+"penumbra_oracle",
+"penumbra_oracle",
+"moonfall",
+"moonfall",
+"black_sun",
+"black_sun",
+"eclipse_tide",
+"eclipse_tide",
+"blade_novice",
+"blade_novice",
+"duelist",
+"duelist",
+"iron_dancer",
+"iron_dancer",
+"thousand_cuts",
+"thousand_cuts",
+"whetstone_idol",
+"whetstone_idol",
+"night_reaver",
+"night_reaver",
+"whisper_assassin",
+"whisper_assassin",
+"sunblade_paladin",
+"sunblade_paladin",
+"null_weaver",
+"null_weaver",
+"devourer",
+"devourer",
+"void_lance",
+"void_lance",
+"hollow_monk",
+"hollow_monk",
+"veil_of_eclipse",
+"moon_eater"
+]
+}
+}
+}
