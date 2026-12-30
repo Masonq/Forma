@@ -47,14 +47,14 @@ export function burnShare(elapsed: number): number {
     return elapsed <= Config.burnAfter ? 0 : Config.burnShare + Config.burnGrow * (elapsed - Config.burnAfter);
 }
 
-/** crowd — во сколько раз волна многочисленнее: общая сила от этого не меняется. */
-export function creepStats(round: number, boss: boolean, crowd = 1): CreepStats {
+/** size — сколько крипов в волне. Общая сила растёт с раундом и делится на них: меньше крипов, крепче каждый. */
+export function creepStats(round: number, boss: boolean, size = 7): CreepStats {
     const late = Math.max(0, round - 25);
     const health = (120 + round * 45 + round * round * 7) * Math.pow(1.09, late);
     const damage = (9 + round * 3.2 + round * round * 0.16) * Math.pow(1.045, late);
     const armor = round * 0.45;
     const base = Math.min(16, 6 + Math.floor(round / 4));
-    const count = boss ? 1 : Math.max(3, Math.min(20, Math.floor(base * crowd + 0.5)));
+    const count = boss ? 1 : size;
     const k = base / count;
     // Рошан крепче всей обычной волны вместе и убивает за пару ударов.
     if (boss) return { count, health: Math.min(MAX_HEALTH, Math.floor(health * 28)), damage: Math.floor(damage * 7), armor: armor + 5, bounty: 250 + round * 45 };

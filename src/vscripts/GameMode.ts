@@ -8,7 +8,7 @@ import {
     Bet, burnShare, catchUpTomes, clampBet, clearGold, creepStats, duelGold, duelistStake, isDuelRound, nextBossRound, pickDuelists, picksUnlocked, prepTime, sample, settleBets,
 } from "./logic/rules";
 import { ALL_WAVES, BOSS_WAVE, rollWaves, Wave } from "./logic/waves";
-import { modifier_ld_enrage, modifier_ld_rest, modifier_ld_seer } from "./modifiers/modifier_ld";
+import { modifier_ld_aegis, modifier_ld_enrage, modifier_ld_rest, modifier_ld_seer } from "./modifiers/modifier_ld";
 import { BotState, PlayerState } from "./Player";
 
 declare global {
@@ -22,7 +22,8 @@ const TEAMS = [
     DotaTeam.CUSTOM_3, DotaTeam.CUSTOM_4, DotaTeam.CUSTOM_5, DotaTeam.CUSTOM_6,
 ];
 /** Герой-заготовка, пока игрок не выбрал своего. */
-const DUMMY = "npc_dota_hero_wisp";
+// Не Ио: при удалении его «Духов» Дота обходит незаполненный список и падает, а заготовку мы удаляем каждому.
+const DUMMY = "npc_dota_hero_sven";
 const rnd = () => RandomFloat(0, 0.999999);
 
 const mark = (kv: object | undefined, key: string) => tostring((kv as Record<string, unknown> | undefined)?.[key] ?? "") === "1";
@@ -352,7 +353,10 @@ export class GameMode {
     Think() {
         const now = GameRules.GetGameTime();
         this.ThinkBots(now);
-        for (const p of this.players) p.drain();
+        for (const p of this.players) {
+            p.drain();
+            this.Guard("аегис", () => this.ShowAegis(p));
+        }
         if (now >= this.nextDamage) {
             this.nextDamage = now + 1;
             this.SyncDamage();
@@ -505,7 +509,8 @@ export class GameMode {
         const go = () => {
             if (ran) return;
             ran = true;
-            this.Guard("загрузка", () => f());
+            // Ответ приходит, пока Дота обходит список только что созданных юнитов. Менять героя прямо здесь нельзя: она падает.
+            this.Later("загрузка", () => f());
         };
         PrecacheUnitByNameAsync(unit, () => go(), p.bot ? undefined : p.id);
         Timers.CreateTimer(Config.loadWait, () => go());
@@ -610,7 +615,7 @@ export class GameMode {
         return this.IsBoss() ? BOSS_WAVE : this.WaveOf(this.round);
     }
     private Stats() {
-        return creepStats(Math.max(1, this.round), this.IsBoss(), this.CurrentWave().crowd);
+        return creepStats(Math.max(1, this.round), this.IsBoss(), this.CurrentWave().count);
     }
     IsBoss() {
         return this.round === this.nextBoss;
@@ -786,8 +791,6 @@ export class GameMode {
             // Невидимых видят только меченые: перебил их, и невидимость снова работает.
             if (this.round >= Config.trueSightRound && i < Config.seers) {
                 modifier_ld_seer.apply(u, u);
-                u.SetRenderColor(120, 170, 255);
-                u.SetCustomHealthLabel("#ld_seer", 110, 180, 255);
             }
             for (const n of wave.abilities) (u.FindAbilityByName(n) ?? u.AddAbility(n))?.SetLevel(1);
             p.creeps.push(u);
@@ -955,11 +958,18 @@ export class GameMode {
         this.ToastAll("clear", g, "", p.id);
         this.Rest(p);
     }
+    /** Держит значок аегиса на герое: герой мог смениться, а число уменьшиться. */
+    private ShowAegis(p: PlayerState) {
+        const h = p.unit;
+        if (h === undefined || p.hero === "" || h.GetUnitName() !== p.hero) return;
+        const m = h.FindModifierByName(modifier_ld_aegis.name);
+        if (p.aegis <= 0) m?.Destroy();
+        else if (m === undefined || m.GetStackCount() !== p.aegis) (m ?? modifier_ld_aegis.apply(h, h)).SetStackCount(p.aegis);
+    }
     /** Гибель на волне. Аегис поднимает героя прямо в бою, без аегиса игрок выбывает. */
     FailRound(p: PlayerState) {
         p.aegis--;
         if (p.aegis >= 0) {
-            this.Toast(p, "life", p.aegis);
             p.rising = true;
             const round = this.round;
             Timers.CreateTimer(Config.aegisDelay, () => {
@@ -1162,7 +1172,8 @@ export class GameMode {
         for (const p of this.players) {
             this.Put("ld_players", tostring(p.id), {
                 alive: p.alive, fell: p.fell, aegis: Math.max(0, p.aegis), place: p.place, worth: p.worth(),
-                done: p.done, hero: p.hero, abilities: p.abilities.join(","), bet: p.bet, betOn: p.betOn, name: p.name(), ready: p.ready || !this.Here(p), shards: p.shards, shardCost: this.tiers[p.crafts] !== undefined ? Config.shardCost[p.crafts] ?? 0 : 0, creeps: p.creeps.length, ent: p.unit?.entindex() ?? -1,
+                done: p.done, hero: p.hero, abilities: p.abilities.join(","), bet: p.bet, betOn: p.betOn, name: p.name(), ready: p.ready || !this.Here(p), shards: p.shards, shardCost: this.tiers[p.crafts] !== undefined ? Config.shardCost[p.crafts] ?? 0 : 0, creeps: p.creeps.length,
+                seers: p.creeps.filter(u => !u.IsNull() && u.IsAlive() && u.HasModifier(modifier_ld_seer.name)).map(u => u.entindex()).join(","), ent: p.unit?.entindex() ?? -1,
             });
         }
     }

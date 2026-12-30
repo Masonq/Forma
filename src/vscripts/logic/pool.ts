@@ -528,9 +528,9 @@ export const ALL_HEROES: string[] = [
     "npc_dota_hero_zuus",
 ];
 
-/** Кем можно играть: без героев с несколькими телами. */
+/** Кем можно играть: без героев с несколькими телами и без Ио (снятие его «Духов» роняет Доту). */
 export const HERO_POOL: string[] = ALL_HEROES.filter(
-    h => !["npc_dota_hero_meepo", "npc_dota_hero_arc_warden", "npc_dota_hero_lone_druid"].includes(h),
+    h => !["npc_dota_hero_meepo", "npc_dota_hero_arc_warden", "npc_dota_hero_lone_druid", "npc_dota_hero_wisp"].includes(h),
 );
 
 /** Хозяин — самое длинное совпадение начала имени (undying и underlord не путаются). */

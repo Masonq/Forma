@@ -33,7 +33,7 @@ for f in ('russian','english'):
     use|={'ld_t_'+x for x in re.findall(r'Toast(?:All)?\((?:p, |x, )?"(\w+)"|"(bet_\w+)"',open('src/vscripts/GameMode.ts').read()) for x in x if x and x!='clear'}
     use|={'ld_c_'+x for x in ('ban','hero','ability','remove','craft')}|{'ld_attr_'+x for x in('strength','agility','intelligence','all')}|{'npc_ld_'+u for u,_ in re.findall(r'w\("(\w+)", [\d.]+(.*?)\)',w)}
     gm=open('src/vscripts/GameMode.ts',encoding='utf-8').read()
-    use|={'ld_n_'+x for x in re.findall(r'(?:Refuse|Note)\(p, "(\w+)"\)',gm)}|{'ld_tip_%d'%i for i in range(1,9)}|{'ld_bot_%d'%i for i in range(1,8)}|{'ld_s_'+x for x in('damage','armor','speed','haste','rate','range')}|{'ld_seer'}
+    use|={'ld_n_'+x for x in re.findall(r'(?:Refuse|Note)\(p, "(\w+)"\)',gm)}|{'ld_tip_%d'%i for i in range(1,9)}|{'ld_bot_%d'%i for i in range(1,8)}|{'ld_s_'+x for x in('damage','armor','speed','haste','rate','range')}
     use-={'ld_t_life','ld_n_','ld_s_','ld_t_bet_closed','ld_t_bet_gold','ld_bot_'}
     for k in sorted(set(k for k in keys if k.startswith('ld_'))-use): bad.append(f'{f}: строка не используется {k}')
     events={'ld_game','ld_players','ld_choice','ld_pool','ld_damage','ld_heroes','ld_choose','ld_reroll','ld_discard','ld_ready','ld_bet','ld_ban','ld_swap','ld_look','ld_toast','ld_note'}

@@ -36,3 +36,11 @@ export class modifier_ld_seer extends BaseModifier {
     IsPurgable() { return false; }
     GetTexture() { return "item_gem"; }
 }
+
+/** Аегисы: значок среди бафов героя, цифра на нём — сколько осталось. Поднимает не он, а сам режим. */
+@registerModifier()
+export class modifier_ld_aegis extends BaseModifier {
+    IsPurgable() { return false; }
+    RemoveOnDeath() { return false; }
+    GetTexture() { return "item_aegis"; }
+}

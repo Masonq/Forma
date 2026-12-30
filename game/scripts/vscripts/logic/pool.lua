@@ -534,10 +534,10 @@ ____exports.ALL_HEROES = {
     "npc_dota_hero_witch_doctor",
     "npc_dota_hero_zuus"
 }
---- Кем можно играть: без героев с несколькими телами.
+--- Кем можно играть: без героев с несколькими телами и без Ио (снятие его «Духов» роняет Доту).
 ____exports.HERO_POOL = __TS__ArrayFilter(
     ____exports.ALL_HEROES,
-    function(____, h) return not __TS__ArrayIncludes({"npc_dota_hero_meepo", "npc_dota_hero_arc_warden", "npc_dota_hero_lone_druid"}, h) end
+    function(____, h) return not __TS__ArrayIncludes({"npc_dota_hero_meepo", "npc_dota_hero_arc_warden", "npc_dota_hero_lone_druid", "npc_dota_hero_wisp"}, h) end
 )
 --- Хозяин — самое длинное совпадение начала имени (undying и underlord не путаются).
 function ____exports.ownerHero(self, ability)

@@ -10,44 +10,44 @@ __TS__SourceMapTraceBack(debug.getinfo(1).short_src, {["11"] = 1,["12"] = 1,["13
 local ____exports = {}
 local ____rules = require("logic.rules")
 local sample = ____rules.sample
-local function w(____, unit, crowd, ...)
+local function w(____, unit, count, ...)
     local abilities = {...}
-    return {unit = "npc_ld_" .. unit, crowd = crowd, abilities = abilities}
+    return {unit = "npc_ld_" .. unit, count = count, abilities = abilities}
 end
 --- Три ступени сложности по пять волн. Внутри ступени порядок в каждой партии свой.
 local STEPS = {
     {
-        w(nil, "kobold", 2, "kobold_taskmaster_speed_aura"),
-        w(nil, "gnoll_assassin", 1.4, "gnoll_assassin_envenomed_weapon"),
-        w(nil, "forest_troll_berserker", 1.4),
-        w(nil, "satyr_soulstealer", 1, "satyr_soulstealer_mana_burn"),
-        w(nil, "giant_wolf", 1.2, "alpha_wolf_critical_strike")
+        w(nil, "kobold", 10, "kobold_taskmaster_speed_aura"),
+        w(nil, "gnoll_assassin", 7, "gnoll_assassin_envenomed_weapon"),
+        w(nil, "forest_troll_berserker", 7),
+        w(nil, "satyr_soulstealer", 7, "satyr_soulstealer_mana_burn"),
+        w(nil, "giant_wolf", 10, "alpha_wolf_critical_strike")
     },
     {
-        w(nil, "ogre_mauler", 1, "ogre_bruiser_ogre_smash"),
-        w(nil, "harpy_scout", 1.6, "harpy_storm_chain_lightning"),
-        w(nil, "centaur_outrunner", 1, "centaur_khan_war_stomp"),
-        w(nil, "wildkin", 1.2, "enraged_wildkin_toughness_aura"),
-        w(nil, "dark_troll", 1.4, "ghost_frost_attack")
+        w(nil, "ogre_mauler", 9, "ogre_bruiser_ogre_smash"),
+        w(nil, "harpy_scout", 9, "harpy_storm_chain_lightning"),
+        w(nil, "centaur_outrunner", 7, "centaur_khan_war_stomp"),
+        w(nil, "wildkin", 7, "enraged_wildkin_toughness_aura"),
+        w(nil, "dark_troll", 7, "ghost_frost_attack")
     },
     {
-        w(nil, "polar_furbolg_champion", 1, "polar_furbolg_ursa_warrior_thunder_clap"),
+        w(nil, "polar_furbolg_champion", 5, "polar_furbolg_ursa_warrior_thunder_clap"),
         w(
             nil,
             "satyr_hellcaller",
-            1,
+            5,
             "satyr_hellcaller_shockwave",
             "satyr_hellcaller_unholy_aura"
         ),
         w(
             nil,
             "black_dragon",
-            0.7,
+            5,
             "black_dragon_fireball",
             "black_dragon_splash_attack"
         ),
-        w(nil, "granite_golem", 0.7, "granite_golem_hp_aura"),
-        w(nil, "elder_jungle_stalker", 1, "fel_beast_haunt")
+        w(nil, "granite_golem", 7, "granite_golem_hp_aura"),
+        w(nil, "elder_jungle_stalker", 5, "fel_beast_haunt")
     }
 }
 ____exports.ALL_WAVES = __TS__ArrayReduce(

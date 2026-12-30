@@ -7,6 +7,7 @@
         <include src="file://{resources}/styles/custom_game/hud.css" />
     </styles>
     <Panel hittest="false" class="LdRoot">
+        <Panel id="LdEyes" hittest="false" />
         <Panel id="LdFeed" hittest="false" />
         <Panel id="LdDim" class="Hidden" hittest="false" />
 
@@ -130,10 +131,6 @@
             <Panel id="LdBoardRows" hittest="false" />
         </Panel>
 
-        <Panel id="LdBanner" class="Hidden" hittest="false">
-            <Label id="LdBannerTitle" />
-            <Label id="LdBannerSub" />
-        </Panel>
         <Panel id="LdLost" class="LdWindow Hidden">
             <Panel class="LdWindowHead" hittest="false"><Label text="#ld_lost" /></Panel>
             <Label id="LdLostText" />

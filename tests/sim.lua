@@ -108,6 +108,7 @@ function U:SwapItems(a,b) self.inv[a],self.inv[b]=self.inv[b],self.inv[a] end
 function U:SwapAbilities(a,b) local x,y; for i,q in ipairs(self.abil) do if q.n==a then x=i elseif q.n==b then y=i end end; assert(x and y,"swap"); self.abil[x],self.abil[y]=self.abil[y],self.abil[x] end
 function U:AddNewModifier(_,_,n) assert(type(n)=="string" and n~=""); local m=self.mods[n] or {}; function m:SetStackCount(c) self.c=c end; self.mods[n]=m; return m end
 function U:RemoveModifierByName(n) self.mods[n]=nil end
+function U:FindModifierByName(n) local m,u=self.mods[n],self; if type(m)=="table" then function m:GetStackCount() return self.c or 0 end; function m:Destroy() u.mods[n]=nil end; return m end end
 function UTIL_Remove(u) u.removed=true end
 function PrecacheUnitByNameAsync(n,cb) assert(n and n:match("^npc_dota_hero_")); timers[#timers+1]={t=now+0.5,f=cb} end
 function CreateUnitByName(n,p) local h=n:match("^npc_dota_hero_")~=nil; local u=unit(n,h); u.pos=p; if h then u:AddAbility("own_1") end return u end
@@ -126,7 +127,7 @@ function U:UpgradeAbility(a) assert(self.points>0); self.points=self.points-1; a
 Entities={FindByName=function() end,FindAllByClassname=function() return {} end}
 GridNav={DestroyTreesAroundPoint=function() end,RegrowAllTrees=function() end}
 local gold,heroes={}, {}
-for i=0,N-1 do gold[i]=600; heroes[i]=unit("npc_dota_hero_wisp",true); heroes[i].owner=i end
+for i=0,N-1 do gold[i]=600; heroes[i]=unit("npc_dota_hero_sven",true); heroes[i].owner=i end
 PlayerResource=setmetatable({},{__index=function() return function() end end})
 function PlayerResource:IsValidPlayer(i) return i<N end
 function PlayerResource:GetSelectedHeroEntity(i) return heroes[i] end
@@ -193,6 +194,7 @@ function CASES()
     assert(g:UseTome(me.id,"random") and #me.abilities==4,"free ability"); assert(not h:HasAbility(free) and #h.buffs==0,"effects stay after removal")
     assert(not g:UseTome(me.id,"chosen"),"busy with another choice"); for _,n in ipairs(me.abilities) do h:FindAbilityByName(n).IsInAbilityPhase=function() return false end end end)
   once("cool",g.phase=="prep" and g.round==2 and me.unit,function() me.unit.abil[1].cold=true; me.atHub=false; local n=#HOPS; g:ToHub(me); HOPS[#HOPS]=nil; assert(not me.unit.abil[1].cold,"cooldowns not reset") end)
+  if me.alive and me.unit and me.hero~="" and me.unit:GetUnitName()==me.hero and me.shownAegis==me.aegis and me.shownOn==me.unit and now>me.shownAt then local m=me.unit.mods.modifier_ld_aegis; assert((m and m.c or 0)==math.max(0,me.aegis),"aegis buff"); did.aegis=true end; if me.shownAegis~=me.aegis or me.shownOn~=me.unit then me.shownAegis,me.shownOn,me.shownAt=me.aegis,me.unit,now+0.5 end
   once("seer",g.phase=="fight" and g.round>=10 and #me.creeps>4,function() local n=0; for _,u in ipairs(me.creeps) do if u.mods.modifier_ld_seer then n=n+1 end end; assert(n>0 and n<=2,"seers "..n) end)
 end
 for step=1,400000 do
@@ -260,7 +262,7 @@ for step=1,400000 do
   end
   if step==400000 then error("game never ended, phase "..g.phase.." round "..g.round) end
 end
-if HUM==1 then for _,k in ipairs{"burn","ready","duel","tome","cool","seer"} do assert(did[k] or maxRound<11,"case not reached: "..k) end; print("правила проверены") end
+if HUM==1 then for _,k in ipairs{"burn","ready","duel","tome","cool","seer","aegis"} do assert(did[k] or maxRound<11,"case not reached: "..k) end; print("правила проверены") end
 if N>1 then assert(g.phase=="over" and g.winner>=0,"no winner") end; do local s={}; for _,p in ipairs(g.players) do assert(not s[p.hero],"same hero"); s[p.hero]=true end end
 local places={}; for _,p in ipairs(g.players) do places[#places+1]=p.place; local h=p.unit; local c=0; for _,a in ipairs(h.abil) do assert(a.n~="own_1","own ability left"); end; for _,n in ipairs(p.abilities) do assert(h:HasAbility(n),"missing "..n) end end
 for _,p in ipairs(g.players) do if p.id<100 and maxRound>2 then local u=p.unit; for _,a in ipairs(u.abil) do if a.n=="own_sc" then assert((a.l==1)==u.sc,"scepter grant") elseif a.n=="own_sh" then assert((a.l==1)==u.sh,"shard grant") end end end end

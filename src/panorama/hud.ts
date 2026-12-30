@@ -202,7 +202,8 @@
         setText("LdClock", Math.floor(clock / 60) + ":" + pad(clock % 60));
         const rage = fight && left === 0;
         setText("LdRound", String(g.round));
-        setText("LdTimer", rage ? t("ld_rage") : "0:" + pad(left));
+        // Таймер вышел: дальше растёт уровень ярости, по единице в секунду, как у самих крипов.
+        setText("LdTimer", rage ? t("ld_rage") + "  " + Math.max(0, Math.floor(Game.GetGameTime() - g.endsAt)) : "0:" + pad(left));
         const busy = fight && mine != null && !mine.done && mine.creeps > 0;
         setText("LdWave", field ? t(g.wave) + " (" + (fight ? (busy ? g.waveSize - mine.creeps : g.waveSize) + "/" : "×") + g.waveSize + ")" : "");
         const skills = field ? g.waveSkills : "";
@@ -225,9 +226,41 @@
         setText("LdReadyText", !mine?.ready ? t("ld_ready") : late > 0 ? t("ld_ready_on").replace("%d", String(late)) : t("ld_ready"));
     }
 
+    // ---------- Бледный глаз над крипами, которые видят невидимых ----------
+    const eyes: Panel[] = [];
+    function drawEyes() {
+        const g = game();
+        const root = $id("LdEyes");
+        const scale = Math.max(0.01, root.actualuiscale_x);
+        let n = 0;
+        if (g?.phase === "fight") {
+            for (const id of IDS) {
+                for (const s of list(playerRow(id)?.seers ?? "")) {
+                    const ent = Number(s) as EntityIndex;
+                    if (!Entities.IsValidEntity(ent) || !Entities.IsAlive(ent)) continue;
+                    const at = Entities.GetAbsOrigin(ent);
+                    if (at == null) continue;
+                    const z = at[2] + Math.max(120, Entities.GetHealthBarOffset(ent));
+                    const [x, y] = [Game.WorldToScreenX(at[0], at[1], z), Game.WorldToScreenY(at[0], at[1], z)];
+                    if (x < 0 || y < 0 || x > root.actuallayoutwidth || y > root.actuallayoutheight) continue;
+                    if (eyes[n] == null) {
+                        eyes[n] = box(root, "LdEye");
+                        box(eyes[n], "LdEyeDot");
+                    }
+                    eyes[n].style.position = Math.round(x / scale - 14) + "px " + Math.round(y / scale - 40) + "px 0px";
+                    eyes[n].RemoveClass("Hidden");
+                    n++;
+                }
+            }
+        }
+        for (let i = n; i < eyes.length; i++) eyes[i].AddClass("Hidden");
+        // В бою ведём значок за крипом каждый кадр, в остальное время незачем.
+        $.Schedule(g?.phase === "fight" ? 0 : 0.5, drawEyes);
+    }
+
     // ---------- Герои по богатству ----------
     let peek = -1;
-    interface Tile { id: number; root: Panel; hero: HeroImage; gold: LabelPanel; line: Panel; lives: Panel[] }
+    interface Tile { id: number; root: Panel; hero: HeroImage; gold: LabelPanel; line: Panel }
     /** Плитки создаём один раз и дальше только обновляем: иначе подсказка под курсором залипает. */
     const tiles: Tile[] = [];
     function tileAt(i: number): Tile {
@@ -239,8 +272,7 @@
         box(art, "LdTileShade");
         const line = box(root, "LdTileLine");
         const gold = label(root, "LdTileGold", "");
-        const row = box(root, "LdLives");
-        const tile: Tile = { id: -1, root, hero, gold, line, lives: [box(row, "LdLife"), box(row, "LdLife")] };
+        const tile: Tile = { id: -1, root, hero, gold, line };
         root.SetPanelEvent("onactivate", () => {
             const e = playerRow(tile.id)?.ent ?? -1;
             if (e < 0) return;
@@ -265,7 +297,6 @@
             if (tile.hero.heroname !== p.hero) tile.hero.heroname = p.hero;
             if (moved) tile.line.style.backgroundColor = colorOf(id);
             tile.gold.text = p.alive ? short(p.worth) : "#" + p.place;
-            tile.lives.forEach((l, k) => l.SetHasClass("Hidden", k >= p.aegis));
             tile.root.SetHasClass("Me", id === me());
             tile.root.SetHasClass("Dead", !p.alive);
             tile.root.SetHasClass("Duel", g != null && g.phase !== "over" && (g.duelA === id || g.duelB === id));
@@ -1027,7 +1058,6 @@
     const busyUntil: number[] = [];
     for (let i = 0; i < LANES; i++) busyUntil.push(0);
     function feed(e: { text: string; value: number; name: string; who: number }) {
-        if (e.text === "life") return aegisBanner(e.value);
         const now = Game.GetGameTime();
         let lane = 0;
         for (let i = 1; i < LANES; i++) if (busyUntil[i] < busyUntil[lane]) lane = i;
@@ -1070,21 +1100,7 @@
         });
     }
 
-    // ---------- Крупные сообщения по центру ----------
-    let riseAt = 0;
-    function aegisBanner(left: number) {
-        riseAt = Game.GetGameTime() + 5;
-        setText("LdBannerTitle", left > 0 ? t("ld_aegis_left").replace("%d", String(left)) : t("ld_aegis_none"));
-        $id("LdBanner").SetHasClass("Last", left <= 0);
-        tickBanner();
-    }
-    function tickBanner() {
-        const left = Math.ceil(riseAt - Game.GetGameTime());
-        // Строка «поднялся» висит ещё пару секунд, чтобы её успели прочитать.
-        show("LdBanner", riseAt > 0 && left > -2);
-        if (riseAt === 0 || left <= -2) return;
-        setText("LdBannerSub", left > 0 ? t("ld_aegis_rise").replace("%d", String(left)) : t("ld_aegis_up"));
-    }
+    // ---------- Выбыл и итоги ----------
     let lostSeen = false;
     function drawLost() {
         const g = game();
@@ -1147,7 +1163,6 @@
         $id("LdDamage").SetHasClass("Open", damageOpen && !covered);
         hideLeftovers();
         measure();
-        tickBanner();
         const phase = game()?.phase;
         const clean = phase === "ban" || phase === "hero";
         if (clean !== bare) {
@@ -1233,4 +1248,5 @@
     ]) GameUI.SetDefaultUIEnabled(ui, false);
     redraw();
     tick();
+    drawEyes();
 })();

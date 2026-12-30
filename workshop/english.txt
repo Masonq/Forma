@@ -1,0 +1,14 @@
+Last Blood
+
+Eight fighters. Borrowed abilities. One winner.
+
+Build a hero from the abilities of any Dota hero, hold the waves on your own arena and bet gold on duels.
+
+• Ban a hero and an ability before the match, pick one of four heroes
+• Two abilities at once, more before rounds 3, 6 and 9
+• A duel every round from the second: gold, a level and spectator bets
+• Two aegises per match
+• Shards from waves: craft them into neutral items
+• Roshan on round 40
+
+Up to 8 players. If you are alone, bots join in.

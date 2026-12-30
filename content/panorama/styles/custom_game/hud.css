@@ -40,8 +40,6 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 .LdTileShade { width: 100%; height: 24px; vertical-align: bottom; background-color: gradient( linear, 0% 0%, 0% 100%, from( #00000000 ), to( #000000d8 ) ); }
 .LdTileLine { width: 94px; height: 4px; }
 .LdTileGold { font-size: 17px; font-weight: bold; color: #ffce6b; margin-left: 5px; margin-top: 25px; text-shadow: 0px 1px 3px 3 #000000; }
-.LdLives { flow-children: right; horizontal-align: right; margin-top: 33px; margin-right: 5px; }
-.LdLife { width: 8px; height: 8px; margin-left: 3px; border-radius: 50%; background-color: #ffce6b; border: 1px solid #000000aa; }
 .LdTile.Me .LdTileArt { border: 2px solid #ffffff; box-shadow: #ffffff90 0px 0px 8px 0px; }
 .LdTile.Duel .LdTileArt { border: 2px solid #ff8a3d; box-shadow: #ff8a3daa 0px 0px 8px 0px; }
 .LdTile.Ok .LdTileShade { background-color: gradient( linear, 0% 0%, 0% 100%, from( #1f8a4c00 ), to( #1f8a4ce6 ) ); }
@@ -380,6 +378,9 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 #LdBoardRows { flow-children: down; width: 100%; }
 
 /* ---------- Летящие сообщения ---------- */
+#LdEyes { width: 100%; height: 100%; }
+.LdEye { width: 28px; height: 16px; border-radius: 50%; border: 2px solid #cfe6ff; background-color: #0b101780; opacity: 0.5; }
+.LdEyeDot { width: 8px; height: 8px; border-radius: 50%; background-color: #cfe6ff; align: center center; }
 #LdFeed { width: 100%; height: 100%; }
 .LdFly { flow-children: right; height: 48px; animation-name: LdFlyBy; animation-duration: 10.5s; animation-timing-function: linear; animation-fill-mode: forwards; }
 .LdFlyFace { width: 36px; height: 36px; vertical-align: middle; }
@@ -390,10 +391,6 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 .LdFly.Mine .LdFlyText { font-size: 36px; }
 
 /* ---------- Крупные сообщения ---------- */
-#LdBanner { horizontal-align: center; margin-top: 300px; flow-children: down; padding: 16px 60px 18px 60px; background-color: gradient( linear, 0% 0%, 100% 0%, from( #0b101700 ), color-stop( 0.2, #0b1017e6 ), color-stop( 0.8, #0b1017e6 ), to( #0b101700 ) ); animation-name: LdIn; animation-duration: 0.2s; }
-#LdBannerTitle { font-size: 38px; font-weight: bold; color: #ffce6b; horizontal-align: center; text-align: center; text-shadow: 0px 2px 6px 3 #000000; }
-#LdBannerSub { font-size: 25px; font-weight: bold; horizontal-align: center; text-align: center; margin-top: 4px; text-shadow: 0px 2px 4px 3 #000000; }
-#LdBanner.Last #LdBannerTitle { color: #ff6b62; }
 #LdLost { width: 560px; }
 #LdLostText { font-size: 24px; font-weight: bold; horizontal-align: center; margin-top: 6px; }
 #LdLostRow { flow-children: right; horizontal-align: center; margin-top: 24px; }
