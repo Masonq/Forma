@@ -3,6 +3,8 @@
         <include src="file://{resources}/scripts/custom_game/manifest.js" />
     </scripts>
     <Panel>
+        <!-- Пустой экран вместо стандартного выбора команд: тот оставался поверх игры и съедал нажатия справа. -->
+        <CustomUIElement type="GameSetup" layoutfile="file://{resources}/layout/custom_game/setup.xml" />
         <CustomUIElement type="Hud" layoutfile="file://{resources}/layout/custom_game/hud.xml" />
     </Panel>
 </root>

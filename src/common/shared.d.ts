@@ -69,6 +69,15 @@ interface HeroTable {
     intUp: number;
     speed: number;
     range: number;
+    damage: number;
+    armor: number;
+    /** Базовый интервал атаки и скорость атаки. */
+    rate: number;
+    haste: number;
+    hp: number;
+    hpRegen: number;
+    mp: number;
+    mpRegen: number;
 }
 interface PoolTable {
     names: string;

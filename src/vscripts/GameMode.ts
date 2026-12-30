@@ -170,7 +170,16 @@ export class GameMode {
             const n = (key: string) => tonumber(h?.[key] ?? base?.[key] ?? 0) ?? 0;
             const attr = tostring(h?.["AttributePrimary"] ?? "");
             this.attrs[name] = attr.includes("STRENGTH") ? "strength" : attr.includes("AGILITY") ? "agility" : attr.includes("INTELLECT") ? "intelligence" : "all";
+            const [str, agi, int] = [n("AttributeBaseStrength"), n("AttributeBaseAgility"), n("AttributeBaseIntelligence")];
+            const main = this.attrs[name];
+            // Универсальным героям урон дают урон все три атрибута, но с понижением.
+            const bonus = main === "strength" ? str : main === "agility" ? agi : main === "intelligence" ? int : (str + agi + int) * 0.45;
+            const round = (v: number) => Math.floor(v * 10 + 0.5) / 10;
             CustomNetTables.SetTableValue("ld_heroes", name, {
+                damage: Math.floor((n("AttackDamageMin") + n("AttackDamageMax")) / 2 + bonus), armor: round(n("ArmorPhysical") + agi / 6),
+                rate: round(n("AttackRate")), haste: Math.floor((n("BaseAttackSpeed") || 100) + agi),
+                hp: Math.floor((n("StatusHealth") || 120) + str * 22), hpRegen: round(n("StatusHealthRegen") + str * 0.1),
+                mp: Math.floor((n("StatusMana") || 75) + int * 12), mpRegen: round(n("StatusManaRegen") + int * 0.05),
                 attr: this.attrs[name],
                 str: n("AttributeBaseStrength"), strUp: n("AttributeStrengthGain"), agi: n("AttributeBaseAgility"), agiUp: n("AttributeAgilityGain"),
                 int: n("AttributeBaseIntelligence"), intUp: n("AttributeIntelligenceGain"), speed: n("MovementSpeed"), range: n("AttackRange"),

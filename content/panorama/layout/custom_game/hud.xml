@@ -7,91 +7,127 @@
         <include src="file://{resources}/styles/custom_game/hud.css" />
     </styles>
     <Panel hittest="false" class="LdRoot">
+        <Panel id="LdFeed" hittest="false" />
         <Panel id="LdDim" class="Hidden" hittest="false" />
 
-        <Panel id="LdTop" hittest="false">
-            <Panel id="LdTeamL" class="LdTeam" hittest="false" />
-            <Panel id="LdCore" hittest="false">
-                <Label id="LdRound" />
-                <Label id="LdTimer" />
-                <Panel id="LdWaveRow" hittest="false">
-                    <Label id="LdWave" />
-                    <Panel id="LdWaveSkills" hittest="false" />
-                </Panel>
-                <Panel id="LdBar"><Panel id="LdBarFill" /></Panel>
-            </Panel>
-            <Panel id="LdTeamR" class="LdTeam" hittest="false" />
+        <Panel id="LdMenu" hittest="false">
+            <Button id="LdMenuKit" class="LdMenuBtn"><Label text="#ld_menu_kit" /></Button>
+            <Button id="LdMenuTable" class="LdMenuBtn"><Label text="#ld_menu_table" /></Button>
         </Panel>
-        <Button id="LdReady" class="LdBtn Hidden"><Label id="LdReadyText" /></Button>
+        <Label id="LdClock" />
+        <Panel id="LdTeam" hittest="false" />
         <Panel id="LdPeek" class="Hidden" hittest="false" />
 
-        <Panel id="LdDuel" class="Hidden" hittest="false">
+        <Panel id="LdCore" hittest="false">
+            <Panel id="LdBadge" hittest="false">
+                <Label id="LdRoundWord" text="#ld_round" />
+                <Label id="LdRound" />
+            </Panel>
+            <Panel id="LdWaveRow" hittest="false">
+                <Label id="LdWave" />
+                <Panel id="LdWaveSkills" hittest="false" />
+            </Panel>
+            <Panel id="LdBar" hittest="false">
+                <Panel id="LdBarFill" hittest="false" />
+                <Label id="LdTimer" />
+            </Panel>
+            <Button id="LdReady" class="LdBtn Hidden"><Label id="LdReadyText" /></Button>
+        </Panel>
+
+        <Panel id="LdDuel" hittest="false">
             <Button id="LdDuelHead">
-                <Label id="LdDuelTitle" text="#ld_duel" />
+                <Label id="LdDuelTitle" text="#ld_bets" />
                 <Label id="LdDuelState" />
-                <Label id="LdDuelArrow" text="–" />
+                <Panel id="LdDuelArrow" hittest="false"><Label id="LdDuelArrowText" text="‹" /></Panel>
             </Button>
             <Panel id="LdDuelBody" hittest="false">
-                <Panel id="LdSideA" class="LdSide SideA" hittest="false" />
-                <Panel id="LdMiddle" hittest="false">
-                    <Panel id="LdPot" hittest="false">
-                        <Panel id="LdPotA" hittest="false"><Label id="LdPotAText" /></Panel>
-                        <Panel id="LdPotB" hittest="false"><Label id="LdPotBText" /></Panel>
+                <Panel id="LdDuelTabs" hittest="false">
+                    <Button id="LdTabMain" class="LdDuelTab On"><Label text="#ld_tab_main" /></Button>
+                    <Button id="LdTabPast" class="LdDuelTab"><Label text="#ld_tab_past" /></Button>
+                </Panel>
+                <Panel id="LdDuelMain" hittest="false">
+                    <Panel id="LdSideA" class="LdSide SideA" hittest="false" />
+                    <Panel id="LdMiddle" hittest="false">
+                        <Panel id="LdPot" hittest="false">
+                            <Panel id="LdPotA" hittest="false"><Label id="LdPotAText" /></Panel>
+                            <Panel id="LdPotB" hittest="false"><Label id="LdPotBText" /></Panel>
+                        </Panel>
+                        <Label id="LdVs" text="VS" />
+                        <Label id="LdYou" text="#ld_you_duel" />
                     </Panel>
-                    <Label id="LdVs" text="VS" />
+                    <Panel id="LdSideB" class="LdSide SideB" hittest="false" />
+                    <Panel id="LdNoteRow" hittest="false">
+                        <Label id="LdDuelNote" />
+                        <Button id="LdUndo" class="LdBtn Hidden"><Label text="#ld_undo" /></Button>
+                    </Panel>
+                    <Button id="LdWatch" class="LdBtn Hidden"><Label id="LdWatchText" /></Button>
                 </Panel>
-                <Panel id="LdSideB" class="LdSide SideB" hittest="false" />
-                <Panel id="LdNoteRow" hittest="false">
-                    <Label id="LdDuelNote" />
-                    <Button id="LdUndo" class="Hidden"><Label text="#ld_undo" /></Button>
-                </Panel>
-                <Button id="LdWatch" class="LdBtn Hidden"><Label id="LdWatchText" /></Button>
+                <Panel id="LdDuelNone" class="Hidden" hittest="false"><Label text="#ld_no_duel" /></Panel>
+                <Panel id="LdPast" class="Hidden" />
             </Panel>
         </Panel>
 
         <Panel id="LdRight" hittest="false">
-        <Panel id="LdKit" class="Hidden" hittest="false">
-            <Label id="LdKitHint" />
-            <Panel id="LdOrder" hittest="false" />
+            <Panel id="LdDamage" hittest="false">
+                <Button id="LdDamageHead">
+                    <Panel id="LdDamageArrow" hittest="false"><Label id="LdDamageArrowText" text="›" /></Panel>
+                    <Label id="LdDamageTitle" />
+                </Button>
+                <Panel id="LdDamageBody" class="Hidden" hittest="false">
+                    <Panel id="LdDamageTabs" hittest="false">
+                        <Button id="LdTabOut" class="LdDuelTab On"><Label text="#ld_dmg_out" /></Button>
+                        <Button id="LdTabIn" class="LdDuelTab"><Label text="#ld_dmg_in" /></Button>
+                    </Panel>
+                    <Panel id="LdDamageRows" hittest="false" />
+                </Panel>
+            </Panel>
             <Panel id="LdShards" hittest="false">
+                <Panel id="LdShardsFill" hittest="false" />
                 <Label id="LdShardsText" />
-                <Panel id="LdShardsBar"><Panel id="LdShardsFill" /></Panel>
             </Panel>
-        </Panel>
-        <Panel id="LdDamage" hittest="false">
-            <Panel id="LdDamageTabs">
-                <Button id="LdTabOut" class="LdTab On"><Label text="#ld_dmg_out" /></Button>
-                <Button id="LdTabIn" class="LdTab"><Label text="#ld_dmg_in" /></Button>
-                <Label id="LdDamageSum" />
-            </Panel>
-            <Panel id="LdDamageRows" hittest="false" />
-        </Panel>
         </Panel>
 
-        <Panel id="LdBans" class="Hidden" hittest="false">
-            <Panel id="LdBanTop" hittest="false">
-                <Label id="LdBanTitle" text="#ld_c_ban" />
-                <Panel id="LdBanned" hittest="false" />
-            </Panel>
-            <Panel id="LdBanBody" hittest="false">
+        <Panel id="LdDraft" class="Hidden" hittest="false">
+            <Panel id="LdBanned" hittest="false" />
+            <Label id="LdDraftTimer" />
+            <Panel id="LdBans" class="Hidden" hittest="false">
                 <Panel id="LdGroups" hittest="false" />
                 <Panel id="LdLook" hittest="false" />
+                <Label id="LdMyBansTitle" text="#ld_my_bans" />
+                <Panel id="LdMyBans" hittest="false" />
+                <Label id="LdLastTitle" text="#ld_last_bans" />
+                <Panel id="LdLast" hittest="false" />
             </Panel>
+            <Panel id="LdSeats" hittest="false" />
         </Panel>
 
         <Panel id="LdChoice" class="Hidden">
-            <Panel id="LdChoiceHead">
+            <Panel id="LdChoiceHead" hittest="false">
                 <Label id="LdChoiceTitle" />
                 <Label id="LdTier" />
-                <Label id="LdMore" />
-                <Button id="LdReroll" class="LdBtn"><Label text="#ld_reroll" /></Button>
-                <Button id="LdHide" class="LdBtn Quiet"><Label text="#ld_hide" /></Button>
+                <Button id="LdClose"><Label text="×" /></Button>
             </Panel>
-            <Panel id="LdOptions" />
+            <Panel id="LdOptions" hittest="false" />
+            <Panel id="LdFoot" hittest="false">
+                <Button id="LdReroll" class="LdBtn"><Label text="#ld_reroll" /></Button>
+                <Button id="LdHide" class="LdBtn"><Label text="#ld_hide" /></Button>
+                <Button id="LdDock"><Panel id="LdDockBox" hittest="false" /><Label text="#ld_dock" /></Button>
+            </Panel>
         </Panel>
-        <Button id="LdShow" class="LdBtn Hidden"><Label text="#ld_show" /></Button>
+        <Button id="LdShow" class="LdBtn Hidden"><Label id="LdShowText" /></Button>
 
-        <Panel id="LdFeed" hittest="false" />
+        <Panel id="LdKit" class="LdWindow Hidden">
+            <Panel class="LdWindowHead" hittest="false"><Label text="#ld_menu_kit" /><Button id="LdKitClose" class="LdX"><Label text="×" /></Button></Panel>
+            <Button id="LdAuto"><Panel id="LdAutoBox" hittest="false" /><Label text="#ld_auto" /></Button>
+            <Label id="LdKitHint" />
+            <Panel id="LdOrder" hittest="false" />
+            <Label class="LdSub" text="#ld_last_bans" />
+            <Panel id="LdKitBans" hittest="false" />
+        </Panel>
+        <Panel id="LdBoard" class="LdWindow Hidden">
+            <Panel class="LdWindowHead" hittest="false"><Label text="#ld_menu_table" /><Button id="LdBoardClose" class="LdX"><Label text="×" /></Button></Panel>
+            <Panel id="LdBoardRows" hittest="false" />
+        </Panel>
 
         <Panel id="LdOver" class="Hidden" hittest="false">
             <Label id="LdOverMine" />
