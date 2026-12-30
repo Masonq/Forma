@@ -6,6 +6,10 @@ interface GameStateTable {
     phase: GamePhase;
     round: number;
     endsAt: number;
+    /** Полный срок этапа: по нему рисуется полоса. */
+    span: number;
+    /** Когда закрываются ставки. */
+    betsEnd: number;
     kind: "creeps" | "boss";
     duelA: number;
     duelB: number;
@@ -23,13 +27,15 @@ interface PlayerTable {
     alive: boolean;
     aegis: number;
     place: number;
+    /** Раунд, в котором выбыл. */
+    fell: number;
     worth: number;
     done: boolean;
     hero: string;
     abilities: string;
     bet: number;
     betOn: number;
-    /** Имя бота; у живых пусто. */
+    /** Ключ имени бота; у живых пусто. */
     name: string;
     ready: boolean;
     /** Осколки и цена следующего нейтрального предмета, 0 — всё собрано. */
@@ -93,8 +99,11 @@ interface CustomNetTableDeclarations {
     ld_damage: { [key: string]: DamageTable };
 }
 interface CustomGameEventDeclarations {
-    ld_choose: { index: number };
+    /** name — что было на карточке: сервер сверяет, что список не сменился. */
+    ld_choose: { index: number; name: string };
     ld_reroll: {};
+    ld_discard: { options: string };
+    ld_note: { why: string };
     ld_ban: { name: string };
     ld_swap: { a: number; b: number };
     ld_ready: {};

@@ -16,13 +16,23 @@ export class modifier_ld_rest extends BaseModifier {
     GetModifierTotalPercentageManaRegen() { return 20; }
 }
 
-/** Ярость: раунд затянулся, крипы бьют всё больнее. */
+/** Ярость: раунд затянулся, у крипов каждую секунду растёт всё: урон, бег, скорость атаки, броня и сопротивление магии. */
 @registerModifier()
 export class modifier_ld_enrage extends BaseModifier {
     IsPurgable() { return false; }
     DeclareFunctions() {
-        return [ModifierFunction.TOTALDAMAGEOUTGOING_PERCENTAGE, ModifierFunction.MOVESPEED_BONUS_PERCENTAGE];
+        return [ModifierFunction.TOTALDAMAGEOUTGOING_PERCENTAGE, ModifierFunction.MOVESPEED_BONUS_PERCENTAGE, ModifierFunction.ATTACKSPEED_BONUS_CONSTANT, ModifierFunction.PHYSICAL_ARMOR_BONUS, ModifierFunction.MAGICAL_RESISTANCE_BONUS];
     }
+    GetModifierMagicalResistanceBonus() { return Math.min(75, this.GetStackCount()); }
+    GetModifierAttackSpeedBonus_Constant() { return this.GetStackCount() * 5; }
+    GetModifierPhysicalArmorBonus() { return this.GetStackCount() * 0.5; }
     GetModifierTotalDamageOutgoing_Percentage() { return this.GetStackCount() * 6; }
     GetModifierMoveSpeedBonus_Percentage() { return Math.min(100, this.GetStackCount() * 3); }
+}
+
+/** Меченый крип: видит невидимых. */
+@registerModifier()
+export class modifier_ld_seer extends BaseModifier {
+    IsPurgable() { return false; }
+    GetTexture() { return "item_gem"; }
 }

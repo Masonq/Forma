@@ -157,15 +157,15 @@ function ____exports.botFight(self, p, enemies)
         })
     end
 end
---- Имена ботов в таблице.
+--- Имена ботов: ключи перевода, у каждого игрока на его языке.
 ____exports.BOT_NAMES = {
-    "Бот Леший",
-    "Бот Кикимора",
-    "Бот Водяной",
-    "Бот Домовой",
-    "Бот Горыныч",
-    "Бот Полоз",
-    "Бот Баюн"
+    "ld_bot_1",
+    "ld_bot_2",
+    "ld_bot_3",
+    "ld_bot_4",
+    "ld_bot_5",
+    "ld_bot_6",
+    "ld_bot_7"
 }
 ____exports.botPickDelay = function() return RandomFloat(Config.botPickMin, Config.botPickMax) end
 return ____exports

@@ -4,7 +4,7 @@
     const t = (key) => $.Localize("#" + key);
     const text = (id, s) => { $("#" + id).text = s; };
     const COLORS = ["#ff5f57", "#45b8ff", "#6fe0a0", "#ffce6b", "#c58bff", "#ff8a3d", "#5fe3e0", "#ff8fc0"];
-    const TIPS = 7;
+    const TIPS = 8;
     let seconds = 0;
     let tip = Math.floor(Math.random() * TIPS);
     let shape = "";

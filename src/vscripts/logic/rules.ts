@@ -39,6 +39,14 @@ export interface CreepStats {
     bounty: number;
 }
 
+/** Больше движок не хранит: здоровье станет отрицательным. */
+const MAX_HEALTH = 2000000000;
+
+/** Какую долю здоровья в секунду сжигает затянувшийся бой. */
+export function burnShare(elapsed: number): number {
+    return elapsed <= Config.burnAfter ? 0 : Config.burnShare + Config.burnGrow * (elapsed - Config.burnAfter);
+}
+
 /** crowd — во сколько раз волна многочисленнее: общая сила от этого не меняется. */
 export function creepStats(round: number, boss: boolean, crowd = 1): CreepStats {
     const late = Math.max(0, round - 25);
@@ -48,8 +56,9 @@ export function creepStats(round: number, boss: boolean, crowd = 1): CreepStats 
     const base = Math.min(16, 6 + Math.floor(round / 4));
     const count = boss ? 1 : Math.max(3, Math.min(20, Math.floor(base * crowd + 0.5)));
     const k = base / count;
-    if (boss) return { count, health: Math.floor(health * 14), damage: Math.floor(damage * 3), armor: armor + 5, bounty: 250 + round * 45 };
-    return { count, health: Math.floor(health * k), damage: Math.floor(damage * k), armor, bounty: Math.max(1, Math.floor((14 + round * 2.2) * k)) };
+    // Рошан крепче всей обычной волны вместе и убивает за пару ударов.
+    if (boss) return { count, health: Math.min(MAX_HEALTH, Math.floor(health * 28)), damage: Math.floor(damage * 7), armor: armor + 5, bounty: 250 + round * 45 };
+    return { count, health: Math.min(MAX_HEALTH, Math.floor(health * k)), damage: Math.floor(damage * k), armor, bounty: Math.max(1, Math.floor((14 + round * 2.2) * k)) };
 }
 
 /** Ставить можно не больше половины золота на руках. */

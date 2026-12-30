@@ -22,22 +22,59 @@
         l.hittest = false;
         return l;
     };
+    /** Подсказка способности. Помним, чья она: у удалённой иконки «мышь ушла» не наступает, и подсказка висит вечно. */
+    let tipOn: Panel | null = null;
+    function hover(p: Panel, name: string) {
+        p.SetPanelEvent("onmouseover", () => { tipOn = p; $.DispatchEvent("DOTAShowAbilityTooltip", p, name); });
+        p.SetPanelEvent("onmouseout", () => { tipOn = null; $.DispatchEvent("DOTAHideAbilityTooltip", p); });
+    }
+    function wipe(root: Panel) {
+        let at: Panel | null = tipOn;
+        while (at != null && at !== root) at = at.GetParent();
+        if (at != null && tipOn != null) {
+            $.DispatchEvent("DOTAHideAbilityTooltip", tipOn);
+            tipOn = null;
+        }
+        root.RemoveAndDeleteChildren();
+    }
     const game = () => CustomNetTables.GetTableValue("ld_game", "state");
     const playerRow = (id: number) => CustomNetTables.GetTableValue("ld_players", String(id));
     const list = (s: string | undefined) => (s == null || s === "" ? [] : s.split(","));
     /** Длинные ники сокращаем: иначе они наезжают на соседей. */
     const NICK = 16;
     const who = (id: number) => {
-        const full = playerRow(id)?.name || Players.GetPlayerName(id as PlayerID);
-        return full.length > NICK ? full.slice(0, NICK - 1).trim() + "…" : full;
+        const bot = playerRow(id)?.name;
+        const full = letters(bot ? t(bot) : Players.GetPlayerName(id as PlayerID));
+        return full.length > NICK ? full.slice(0, NICK - 1).join("").trim() + "…" : full.join("");
     };
+    /** Делит строку на видимые знаки: составной смайлик или флаг считается одним и пополам не режется. */
+    function letters(text: string) {
+        const out: string[] = [];
+        let flag = false;
+        let glue = false;
+        for (const ch of Array.from(text)) {
+            const c = ch.codePointAt(0) ?? 0;
+            const region = c >= 0x1f1e6 && c <= 0x1f1ff;
+            const extra = c === 0x200d || c === 0xfe0f || c === 0x20e3 || (c >= 0x1f3fb && c <= 0x1f3ff) || (c >= 0x300 && c <= 0x36f);
+            if (out.length > 0 && (extra || glue || (region && flag))) out[out.length - 1] += ch;
+            else out.push(ch);
+            flag = region && !flag;
+            glue = c === 0x200d;
+        }
+        return out;
+    }
     /** Цвет игрока один и тот же везде: на плитке, в дуэли, в сообщениях. */
     const COLORS = ["#4f7dff", "#5fe3b0", "#c05cff", "#f3d447", "#ff8f3f", "#ff83bd", "#a9c84a", "#62d3f5"];
     const colorOf = (id: number) => COLORS[Math.max(0, IDS.filter(i => playerRow(i) != null).indexOf(id)) % 8];
     const setText = (id: string, text: string) => { $id<LabelPanel>(id).text = text; };
     const show = (id: string, on: boolean) => $id(id).SetHasClass("Hidden", !on);
-    /** 12345 → 12,3к: крупные суммы читаются с одного взгляда. */
-    const short = (n: number) => (n < 10000 ? String(n) : (Math.floor(n / 100) / 10).toFixed(n < 100000 ? 1 : 0) + "к");
+    /** 12345 → 12,3к, 1234567 → 1,2 млн: крупные суммы читаются с одного взгляда. */
+    const short = (n: number) => {
+        if (n < 10000) return String(n);
+        const [part, word] = n < 1000000 ? [n / 1000, t("ld_k")] : [n / 1000000, t("ld_m")];
+        const cut = part < 100 ? Math.floor(part * 10) / 10 : Math.floor(part);
+        return String(cut).replace(".", t("ld_dot")) + word;
+    };
 
     function fullPool() {
         let out: string[] = [];
@@ -98,8 +135,7 @@
         a.AddClass(cls);
         a.hittest = tip;
         if (tip) {
-            a.SetPanelEvent("onmouseover", () => $.DispatchEvent("DOTAShowAbilityTooltip", a, name));
-            a.SetPanelEvent("onmouseout", () => $.DispatchEvent("DOTAHideAbilityTooltip", a));
+            hover(a, name);
         }
         return a;
     }
@@ -117,6 +153,25 @@
         i.hittest = false;
         if (name !== "") i.SetImage("s2r://panorama/images/heroes/selection/" + name + "_png.vtex");
         return i;
+    }
+
+    // ---------- Ширина экрана ----------
+    /** Высота интерфейса всегда 1080, а ширина зависит от экрана: 1920 при 16:9, 1728 при 16:10, 1440 при 4:3. */
+    let screen = 1920;
+    let fit = "100%";
+    /** Уже этого окно выбора по центру ложится на ставки: показываем его сбоку. */
+    const TIGHT = 1700;
+    function measure() {
+        const root = $.GetContextPanel();
+        const w = root != null && root.actuallayoutwidth > 0 ? Math.round(root.actuallayoutwidth / Math.max(0.01, root.actualuiscale_x)) : 1920;
+        if (w === screen) return;
+        screen = w;
+        // Драфт и итоги рассчитаны на полную ширину: на узком экране уменьшаем их целиком.
+        fit = Math.min(100, Math.floor((w / 1920) * 100)) + "%";
+        for (const id of ["LdDraft", "LdOver"]) $id(id).style.uiScale = fit;
+        $id("LdChoice").SetHasClass("Shift", w < 1900);
+        lastChoice = "";
+        drawChoice();
     }
 
     // ---------- Раунд, таймер, волна ----------
@@ -154,11 +209,10 @@
         if (skills !== skillKey) {
             skillKey = skills;
             const row = $id("LdWaveSkills");
-            row.RemoveAndDeleteChildren();
+            wipe(row);
             for (const a of list(skills)) abilityIcon(row, a, "LdWaveIcon");
         }
-        const total = prep ? ([1, 3, 6, 9].indexOf(g.round) >= 0 ? 30 : 15) : 50;
-        const rest = rage ? 1 : Math.max(0, Math.min(1, (g.endsAt - Game.GetGameTime()) / total));
+        const rest = rage ? 1 : Math.max(0, Math.min(1, (g.endsAt - Game.GetGameTime()) / Math.max(1, g.span)));
         $id("LdBarFill").style.width = Math.round(rest * 1000) / 10 + "%";
         const core = $id("LdCore");
         core.SetHasClass("Fight", fight);
@@ -167,7 +221,8 @@
         core.SetHasClass("Boss", g.kind === "boss");
         show("LdReady", prep && !!mine?.alive && left > 3);
         $id("LdReady").SetHasClass("On", !!mine?.ready);
-        setText("LdReadyText", t(mine?.ready ? "ld_ready_on" : "ld_ready"));
+        const late = IDS.filter(id => playerRow(id)?.alive && !playerRow(id)?.ready).length;
+        setText("LdReadyText", !mine?.ready ? t("ld_ready") : late > 0 ? t("ld_ready_on").replace("%d", String(late)) : t("ld_ready"));
     }
 
     // ---------- Герои по богатству ----------
@@ -223,7 +278,7 @@
         if (p == null) return;
         peek = place;
         const card = $id("LdPeek");
-        card.RemoveAndDeleteChildren();
+        wipe(card);
         label(card, "LdPeekName", who(id));
         const line = box(card, "LdPeekRow");
         for (const a of list(p.abilities)) abilityIcon(line, a, "LdPeekIcon", false);
@@ -339,10 +394,10 @@
         if (banned.join() !== stripKey) {
             stripKey = banned.join();
             const strip = $id("LdBanned");
-            strip.RemoveAndDeleteChildren();
+            wipe(strip);
             for (let i = 0; i < 16; i++) if (banned[i] != null) banIcon(strip, banned[i], "LdBanCell", false); else box(strip, "LdBanCell");
             const last = $id("LdLast");
-            last.RemoveAndDeleteChildren();
+            wipe(last);
             const heroes = banned.filter(n => n.indexOf("npc_") === 0);
             for (const n of heroes) {
                 const cell = box(last, "LdLastHero");
@@ -352,7 +407,7 @@
             const skills = box(last, "LdLastSkills");
             for (const n of banned) if (n.indexOf("npc_") !== 0) banIcon(skills, n, "LdLastSkill", true);
             const kit = $id("LdKitBans");
-            kit.RemoveAndDeleteChildren();
+            wipe(kit);
             for (const n of banned) banIcon(kit, n, "LdBanCell", false);
         }
         const ids = IDS.filter(id => playerRow(id) != null);
@@ -360,7 +415,7 @@
         if (seats === seatKey) return;
         seatKey = seats;
         const row = $id("LdSeats");
-        row.RemoveAndDeleteChildren();
+        wipe(row);
         show("LdSeats", g?.phase === "hero");
         for (const id of ids) {
             const seat = box(row, id === me() ? "LdSeat Me" : "LdSeat");
@@ -407,7 +462,7 @@
         if (key !== banKey) {
             banKey = key;
             const own = $id("LdMyBans");
-            own.RemoveAndDeleteChildren();
+            wipe(own);
             const a = box(own, "LdMyHero");
             if (mine[0]) heroIcon(a, mine[0], "LdLastArt", "portrait" as "icon");
             const b = box(own, "LdMySkill");
@@ -417,7 +472,7 @@
     }
     function drawLook() {
         const root = $id("LdLook");
-        root.RemoveAndDeleteChildren();
+        wipe(root);
         for (const short of HEROES) faces[short]?.SetHasClass("Now", banLook === "npc_dota_hero_" + short);
         const mine = CustomNetTables.GetTableValue("ld_choice", String(me()))?.options.split(",") ?? ["", ""];
         const banned = list(game()?.bans);
@@ -439,8 +494,7 @@
             cell.SetHasClass("Out", banned.indexOf(a) >= 0);
             abilityIcon(cell, a, "LdFill", false);
             cross(cell);
-            cell.SetPanelEvent("onmouseover", () => $.DispatchEvent("DOTAShowAbilityTooltip", cell, a));
-            cell.SetPanelEvent("onmouseout", () => $.DispatchEvent("DOTAHideAbilityTooltip", cell));
+            hover(cell, a);
             cell.SetPanelEvent("onactivate", send(a));
         }
         label(root, "LdLookSub", t(mine[1] !== "" ? "ld_ban_a_used" : "ld_ban_a"));
@@ -489,6 +543,17 @@
         }
     }
     let hiddenByUser = false;
+    /** Окно свернул не игрок, а начавшийся бой: в перерыве откроем снова. */
+    let foldedByFight = false;
+    /** Выбор отправлен, ждём ответа: карточки погашены, второй клик никуда не уходит. */
+    let waiting = false;
+    let waitId = 0;
+    function lock(on: boolean) {
+        waiting = on;
+        $id("LdChoice").SetHasClass("Wait", on);
+        const id = ++waitId;
+        if (on) $.Schedule(1, () => { if (id === waitId) lock(false); });
+    }
     let lastChoice = "";
     function drawChoice() {
         const c = CustomNetTables.GetTableValue("ld_choice", String(me()));
@@ -507,18 +572,19 @@
         const phase = game()?.phase ?? "";
         if (phase !== choicePhase) {
             choicePhase = phase;
-            if (phase === "fight" && open) hiddenByUser = true;
+            if (phase === "fight" && open && !hiddenByUser) hiddenByUser = foldedByFight = true;
+            if (phase === "prep" && foldedByFight) hiddenByUser = foldedByFight = false;
         }
-        const side = docked && !hero && !forge;
+        const side = (docked || screen < TIGHT) && !hero && !forge;
         const key = open ? c.kind + ":" + c.left + ":" + c.options + ":" + side : "";
         if (key !== lastChoice) {
             // Перестановка «сбоку» не новый выбор: открытое окно открытым и остаётся.
-            if (key.slice(0, key.lastIndexOf(":")) !== lastChoice.slice(0, lastChoice.lastIndexOf(":"))) hiddenByUser = phase === "fight";
+            if (key.slice(0, key.lastIndexOf(":")) !== lastChoice.slice(0, lastChoice.lastIndexOf(":"))) hiddenByUser = foldedByFight = phase === "fight";
             lastChoice = key;
             if (forge) setText("LdTier", t("ld_tier") + (c.tier ?? 1));
             picks = [];
             const opts = $id("LdOptions");
-            opts.RemoveAndDeleteChildren();
+            wipe(opts);
             const cols = forge ? [box(opts, "LdCol Things"), box(opts, "LdCol Charms")] : [];
             cols.forEach((col, i) => label(col, "LdColHead", t(i === 0 ? "ld_artifact" : "ld_charm")));
             let line: Panel | null = null;
@@ -530,9 +596,11 @@
                 const card = $.CreatePanel("Button", forge ? cols[second ? 1 : 0] : line!, "");
                 card.AddClass("LdCard");
                 const pick = () => {
+                    if (waiting) return;
                     $.DispatchEvent("DOTAHideAbilityTooltip", card);
                     Game.EmitSound("ui.click_forward");
-                    GameEvents.SendCustomGameEventToServer("ld_choose", { index });
+                    lock(true);
+                    GameEvents.SendCustomGameEventToServer("ld_choose", { index, name });
                 };
                 if (hero) {
                     const row = heroCard(card, name);
@@ -558,8 +626,7 @@
                     card.SetHasClass("Own", c.kind === "ability" && owner === playerRow(me())?.hero);
                 }
                 if (!hero) {
-                    card.SetPanelEvent("onmouseover", () => $.DispatchEvent("DOTAShowAbilityTooltip", card, name));
-                    card.SetPanelEvent("onmouseout", () => $.DispatchEvent("DOTAHideAbilityTooltip", card));
+                    hover(card, name);
                 }
                 card.style.animationDelay = index * 0.03 + "s";
                 card.SetPanelEvent("onactivate", pick);
@@ -571,15 +638,18 @@
         show("LdShow", open && hiddenByUser);
         if (!open) return;
         root.SetHasClass("Docked", side);
+        root.style.uiScale = hero && screen < 1900 ? fit : "100%";
         $id("LdShow").SetHasClass("ForgeShow", forge);
-        setText("LdShowText", t(forge ? "ld_show_craft" : "ld_show"));
+        setText("LdShowText", t(forge ? "ld_show_craft" : c.kind === "remove" ? "ld_show_remove" : "ld_show"));
         setText("LdChoiceTitle", t("ld_c_" + c.kind) + (c.left > 0 && !forge ? "  (" + (c.left + 1) + ")" : ""));
         show("LdReroll", hero);
         $id("LdReroll").SetHasClass("Off", !c.reroll);
         show("LdHide", !hero && !forge);
+        show("LdDiscard", c.kind === "ability");
         show("LdDock", !hero && !forge);
         show("LdClose", forge);
         $id("LdDockBox").SetHasClass("On", docked);
+        if (screen < TIGHT) show("LdDock", false);
     }
     /** Окно способностей можно прижать к правому краю, чтобы видеть поле. */
     let docked = false;
@@ -593,9 +663,9 @@
     interface Side { id: number; hp: Panel; mp: Panel; hpText: LabelPanel; mpText: LabelPanel; level: LabelPanel; items: Panel; aghs: Panel[]; skills: Skill[]; backers: Panel; crowd: string; itemKey: string; stake: number; box: Panel; sum: TextEntry; shown: string; max: LabelPanel; go: LabelPanel; goBtn: Panel; }
     let sides: Side[] = [];
     const maxBet = () => Math.floor(Players.GetGold(me()) / 2);
-    function buildSide(panel: string, id: number): Side {
+    function buildSide(panel: string, id: number, keep?: number): Side {
         const root = $id(panel);
-        root.RemoveAndDeleteChildren();
+        wipe(root);
         const p = playerRow(id)!;
         const info = box(root, "LdSideInfo");
         label(info, "LdSideName", who(id)).style.color = colorOf(id);
@@ -658,10 +728,11 @@
             if (s.stake > 0) sendBet(id, s.stake);
         });
         // Сразу стоит пятая часть золота: можно поставить одним нажатием.
-        const stake = Math.min(maxBet(), Math.floor(Players.GetGold(me()) / 5));
+        const stake = Math.min(maxBet(), keep ?? Math.floor(Players.GetGold(me()) / 5));
         return { id, hp, mp, hpText, mpText, level, items, aghs, skills, backers, crowd: "-", itemKey: "", stake, box: bets, sum, shown: "", max, go, goBtn: go.GetParent()! };
     }
     let pastTab = false;
+    let duelKey0 = "";
     function drawDuel() {
         const g = game();
         const field = g != null && (g.phase === "prep" || g.phase === "fight");
@@ -675,7 +746,11 @@
             // Новая дуэль сама раскрывает панель, без дуэли она сложена.
             if (key.split(":")[0] !== duelKey.split(":")[0]) folded = !on;
             duelKey = key;
-            sides = on ? [buildSide("LdSideA", g.duelA), buildSide("LdSideB", g.duelB)] : [];
+            // Дуэлянт взял способность — окно перерисовываем, но набранную сумму не трогаем.
+            const same = key.split(":").slice(0, 3).join() === duelKey0 && sides.length === 2;
+            duelKey0 = key.split(":").slice(0, 3).join();
+            const [sumA, sumB] = same ? [sides[0].stake, sides[1].stake] : [undefined, undefined];
+            sides = on ? [buildSide("LdSideA", g.duelA, sumA), buildSide("LdSideB", g.duelB, sumB)] : [];
         }
         keepPast(g);
         show("LdDuelBody", !folded);
@@ -719,7 +794,7 @@
             pot.push(sum);
             if (crowd !== s.crowd) {
                 s.crowd = crowd;
-                s.backers.RemoveAndDeleteChildren();
+                wipe(s.backers);
                 for (const row of list(crowd.slice(1))) {
                     const [hero, gold, own] = row.split(":");
                     const fan = box(s.backers, own ? "LdFan Me" : "LdFan");
@@ -751,9 +826,11 @@
         past.unshift({ round: g.round, win: g.duelWin, lose, bet: mine?.bet ?? 0, hit: mine?.betOn === g.duelWin });
         drawPast();
     }
+    /** Чистый выигрыш по раундам: сервер присылает его в сообщении. */
+    const gains: Record<number, number> = {};
     function drawPast() {
         const root = $id("LdPast");
-        root.RemoveAndDeleteChildren();
+        wipe(root);
         if (past.length === 0) label(root, "LdPastNone", t("ld_no_history"));
         for (const d of past.slice(0, 9)) {
             const row = box(root, "LdPastRow");
@@ -761,7 +838,7 @@
             heroIcon(row, playerRow(d.win)?.hero ?? "", "LdPastFace", "landscape");
             label(row, "LdPastWord", t("ld_beat"));
             heroIcon(row, playerRow(d.lose)?.hero ?? "", "LdPastFace", "landscape").AddClass("Lose");
-            const sum = label(row, "LdPastSum", d.bet > 0 ? (d.hit ? "+" : "–") + short(d.bet) : "");
+            const sum = label(row, "LdPastSum", d.bet > 0 ? (d.hit ? "+" + short(gains[d.round] ?? d.bet) : "–" + short(d.bet)) : "");
             sum.SetHasClass("Bad", !d.hit);
         }
     }
@@ -783,7 +860,7 @@
     function drawStake() {
         if (!betting) return;
         const top = maxBet();
-        const left = Math.max(0, Math.ceil((game()?.endsAt ?? 0) - Game.GetGameTime()));
+        const left = Math.max(0, Math.ceil((game()?.betsEnd ?? 0) - Game.GetGameTime()));
         const put = (l: LabelPanel, text: string) => { if (l.text !== text) l.text = text; };
         for (const s of sides) {
             s.stake = Math.min(s.stake, top);
@@ -819,7 +896,7 @@
             for (let i = 0; i < 6; i++) k += Entities.GetItemInSlot(e, i) + ",";
             if (k !== s.itemKey) {
                 s.itemKey = k;
-                s.items.RemoveAndDeleteChildren();
+                wipe(s.items);
                 itemRow(s.items, e, "LdSideItem");
             }
         }
@@ -847,7 +924,7 @@
         if (key === kitKey) return;
         kitKey = key;
         const row = $id("LdOrder");
-        row.RemoveAndDeleteChildren();
+        wipe(row);
         names.forEach((name, i) => {
             const cell = $.CreatePanel("Button", row, "");
             cell.AddClass("LdOrderCell");
@@ -855,8 +932,7 @@
             abilityIcon(cell, name, "LdOrderIcon", false);
             const a = p.ent >= 0 ? Entities.GetAbilityByName(p.ent as EntityIndex, name) : (-1 as AbilityEntityIndex);
             label(cell, "LdOrderKey", a >= 0 ? Abilities.GetKeybind(a) : "");
-            cell.SetPanelEvent("onmouseover", () => $.DispatchEvent("DOTAShowAbilityTooltip", cell, name));
-            cell.SetPanelEvent("onmouseout", () => $.DispatchEvent("DOTAHideAbilityTooltip", cell));
+            hover(cell, name);
             cell.SetPanelEvent("onactivate", () => {
                 if (game()?.phase !== "prep") return;
                 Game.EmitSound("ui.click_forward");
@@ -881,15 +957,41 @@
         label(row, "LdOverNick", who(id)).style.color = colorOf(id);
         fitRow(box(row, "LdOverSkills"), list(p.abilities), "LdOverSkill", 230, 36);
         itemRow(box(row, "LdOverItems"), p.ent, "LdOverItem");
-        label(row, "LdOverGold", short(p.worth));
+        golds[id] = label(row, "LdOverGold", short(p.worth));
+        return row;
+    }
+    const golds: Record<number, LabelPanel> = {};
+    /** Заглушить можно любого живого соседа: и чат, и голос сразу, раздельно Дота не умеет. */
+    function muteButton(row: Panel, id: number) {
+        const cell = box(row, "LdMuteCell");
+        if (id >= 100 || id === me()) return;
+        const b = $.CreatePanel("Button", cell, "");
+        b.AddClass("LdBtn");
+        b.AddClass("LdMute");
+        const off = () => Game.IsPlayerMuted(id as PlayerID);
+        const text = label(b, "LdMuteText", t(off() ? "ld_unmute" : "ld_mute"));
+        b.SetPanelEvent("onactivate", () => {
+            Game.SetPlayerMuted(id as PlayerID, !off());
+            text.text = t(off() ? "ld_unmute" : "ld_mute");
+        });
     }
     let boardOpen = false;
+    let boardKey = "";
     function drawBoard() {
         show("LdBoard", boardOpen);
-        if (!boardOpen) return;
+        if (!boardOpen) {
+            boardKey = "";
+            return;
+        }
+        // Золото меняется постоянно, его обновляем на месте: иначе кнопки пересоздавались бы прямо под курсором.
+        const rows = tiles.filter(x => playerRow(x.id) != null);
+        const key = rows.map(x => { const p = playerRow(x.id)!; return [x.id, p.hero, p.abilities, p.alive].join(); }).join("|");
+        for (const x of rows) if (golds[x.id]?.IsValid()) golds[x.id].text = short(playerRow(x.id)!.worth);
+        if (key === boardKey) return;
+        boardKey = key;
         const root = $id("LdBoardRows");
-        root.RemoveAndDeleteChildren();
-        tiles.forEach((tile, i) => { if (playerRow(tile.id) != null) playerLine(root, tile.id, i + 1); });
+        wipe(root);
+        rows.forEach((x, i) => muteButton(playerLine(root, x.id, i + 1), x.id));
     }
 
     // ---------- Урон ----------
@@ -902,7 +1004,7 @@
         $id("LdTabIn").SetHasClass("On", taken);
         setText("LdDamageTitle", t(taken ? "ld_round_in" : "ld_round_out") + short(sum));
         const root = $id("LdDamageRows");
-        root.RemoveAndDeleteChildren();
+        wipe(root);
         for (const r of rows) {
             const [name, value] = [r.slice(0, r.lastIndexOf(":")), Number(r.slice(r.lastIndexOf(":") + 1))];
             const row = box(root, "LdDmg");
@@ -925,28 +1027,72 @@
     const busyUntil: number[] = [];
     for (let i = 0; i < LANES; i++) busyUntil.push(0);
     function feed(e: { text: string; value: number; name: string; who: number }) {
+        if (e.text === "life") return aegisBanner(e.value);
         const now = Game.GetGameTime();
         let lane = 0;
         for (let i = 1; i < LANES; i++) if (busyUntil[i] < busyUntil[lane]) lane = i;
         const wait = Math.max(0, busyUntil[lane] - now);
         busyUntil[lane] = Math.max(now, busyUntil[lane]) + 3.2;
         const byHero = (hero: string) => IDS.filter(id => playerRow(id)?.hero === hero)[0] ?? -1;
-        const about = e.who >= 0 && e.text === "clear" ? e.who : e.name !== "" ? byHero(e.name) : me();
-        const bad = e.text === "life" || e.text === "bet_lose" || e.text === "out";
+        const about = e.text === "random" ? me() : e.who >= 0 && e.text === "clear" ? e.who : e.name !== "" ? byHero(e.name) : me();
+        if (e.text === "bet_win") {
+            gains[game()?.round ?? 0] = e.value;
+            drawPast();
+        }
+        const bad = e.text === "bet_lose" || e.text === "out";
         $.Schedule(wait, () => {
             const line = box($id("LdFeed"), "LdFly" + (bad ? " Bad" : "") + (about === me() ? " Mine" : ""));
             line.style.marginTop = 168 + lane * 66 + "px";
+            if (e.text === "random") {
+                // Случайный навык: показываем, что именно выпало.
+                abilityIcon(line, e.name, "LdFlySkill", false);
+                label(line, "LdFlyText", t("ld_t_random") + t("DOTA_Tooltip_ability_" + e.name));
+                line.DeleteAsync(11);
+                return;
+            }
             const hero = playerRow(about)?.hero ?? e.name;
             if (hero !== "") heroIcon(line, hero, "LdFlyFace");
             // Знак суммы стоит в конце строки перевода, переносим его к числу.
+            if (e.text === "staked") {
+                const l = label(line, "LdFlyText", t("ld_t_staked") + t(e.name) + ":");
+                if (about >= 0) l.style.color = colorOf(about);
+                label(line, "LdFlySum", short(e.value));
+                line.DeleteAsync(11);
+                return;
+            }
             const own = e.text === "clear" ? t("ld_f_clear") : t("ld_t_" + e.text);
             const text = ((e.text === "clear" || e.name !== "" ? who(about) : "") + own).trim();
             const sign = /[+-]$/.test(text) ? text.slice(-1) : "";
             const words = label(line, "LdFlyText", sign === "" ? text : text.slice(0, -1).trim().replace(/,$/, ""));
             if (about >= 0 && !bad) words.style.color = colorOf(about);
-            label(line, "LdFlySum", sign + e.value);
+            label(line, "LdFlySum", sign + short(e.value));
             line.DeleteAsync(11);
         });
+    }
+
+    // ---------- Крупные сообщения по центру ----------
+    let riseAt = 0;
+    function aegisBanner(left: number) {
+        riseAt = Game.GetGameTime() + 5;
+        setText("LdBannerTitle", left > 0 ? t("ld_aegis_left").replace("%d", String(left)) : t("ld_aegis_none"));
+        $id("LdBanner").SetHasClass("Last", left <= 0);
+        tickBanner();
+    }
+    function tickBanner() {
+        const left = Math.ceil(riseAt - Game.GetGameTime());
+        // Строка «поднялся» висит ещё пару секунд, чтобы её успели прочитать.
+        show("LdBanner", riseAt > 0 && left > -2);
+        if (riseAt === 0 || left <= -2) return;
+        setText("LdBannerSub", left > 0 ? t("ld_aegis_rise").replace("%d", String(left)) : t("ld_aegis_up"));
+    }
+    let lostSeen = false;
+    function drawLost() {
+        const g = game();
+        const mine = playerRow(me());
+        const out = g != null && mine != null && !mine.alive && mine.place > 1 && (g.phase === "prep" || g.phase === "fight");
+        show("LdLost", out && !lostSeen);
+        if (!out) return;
+        setText("LdLostText", t("ld_lost_text").replace("%1", String(mine.place)).replace("%2", String(IDS.filter(id => playerRow(id) != null).length)).replace("%3", String(mine.fell)));
     }
 
     function drawOver() {
@@ -959,7 +1105,7 @@
         const place = playerRow(me())?.place ?? 0;
         setText("LdOverMine", g.winner === me() ? t("ld_over_win") : t("ld_over_place").replace("%d", String(place)));
         const table = $id("LdOverTable");
-        table.RemoveAndDeleteChildren();
+        wipe(table);
         const rows = IDS.filter(id => playerRow(id) != null).sort((a, b) => playerRow(a)!.place - playerRow(b)!.place);
         for (const id of rows) playerLine(table, id, playerRow(id)!.place);
     }
@@ -972,6 +1118,7 @@
         drawDamage();
         drawKit();
         drawBoard();
+        drawLost();
         drawOver();
     }
     /** Лишнее от Доты: Рошан, сканер и глиф у миникарты, а ещё экран распределения по командам.
@@ -999,6 +1146,8 @@
         show("LdDamageBody", damageOpen && !covered);
         $id("LdDamage").SetHasClass("Open", damageOpen && !covered);
         hideLeftovers();
+        measure();
+        tickBanner();
         const phase = game()?.phase;
         const clean = phase === "ban" || phase === "hero";
         if (clean !== bare) {
@@ -1035,9 +1184,21 @@
     click("LdDamageHead", () => {
         damageOpen = !damageOpen;
     });
-    click("LdHide", () => { hiddenByUser = true; drawChoice(); });
+    click("LdHide", () => { hiddenByUser = true; foldedByFight = false; drawChoice(); });
+    click("LdStay", () => { lostSeen = true; drawLost(); });
+    click("LdLeave", () => Game.Disconnect());
+    click("LdOverLeave", () => Game.Disconnect());
     click("LdShow", () => { hiddenByUser = false; drawChoice(); });
     click("LdReroll", () => GameEvents.SendCustomGameEventToServer("ld_reroll", {}));
+    click("LdDiscard", () => {
+        Game.EmitSound("ui.click_forward");
+        if (waiting) return;
+        lock(true);
+        $.DispatchEvent("DOTAHideTextTooltip", $id("LdDiscard"));
+        GameEvents.SendCustomGameEventToServer("ld_discard", { options: CustomNetTables.GetTableValue("ld_choice", String(me()))?.options ?? "" });
+    });
+    $id("LdDiscard").SetPanelEvent("onmouseover", () => $.DispatchEvent("DOTAShowTextTooltip", $id("LdDiscard"), t("ld_discard_hint")));
+    $id("LdDiscard").SetPanelEvent("onmouseout", () => $.DispatchEvent("DOTAHideTextTooltip", $id("LdDiscard")));
     click("LdReady", () => {
         Game.EmitSound("ui.click_forward");
         GameEvents.SendCustomGameEventToServer("ld_ready", {});
@@ -1049,15 +1210,18 @@
     click("LdTabOut", () => { taken = false; drawDamage(); });
     click("LdTabIn", () => { taken = true; drawDamage(); });
     CustomNetTables.SubscribeNetTableListener("ld_game", redraw);
-    CustomNetTables.SubscribeNetTableListener("ld_players", () => { drawCore(); drawTeams(); drawDuel(); drawKit(); drawBoard(); drawDraft(); });
+    CustomNetTables.SubscribeNetTableListener("ld_players", () => { drawCore(); drawTeams(); drawDuel(); drawKit(); drawBoard(); drawLost(); drawOver(); drawDraft(); });
     drawPast();
-    CustomNetTables.SubscribeNetTableListener("ld_choice", drawChoice);
+    CustomNetTables.SubscribeNetTableListener("ld_choice", () => { lock(false); drawChoice(); });
     CustomNetTables.SubscribeNetTableListener("ld_damage", drawDamage);
-    CustomNetTables.SubscribeNetTableListener("ld_heroes", () => { $id("LdGroups").RemoveAndDeleteChildren(); drawChoice(); });
+    CustomNetTables.SubscribeNetTableListener("ld_heroes", () => { wipe($id("LdGroups")); drawChoice(); });
     GameEvents.Subscribe("ld_toast", feed);
+    GameEvents.Subscribe("ld_note", e => GameUI.SendCustomHUDError(t("ld_n_" + e.why), "General.CastFail_InvalidTarget_Hero"));
     GameEvents.Subscribe("ld_look", e => {
         const ent = e.ent as EntityIndex;
+        // Герой переехал: камера снова у него, и кнопка дуэли должна это знать.
         watching = false;
+        setText("LdWatchText", t("ld_watch"));
         goTo(ent);
         GameUI.SelectUnit(ent, false);
     });

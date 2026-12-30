@@ -4,9 +4,10 @@ import { BaseItem, registerAbility } from "../lib/dota_ts_adapter";
 function read(item: CDOTA_Item_Lua, kind: "random" | "chosen" | "slot") {
     const hero = item.GetCaster() as CDOTA_BaseNPC_Hero;
     if (!hero.IsRealHero()) return;
-    if (!GameRules.Addon.UseTome(hero.GetPlayerOwnerID(), kind)) return;
-    if (item.GetCurrentCharges() > 1) item.SetCurrentCharges(item.GetCurrentCharges() - 1);
-    else hero.RemoveItem(item);
+    GameRules.Addon.Later("книга", () => {
+        if (item.IsNull() || hero.IsNull() || !GameRules.Addon.UseTome(hero.GetPlayerOwnerID(), kind)) return;
+        GameRules.Addon.EatTome(hero, item);
+    });
 }
 
 @registerAbility()

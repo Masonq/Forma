@@ -43,6 +43,13 @@ export class PlayerState {
     bet = 0;
     betOn = -1;
     creeps: CDOTA_BaseNPC[] = [];
+    /** В каком раунде выбыл. */
+    fell = 0;
+    /** С какого момента лежит мёртвым и ждёт ли аегиса. */
+    deadAt = 0;
+    rising = false;
+    /** Золото сверх предела Доты: лежит здесь и доливается, когда игрок тратит. */
+    vault = 0;
 
     constructor(public id: PlayerID, public arena: number) {}
 
@@ -54,14 +61,17 @@ export class PlayerState {
         return PlayerResource.GetTeam(this.id);
     }
     worth(): number {
-        return PlayerResource.GetNetWorth(this.id);
+        return PlayerResource.GetNetWorth(this.id) + this.vault;
     }
 
     /** Меняем заготовку на выбранного героя. */
     swapHero(name: string): CDOTA_BaseNPC_Hero {
         const old = this.unit;
         const hero = PlayerResource.ReplaceHeroWith(this.id, name, Config.startGold, 0);
-        if (old !== undefined && !old.IsNull() && old !== hero) UTIL_Remove(old);
+        // Прежнего героя Дота ещё дочитывает: убираем чуть позже.
+        Timers.CreateTimer(0.5, () => {
+            if (old !== undefined && !old.IsNull() && old !== hero) UTIL_Remove(old);
+        });
         return hero;
     }
     get unit(): CDOTA_BaseNPC_Hero | undefined {
@@ -75,7 +85,15 @@ export class PlayerState {
         return PlayerResource.GetGold(this.id);
     }
     giveGold(amount: number) {
-        PlayerResource.ModifyGold(this.id, amount, true, ModifyGoldReason.UNSPECIFIED);
+        const now = Math.max(0, Math.min(amount, Config.goldCap - this.getGold()));
+        if (now > 0) PlayerResource.ModifyGold(this.id, now, true, ModifyGoldReason.UNSPECIFIED);
+        this.vault += amount - now;
+    }
+    drain() {
+        if (this.vault <= 0 || this.getGold() >= Config.goldCap) return;
+        const all = this.vault;
+        this.vault = 0;
+        this.giveGold(all);
     }
     spend(amount: number): boolean {
         if (this.getGold() < amount) return false;
@@ -92,6 +110,7 @@ export class BotState extends PlayerState {
     spent = 0;
     pickAt = 0;
     betAt = 0;
+    readyAt = 0;
     private hero0?: CDOTA_BaseNPC_Hero;
 
     constructor(id: PlayerID, arena: number, private title: string, private side: DotaTeam) {
@@ -117,6 +136,7 @@ export class BotState extends PlayerState {
     override getGold() {
         return this.gold;
     }
+    override drain() {}
     override giveGold(amount: number) {
         this.gold += amount;
     }

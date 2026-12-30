@@ -65,7 +65,7 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 .Boss #LdRoundWord, .Boss #LdWave { color: #ff8a3d; }
 #LdReady { margin-left: 276px; margin-top: 146px; width: 100px; height: 30px; padding: 0px 4px; background-color: gradient( linear, 0% 0%, 0% 100%, from( #ffd98a ), to( #e09a35 ) ); border: 1px solid #fff0c8; }
 #LdReady Label { font-size: 16px; color: #23170a; text-shadow: 0px 0px 0px 0 #00000000; }
-#LdReady.On { width: 130px; margin-left: 246px; background-color: #14301fee; border: 1px solid #5fe3a0; }
+#LdReady.On { width: 176px; margin-left: 200px; background-color: #14301fee; border: 1px solid #5fe3a0; }
 #LdReady.On Label { color: #5fe3a0; }
 
 #LdPeek { margin-top: 56px; padding: 10px 12px; flow-children: down; background-color: #0c1219f5; border: 1px solid #6d86a3; border-radius: 8px; box-shadow: #000000aa 0px 4px 16px 0px; z-index: 20; }
@@ -203,13 +203,14 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 #LdFoot { flow-children: right; horizontal-align: center; margin-top: 10px; height: 40px; }
 #LdHide { width: 160px; background-color: gradient( linear, 0% 0%, 0% 100%, from( #ffd98a ), to( #d9912f ) ); border: 1px solid #fff0c8; }
 #LdHide Label { color: #23170a; text-shadow: 0px 0px 0px 0 #00000000; }
+#LdDiscard { width: 180px; margin-right: 14px; }
 #LdDock { flow-children: right; height: 38px; margin-left: 26px; }
 #LdDock Label { font-size: 16px; color: #93a0b1; margin-left: 9px; vertical-align: middle; }
 #LdDock:hover Label { color: #ffffff; }
 #LdDockBox, #LdAutoBox { width: 20px; height: 20px; border-radius: 4px; background-color: #05080c; border: 2px solid #6d86a3; vertical-align: middle; }
 #LdDockBox.On, #LdAutoBox.On { background-color: #ffce6b; border: 2px solid #fff0c8; }
 #LdShow { horizontal-align: center; margin-top: 62px; height: 40px; background-color: gradient( linear, 0% 0%, 0% 100%, from( #ffb060 ), to( #dd6a22 ) ); border: 1px solid #ffdcb0; }
-#LdShow.ForgeShow { horizontal-align: left; vertical-align: bottom; margin-top: 0px; margin-left: 1240px; margin-bottom: 160px; }
+#LdShow.ForgeShow { horizontal-align: center; vertical-align: bottom; margin-top: 0px; margin-left: 730px; margin-bottom: 160px; }
 
 /* Навыки: пять в ряд */
 .Pick .LdCard { width: 156px; height: 124px; margin: 0px 2px 4px 2px; border-radius: 10px; border: 1px solid #ffffff00; transition-property: background-color, border-color; transition-duration: 0.12s; }
@@ -223,13 +224,19 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 .Pick .LdCard.Own .LdPickFace { border: 2px solid #ffce6b; box-shadow: #ffce6b80 0px 0px 10px 0px; }
 .Pick .LdCard.Own .LdPickName { color: #ffdf9c; }
 
-#LdChoice.Docked { width: 360px; horizontal-align: right; margin-top: 144px; margin-right: 14px; padding: 0px 14px 14px 14px; }
+#LdChoice.Shift { horizontal-align: left; margin-left: 506px; }
+#LdChoice.Shift.Hero { horizontal-align: center; margin-left: 0px; }
+#LdChoice.Wait .LdCard { brightness: 0.45; }
+#LdChoice.Docked { width: 360px; horizontal-align: right; margin-left: 0px; margin-top: 144px; margin-right: 14px; padding: 0px 14px 14px 14px; }
 .Docked .LdCard { height: 118px; margin-bottom: 0px; }
+.Docked #LdFoot { flow-children: right-wrap; width: 332px; height: 90px; }
+.Docked #LdDiscard { width: 332px; margin-right: 0px; margin-bottom: 10px; }
 .Docked #LdHide { width: 110px; }
 .Docked #LdDock { margin-left: 14px; }
 
 /* Сбор нейтрального предмета у инвентаря */
-#LdChoice.Forge { width: 562px; height: 318px; horizontal-align: left; vertical-align: bottom; margin-top: 0px; margin-left: 1071px; margin-bottom: 202px; padding: 0px 10px 0px 10px; }
+/* Привязано к середине экрана, как и сам инвентарь Доты: на любой ширине стоит над ним. */
+#LdChoice.Forge { width: 562px; height: 318px; horizontal-align: center; vertical-align: bottom; margin-top: 0px; margin-left: 784px; margin-bottom: 202px; padding: 0px 10px 0px 10px; }
 #LdChoice.Forge.ShopOver, #LdChoice.Docked.ShopOver { visibility: collapse; }
 .Forge #LdChoiceHead { height: 40px; }
 .Forge #LdChoiceTitle { font-size: 18px; margin-left: 6px; horizontal-align: left; }
@@ -324,7 +331,7 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 .Hero .LdCard:hover .LdHcGo { background-color: gradient( linear, 0% 0%, 0% 100%, from( #ffd98a ), to( #d9912f ) ); border: 1px solid #fff0c8; }
 .Hero .LdCard:hover .LdHcGoText { color: #23170a; text-shadow: 0px 0px 0px 0 #00000000; }
 .Hero #LdFoot { height: 54px; margin-top: 24px; }
-#LdReroll { width: 190px; height: 50px; }
+#LdReroll { width: 300px; height: 50px; }
 #LdReroll Label { font-size: 19px; }
 #LdSeats { flow-children: right; horizontal-align: center; margin-top: 902px; }
 .LdSeat { width: 126px; margin: 0px 18px; flow-children: down; }
@@ -366,21 +373,39 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 .LdSub { font-size: 17px; font-weight: bold; color: #c3cbd6; margin-top: 20px; }
 #LdKitBans { flow-children: right-wrap; width: 100%; margin-top: 10px; }
 #LdKitBans .LdBanCell { margin-bottom: 7px; }
-#LdBoard { width: 1130px; }
+#LdBoard { width: 1270px; }
+.LdMuteCell { width: 134px; margin-left: 10px; vertical-align: middle; }
+.LdMute { width: 124px; height: 34px; padding: 0px 4px; }
+.LdMute .LdMuteText { font-size: 15px; }
 #LdBoardRows { flow-children: down; width: 100%; }
 
 /* ---------- Летящие сообщения ---------- */
 #LdFeed { width: 100%; height: 100%; }
 .LdFly { flow-children: right; height: 48px; animation-name: LdFlyBy; animation-duration: 10.5s; animation-timing-function: linear; animation-fill-mode: forwards; }
 .LdFlyFace { width: 36px; height: 36px; vertical-align: middle; }
+.LdFlySkill { width: 36px; height: 36px; border-radius: 5px; vertical-align: middle; }
 .LdFlyText { font-size: 32px; font-weight: bold; margin-left: 8px; white-space: nowrap; vertical-align: middle; text-shadow: 0px 2px 4px 3 #000000; }
 .LdFlySum { font-size: 33px; font-weight: bold; margin-left: 10px; color: #ffce6b; vertical-align: middle; text-shadow: 0px 2px 4px 3 #000000; }
 .LdFly.Bad .LdFlyText, .LdFly.Bad .LdFlySum { color: #ff6b62; }
 .LdFly.Mine .LdFlyText { font-size: 36px; }
 
+/* ---------- Крупные сообщения ---------- */
+#LdBanner { horizontal-align: center; margin-top: 300px; flow-children: down; padding: 16px 60px 18px 60px; background-color: gradient( linear, 0% 0%, 100% 0%, from( #0b101700 ), color-stop( 0.2, #0b1017e6 ), color-stop( 0.8, #0b1017e6 ), to( #0b101700 ) ); animation-name: LdIn; animation-duration: 0.2s; }
+#LdBannerTitle { font-size: 38px; font-weight: bold; color: #ffce6b; horizontal-align: center; text-align: center; text-shadow: 0px 2px 6px 3 #000000; }
+#LdBannerSub { font-size: 25px; font-weight: bold; horizontal-align: center; text-align: center; margin-top: 4px; text-shadow: 0px 2px 4px 3 #000000; }
+#LdBanner.Last #LdBannerTitle { color: #ff6b62; }
+#LdLost { width: 560px; }
+#LdLostText { font-size: 24px; font-weight: bold; horizontal-align: center; margin-top: 6px; }
+#LdLostRow { flow-children: right; horizontal-align: center; margin-top: 24px; }
+#LdStay, #LdLeave { width: 230px; height: 46px; margin: 0px 8px; }
+#LdStay { background-color: gradient( linear, 0% 0%, 0% 100%, from( #ffd98a ), to( #d9912f ) ); border: 1px solid #fff0c8; }
+#LdStay Label { color: #23170a; text-shadow: 0px 0px 0px 0 #00000000; }
+
 /* ---------- Итоги матча ---------- */
 #LdOver { width: 100%; height: 100%; background-image: url("file://{images}/custom_game/draft.png"); background-size: cover; background-color: #0c1219; }
 #LdOverMine { font-size: 46px; font-weight: bold; horizontal-align: center; margin-top: 120px; text-shadow: 0px 3px 10px 3 #000000; }
+#LdOverLeave { width: 260px; height: 50px; horizontal-align: center; margin-top: 800px; background-color: gradient( linear, 0% 0%, 0% 100%, from( #ffd98a ), to( #d9912f ) ); border: 1px solid #fff0c8; }
+#LdOverLeave Label { font-size: 20px; color: #23170a; text-shadow: 0px 0px 0px 0 #00000000; }
 #LdOverBody { flow-children: right; horizontal-align: center; margin-top: 210px; }
 #LdOverBest { width: 432px; height: 544px; margin-right: 20px; border-radius: 12px; overflow: clip; border: 2px solid #ffce6b; }
 #LdOverHero { width: 432px; height: 544px; }

@@ -3,7 +3,7 @@ local __TS__Class = ____lualib.__TS__Class
 local __TS__ClassExtends = ____lualib.__TS__ClassExtends
 local __TS__Decorate = ____lualib.__TS__Decorate
 local __TS__SourceMapTraceBack = ____lualib.__TS__SourceMapTraceBack
-__TS__SourceMapTraceBack(debug.getinfo(1).short_src, {["8"] = 1,["9"] = 1,["10"] = 1,["12"] = 4,["13"] = 5,["14"] = 4,["15"] = 5,["16"] = 6,["17"] = 6,["18"] = 6,["19"] = 7,["20"] = 7,["21"] = 7,["22"] = 8,["23"] = 8,["24"] = 8,["25"] = 9,["26"] = 10,["27"] = 9,["28"] = 12,["29"] = 13,["30"] = 12,["31"] = 15,["32"] = 15,["33"] = 15,["34"] = 16,["35"] = 16,["36"] = 16,["37"] = 5,["38"] = 5,["39"] = 5,["40"] = 4,["43"] = 5,["45"] = 20,["46"] = 21,["47"] = 20,["48"] = 21,["49"] = 22,["50"] = 22,["51"] = 22,["52"] = 23,["53"] = 24,["54"] = 23,["55"] = 26,["56"] = 26,["57"] = 26,["58"] = 27,["59"] = 27,["60"] = 27,["61"] = 27,["62"] = 27,["63"] = 27,["64"] = 21,["65"] = 21,["66"] = 21,["67"] = 20,["70"] = 21});
+__TS__SourceMapTraceBack(debug.getinfo(1).short_src, {["8"] = 1,["9"] = 1,["10"] = 1,["12"] = 4,["13"] = 5,["14"] = 4,["15"] = 5,["16"] = 6,["17"] = 6,["18"] = 6,["19"] = 7,["20"] = 7,["21"] = 7,["22"] = 8,["23"] = 8,["24"] = 8,["25"] = 9,["26"] = 10,["27"] = 9,["28"] = 12,["29"] = 13,["30"] = 12,["31"] = 15,["32"] = 15,["33"] = 15,["34"] = 16,["35"] = 16,["36"] = 16,["37"] = 5,["38"] = 5,["39"] = 5,["40"] = 4,["43"] = 5,["45"] = 20,["46"] = 21,["47"] = 20,["48"] = 21,["49"] = 22,["50"] = 22,["51"] = 22,["52"] = 23,["53"] = 24,["54"] = 24,["55"] = 24,["56"] = 24,["57"] = 24,["58"] = 24,["59"] = 24,["60"] = 23,["61"] = 26,["62"] = 26,["63"] = 26,["64"] = 26,["65"] = 26,["66"] = 26,["67"] = 27,["68"] = 27,["69"] = 27,["70"] = 28,["71"] = 28,["72"] = 28,["73"] = 29,["74"] = 29,["75"] = 29,["76"] = 30,["77"] = 30,["78"] = 30,["79"] = 30,["80"] = 30,["81"] = 30,["82"] = 21,["83"] = 21,["84"] = 21,["85"] = 20,["88"] = 21,["90"] = 34,["91"] = 35,["92"] = 34,["93"] = 35,["94"] = 36,["95"] = 36,["96"] = 36,["97"] = 37,["98"] = 37,["99"] = 37,["100"] = 35,["101"] = 35,["102"] = 35,["103"] = 34,["106"] = 35});
 local ____exports = {}
 local ____dota_ts_adapter = require("lib.dota_ts_adapter")
 local BaseModifier = ____dota_ts_adapter.BaseModifier
@@ -41,7 +41,7 @@ modifier_ld_rest = __TS__Decorate(
     {kind = "class", name = "modifier_ld_rest"}
 )
 ____exports.modifier_ld_rest = modifier_ld_rest
---- Ярость: раунд затянулся, крипы бьют всё больнее.
+--- Ярость: раунд затянулся, у крипов каждую секунду растёт всё: урон, бег, скорость атаки, броня и сопротивление магии.
 ____exports.modifier_ld_enrage = __TS__Class()
 local modifier_ld_enrage = ____exports.modifier_ld_enrage
 modifier_ld_enrage.name = "modifier_ld_enrage"
@@ -50,7 +50,25 @@ function modifier_ld_enrage.prototype.IsPurgable(self)
     return false
 end
 function modifier_ld_enrage.prototype.DeclareFunctions(self)
-    return {MODIFIER_PROPERTY_TOTALDAMAGEOUTGOING_PERCENTAGE, MODIFIER_PROPERTY_MOVESPEED_BONUS_PERCENTAGE}
+    return {
+        MODIFIER_PROPERTY_TOTALDAMAGEOUTGOING_PERCENTAGE,
+        MODIFIER_PROPERTY_MOVESPEED_BONUS_PERCENTAGE,
+        MODIFIER_PROPERTY_ATTACKSPEED_BONUS_CONSTANT,
+        MODIFIER_PROPERTY_PHYSICAL_ARMOR_BONUS,
+        MODIFIER_PROPERTY_MAGICAL_RESISTANCE_BONUS
+    }
+end
+function modifier_ld_enrage.prototype.GetModifierMagicalResistanceBonus(self)
+    return math.min(
+        75,
+        self:GetStackCount()
+    )
+end
+function modifier_ld_enrage.prototype.GetModifierAttackSpeedBonus_Constant(self)
+    return self:GetStackCount() * 5
+end
+function modifier_ld_enrage.prototype.GetModifierPhysicalArmorBonus(self)
+    return self:GetStackCount() * 0.5
 end
 function modifier_ld_enrage.prototype.GetModifierTotalDamageOutgoing_Percentage(self)
     return self:GetStackCount() * 6
@@ -68,4 +86,22 @@ modifier_ld_enrage = __TS__Decorate(
     {kind = "class", name = "modifier_ld_enrage"}
 )
 ____exports.modifier_ld_enrage = modifier_ld_enrage
+--- Меченый крип: видит невидимых.
+____exports.modifier_ld_seer = __TS__Class()
+local modifier_ld_seer = ____exports.modifier_ld_seer
+modifier_ld_seer.name = "modifier_ld_seer"
+__TS__ClassExtends(modifier_ld_seer, BaseModifier)
+function modifier_ld_seer.prototype.IsPurgable(self)
+    return false
+end
+function modifier_ld_seer.prototype.GetTexture(self)
+    return "item_gem"
+end
+modifier_ld_seer = __TS__Decorate(
+    modifier_ld_seer,
+    modifier_ld_seer,
+    {registerModifier(nil)},
+    {kind = "class", name = "modifier_ld_seer"}
+)
+____exports.modifier_ld_seer = modifier_ld_seer
 return ____exports

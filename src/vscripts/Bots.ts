@@ -84,6 +84,6 @@ export function botFight(p: BotState, enemies: CDOTA_BaseNPC[]) {
     if (!h.IsAttacking()) ExecuteOrderFromTable({ UnitIndex: h.entindex(), OrderType: UnitOrder.ATTACK_TARGET, TargetIndex: target.entindex() });
 }
 
-/** Имена ботов в таблице. */
-export const BOT_NAMES = ["Бот Леший", "Бот Кикимора", "Бот Водяной", "Бот Домовой", "Бот Горыныч", "Бот Полоз", "Бот Баюн"];
+/** Имена ботов: ключи перевода, у каждого игрока на его языке. */
+export const BOT_NAMES = ["ld_bot_1", "ld_bot_2", "ld_bot_3", "ld_bot_4", "ld_bot_5", "ld_bot_6", "ld_bot_7"];
 export const botPickDelay = () => RandomFloat(Config.botPickMin, Config.botPickMax);

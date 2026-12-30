@@ -5,10 +5,10 @@ import { Config } from "./logic/config";
 import { charmLevel, NeutralTier, readTiers, rollArtifacts, rollCharms } from "./logic/neutral";
 import { ABILITY_POOL, HERO_POOL, LINKED, OWN_EXTRA, ownerHero } from "./logic/pool";
 import {
-    Bet, catchUpTomes, clampBet, clearGold, creepStats, duelGold, duelistStake, isDuelRound, nextBossRound, pickDuelists, picksUnlocked, prepTime, sample, settleBets,
+    Bet, burnShare, catchUpTomes, clampBet, clearGold, creepStats, duelGold, duelistStake, isDuelRound, nextBossRound, pickDuelists, picksUnlocked, prepTime, sample, settleBets,
 } from "./logic/rules";
 import { ALL_WAVES, BOSS_WAVE, rollWaves, Wave } from "./logic/waves";
-import { modifier_ld_enrage, modifier_ld_rest } from "./modifiers/modifier_ld";
+import { modifier_ld_enrage, modifier_ld_rest, modifier_ld_seer } from "./modifiers/modifier_ld";
 import { BotState, PlayerState } from "./Player";
 
 declare global {
@@ -31,6 +31,12 @@ const keepOwn = (a: CDOTABaseAbility) => {
     const kv = a.GetAbilityKeyValues();
     return a.GetAbilityName().startsWith("special_bonus") || mark(kv, "Innate") || mark(kv, "IsGrantedByScepter") || mark(kv, "IsGrantedByShard") || OWN_EXTRA.includes(a.GetAbilityName());
 };
+/** Прячут героя или несут его сами: перед переносом такие эффекты надо снять, иначе он вернётся обратно. */
+const CARRIERS = [
+    "modifier_obsidian_destroyer_astral_imprisonment_prison", "modifier_shadow_demon_disruption", "modifier_phoenix_supernova_hiding",
+    "modifier_tusk_snowball_movement", "modifier_tusk_snowball_movement_friendly", "modifier_storm_spirit_ball_lightning", "modifier_shredder_timber_chain",
+    "modifier_magnataur_skewer_movement", "modifier_void_spirit_dissimilate_phase",
+];
 const flag = (behavior: number, bit: number) => Math.floor(behavior / bit) % 2 === 1;
 
 @reloadable
@@ -58,6 +64,12 @@ export class GameMode {
     nextDamage = 0;
     /** Кто выиграл дуэль этого раунда. */
     duelWin = -1;
+    /** Полный срок этапа и его настоящий конец, пока все не нажали «Готов». */
+    span = 1;
+    private fullEnd = 0;
+    /** Что уже отправлено клиентам: повторно шлём только изменившееся. */
+    private sent: Record<string, Record<string, unknown>> = {};
+    private faults: Record<string, number> = {};
 
     static Precache(this: void, context: CScriptPrecacheContext) {
         PrecacheUnitByNameSync(DUMMY, context);
@@ -75,10 +87,11 @@ export class GameMode {
         this.configure();
         ListenToGameEvent("game_rules_state_change", () => this.OnStateChange(), undefined);
         ListenToGameEvent("entity_killed", e => this.OnKilled(e), undefined);
-        CustomGameEventManager.RegisterListener("ld_choose", (_, e) => this.Choose(e.PlayerID, e.index));
+        CustomGameEventManager.RegisterListener("ld_choose", (_, e) => this.Choose(e.PlayerID, e.index, e.name));
         CustomGameEventManager.RegisterListener("ld_ban", (_, e) => this.Ban(e.PlayerID, e.name));
         CustomGameEventManager.RegisterListener("ld_swap", (_, e) => this.Swap(e.PlayerID, e.a, e.b));
         CustomGameEventManager.RegisterListener("ld_reroll", (_, e) => this.Reroll(e.PlayerID));
+        CustomGameEventManager.RegisterListener("ld_discard", (_, e) => this.Discard(e.PlayerID, e.options));
         CustomGameEventManager.RegisterListener("ld_bet", (_, e) => this.PlaceBet(e.PlayerID, e.target as PlayerID, e.amount));
         CustomGameEventManager.RegisterListener("ld_ready", (_, e) => this.Ready(e.PlayerID));
         ListenToGameEvent("entity_hurt", e => this.OnHurt(e), undefined);
@@ -106,12 +119,59 @@ export class GameMode {
         GameRules.SetGoldPerTick(0);
         GameRules.SetStartingGold(Config.startGold);
         GameRules.SetHeroRespawnEnabled(false);
+        // Опыт за убитого на дуэли Дота даёт сама, сверх нашего уровня. Он здесь не нужен.
+        GameRules.SetUseCustomHeroXPValues(true);
+        // Дуэль закрыта от остальных: ни урон, ни эффекты чужих глобальных способностей внутрь не проходят.
+        mode.SetDamageFilter(e => !this.Stranger(e.entindex_victim_const, e.entindex_attacker_const), this);
+        mode.SetModifierGainedFilter(e => !this.Stranger(e.entindex_parent_const, e.entindex_caster_const), this);
+        // Свой экран распределения не нужен: места раздаём сами и сразу начинаем.
+        GameRules.EnableCustomGameSetupAutoLaunch(true);
+        GameRules.SetCustomGameSetupAutoLaunchDelay(3);
+    }
+    /** Идёт дуэль, цель — дуэлянт, а бьёт кто-то третий. */
+    Stranger(victim: EntityIndex, attacker: EntityIndex): boolean {
+        const d = this.duel;
+        if (this.phase !== "fight" || d === undefined || d.over || victim === undefined || attacker === undefined) return false;
+        const [a, b] = [d.a.unit, d.b.unit];
+        const v = EntIndexToHScript(victim);
+        if (a === undefined || b === undefined || v === undefined || (v !== a && v !== b)) return false;
+        const by = EntIndexToHScript(attacker) as CDOTA_BaseNPC | undefined;
+        if (by === undefined || by.GetTeamNumber === undefined) return false;
+        const team = by.GetTeamNumber();
+        return team !== a.GetTeamNumber() && team !== b.GetTeamNumber();
+    }
+    /**
+     * Выполняет на следующем кадре. Событие о смерти приходит посреди удара убийцы, а книга читается посреди своего каста:
+     * удалить их прямо там значит уронить Доту, она ещё обращается к удалённому.
+     */
+    Later(what: string, f: () => void) {
+        Timers.CreateTimer(0.03, () => {
+            this.Guard(what, () => f());
+        });
+    }
+    /** Ошибка в одном месте не должна останавливать матч: пишем её в журнал и идём дальше. */
+    private Guard(what: string, f: () => void): boolean {
+        try {
+            f();
+            return true;
+        } catch (e) {
+            const key = what + ": " + tostring(e);
+            const n = (this.faults[key] ?? 0) + 1;
+            this.faults[key] = n;
+            // Повторы не пишем: каждые четверть секунды они забили бы журнал.
+            if (n === 1 || n % 100 === 0) print("[last_draft] ошибка (" + n + ") " + key);
+            return false;
+        }
     }
 
     OnStateChange() {
         const s = GameRules.State_Get();
-        if (s === GameState.CUSTOM_GAME_SETUP && IsInToolsMode()) {
-            Timers.CreateTimer(1, () => GameRules.FinishCustomGameSetup());
+        if (s === GameState.CUSTOM_GAME_SETUP) {
+            this.SeatPlayers();
+            Timers.CreateTimer(1, () => {
+                this.SeatPlayers();
+                GameRules.FinishCustomGameSetup();
+            });
         }
         if (s === GameState.PRE_GAME) {
             clearMap();
@@ -121,6 +181,14 @@ export class GameMode {
         if (s === GameState.GAME_IN_PROGRESS && !this.started) this.Start();
     }
     Reload() {}
+    /** Каждому игроку своя команда. */
+    private SeatPlayers() {
+        let i = 0;
+        for (let n = 0; n < DOTA_MAX_TEAM_PLAYERS; n++) {
+            const id = n as PlayerID;
+            if (PlayerResource.IsValidPlayer(id) && i < TEAMS.length) PlayerResource.SetCustomTeamAssignment(id, TEAMS[i++]);
+        }
+    }
 
     // ---------- Начало игры ----------
     Start() {
@@ -154,7 +222,8 @@ export class GameMode {
         for (const p of this.players) this.Ask(p, "ban");
         this.SetPhase("ban", Config.banTime);
         Timers.CreateTimer(() => {
-            this.Think();
+            this.Guard("ход", () => this.Think());
+            this.Guard("рассылка", () => this.Sync());
             return this.phase === "over" ? undefined : 0.25;
         });
     }
@@ -201,7 +270,6 @@ export class GameMode {
         } else return;
         if (p.banHero !== "" && p.banAbility !== "") p.choice = undefined;
         this.SyncChoice(p);
-        this.Sync();
     }
 
     private AddBots() {
@@ -216,49 +284,75 @@ export class GameMode {
         return this.players.filter(p => p.bot && p.alive) as BotState[];
     }
     private ThinkBots(now: number) {
-        for (const p of this.Bots()) {
-            if (p.choice !== undefined) {
-                if (p.pickAt === 0) p.pickAt = now + botPickDelay();
-                else if (now >= p.pickAt) {
-                    p.pickAt = 0;
-                    if (p.choice.kind === "ban") {
-                        this.Ban(p.id, HERO_POOL[RandomInt(0, HERO_POOL.length - 1)]);
-                        this.Ban(p.id, this.pool[RandomInt(0, this.pool.length - 1)]);
-                    } else this.Choose(p.id, RandomInt(0, p.choice.options.length - 1));
-                }
-            }
-            const d = this.duel;
-            if (this.phase === "prep") {
-                if (d !== undefined && this.betsOpen && p.bet === 0 && p.betAt > 0 && now >= p.betAt) {
-                    p.betAt = 0;
-                    const [on, sum] = botBet(p, d.a, d.b);
-                    this.PlaceBet(p.id, on.id, sum);
-                }
-            } else if (this.phase === "fight" && !p.done) {
-                const foe = d !== undefined && !d.over ? (p === d.a ? d.b : p === d.b ? d.a : undefined) : undefined;
-                botFight(p, foe !== undefined ? (foe.unit !== undefined ? [foe.unit] : []) : p.creeps);
+        for (const p of this.Bots()) this.Guard("бот", () => this.ThinkBot(p, now));
+    }
+    private ThinkBot(p: BotState, now: number) {
+        if (p.choice !== undefined) {
+            if (p.pickAt === 0) p.pickAt = now + botPickDelay();
+            else if (now >= p.pickAt) {
+                p.pickAt = 0;
+                if (p.choice.kind === "ban") {
+                    this.Ban(p.id, HERO_POOL[RandomInt(0, HERO_POOL.length - 1)]);
+                    this.Ban(p.id, this.pool[RandomInt(0, this.pool.length - 1)]);
+                } else this.Choose(p.id, RandomInt(0, p.choice.options.length - 1));
             }
         }
+        const d = this.duel;
+        if (this.phase === "prep") {
+            if (d !== undefined && this.betsOpen && p.bet === 0 && p.betAt > 0 && now >= p.betAt) {
+                p.betAt = 0;
+                const [on, sum] = botBet(p, d.a, d.b);
+                this.PlaceBet(p.id, on.id, sum);
+            }
+            this.BotTomes(p);
+            // «Готов» боты нажимают сами, как люди: выбрали всё и через несколько секунд.
+            if (!p.ready && now >= p.readyAt && p.choice === undefined) p.ready = true;
+        } else if (this.phase === "fight" && !p.done) {
+            const foe = d !== undefined && !d.over ? (p === d.a ? d.b : p === d.b ? d.a : undefined) : undefined;
+            botFight(p, foe !== undefined ? (foe.unit !== undefined ? [foe.unit] : []) : p.creeps);
+        }
     }
-    /** Все живые игроки готовы — ждать таймер незачем. */
+    private BotTomes(p: BotState) {
+        const h = p.unit;
+        if (h === undefined || p.choice !== undefined) return;
+        for (const kind of ["random", "chosen"] as const) {
+            const item = h.FindItemInInventory("item_ld_tome_" + kind);
+            if (item === undefined || !this.UseTome(p.id, kind)) continue;
+            this.EatTome(h, item);
+            return;
+        }
+    }
+    /** Прочитанная книга: одна из стопки или последняя. */
+    EatTome(h: CDOTA_BaseNPC_Hero, item: CDOTA_Item) {
+        if (item.GetCurrentCharges() > 1) item.SetCurrentCharges(item.GetCurrentCharges() - 1);
+        else h.RemoveItem(item);
+    }
+    private Here(p: PlayerState) {
+        return p.bot || PlayerResource.GetConnectionState(p.id) === ConnectionState.CONNECTED;
+    }
+    /** Все живые игроки готовы — ждать таймер незачем. Кто-то передумал — возвращаем прежний срок. */
     Ready(id: PlayerID) {
         const p = this.Get(id);
         if (p === undefined || !p.alive || this.phase !== "prep") return;
         p.ready = !p.ready;
-        const now = GameRules.GetGameTime();
-        if (this.Alive().every(x => x.bot || x.ready || PlayerResource.GetConnectionState(x.id) !== ConnectionState.CONNECTED)) this.endsAt = Math.min(this.endsAt, now + Config.readyCountdown);
-        this.Sync();
+        this.CheckReady(GameRules.GetGameTime());
+    }
+    private CheckReady(now: number) {
+        if (this.phase !== "prep") return;
+        if (!this.Alive().every(p => p.ready || !this.Here(p))) this.endsAt = this.fullEnd;
+        else if (this.endsAt === this.fullEnd) this.endsAt = Math.min(this.fullEnd, now + Config.readyCountdown);
     }
 
     SetPhase(phase: GamePhase, time: number) {
         this.phase = phase;
-        this.endsAt = GameRules.GetGameTime() + time;
-        this.Sync();
+        this.span = time;
+        this.fullEnd = this.endsAt = GameRules.GetGameTime() + time;
     }
 
     Think() {
         const now = GameRules.GetGameTime();
         this.ThinkBots(now);
+        for (const p of this.players) p.drain();
         if (now >= this.nextDamage) {
             this.nextDamage = now + 1;
             this.SyncDamage();
@@ -273,19 +367,18 @@ export class GameMode {
                 this.SetPhase("hero", Config.heroTime);
             }
         } else if (this.phase === "hero") {
-            if (now >= this.endsAt) for (const p of this.players) if (p.choice !== undefined) this.Choose(p.id, 0);
+            if (now >= this.endsAt) for (const p of this.players) if (p.choice !== undefined) this.Guard("герой", () => this.Choose(p.id, 0));
             if (this.players.every(p => p.hero !== "")) this.Prepare();
         } else if (this.phase === "prep") {
-            if (this.betsOpen && now >= this.endsAt - 2) {
-                this.betsOpen = false;
-                this.Sync();
-            }
+            this.CheckReady(now);
+            // Ставки закрываются чуть раньше боя; если старт отложили, открываются снова.
+            this.betsOpen = this.duel !== undefined && this.Alive().length > 2 && now < this.endsAt - Config.betsClose;
             const look = now >= this.nextOrder;
             if (look) this.nextOrder = now + 1;
-            for (const p of this.Alive()) {
+            for (const p of this.Alive()) this.Guard("площадь", () => {
                 if (look) this.Aghanim(p);
                 if (p.unit?.IsAlive()) leash(p.unit, hubCenter(), HUB_HALF);
-            }
+            });
             if (now >= this.endsAt) this.Fight();
         } else if (this.phase === "fight") {
             this.ThinkFight(now);
@@ -330,11 +423,14 @@ export class GameMode {
         }
         return out;
     }
-    Choose(id: PlayerID, index: number) {
+    /** name приходит от игрока: второй клик по старому списку не должен выбрать из нового. */
+    Choose(id: PlayerID, index: number, expected?: string) {
         const p = this.Get(id);
         const c = p?.choice;
         const name = c?.options[index];
         if (p === undefined || c === undefined || name === undefined || c.kind === "ban") return;
+        if (expected !== undefined && expected !== name) return;
+        if (c.kind === "remove" && this.InUse(p, name)) return this.Note(p, "tome_used");
         if (c.picked !== undefined) {
             // Артефакт и чары отмечаются в любом порядке; предмет готов, когда отмечено оба.
             c.picked[index < (c.split ?? 0) ? 0 : 1] = name;
@@ -352,7 +448,6 @@ export class GameMode {
             p.queue.unshift("ability");
         }
         this.NextChoice(p);
-        this.Sync();
     }
     /** Один раз за игру: левый герой остаётся, остальные меняются. */
     Reroll(id: PlayerID) {
@@ -364,10 +459,24 @@ export class GameMode {
         c.options = [keep, ...sample(HERO_POOL, [...this.bannedHeroes, ...this.TakenHeroes(), ...c.options], Config.heroChoices - 1, rnd)];
         this.SyncChoice(p);
     }
+    /** Кнопка «Случайный навык»: игрок отказывается от всех предложенных навыков и получает случайный другой. */
+    Discard(id: PlayerID, expected?: string) {
+        const p = this.Get(id);
+        const c = p?.choice;
+        if (p === undefined || c === undefined || c.kind !== "ability") return;
+        if (expected !== undefined && expected !== c.options.join(",")) return;
+        const used = [...p.abilities, ...this.bannedAbilities];
+        const name = sample(this.pool, [...used, ...c.options], 1, rnd)[0] ?? c.options[RandomInt(0, c.options.length - 1)];
+        p.choice = undefined;
+        this.GiveAbility(p, name);
+        this.Toast(p, "random", 0, name);
+        this.NextChoice(p);
+    }
     GiveHero(p: PlayerState, name: string) {
         p.hero = name;
-        PrecacheUnitByNameAsync(name, () => {
+        this.Load(p, name, () => {
             const hero = p.swapHero(name);
+            hero.SetCustomDeathXP(0);
             p.atHub = false;
             // Свои способности убираем: набор собирает игрок. Таланты и врождённая остаются при герое.
             for (let i = hero.GetAbilityCount() - 1; i >= 0; i--) {
@@ -380,15 +489,26 @@ export class GameMode {
             if (p.bot) botLearn(p as BotState);
             if (this.phase === "fight" && !p.done) this.ToArena(p);
             else this.ToHub(p);
-        }, p.bot ? undefined : p.id);
+        });
     }
     GiveAbility(p: PlayerState, name: string) {
         p.abilities.push(name);
-        PrecacheUnitByNameAsync(ownerHero(name) ?? DUMMY, () => {
+        this.Load(p, ownerHero(name) ?? DUMMY, () => {
             const h = p.unit;
             if (h !== undefined && h.GetUnitName() === p.hero && p.abilities.includes(name)) this.AttachAbility(h, name);
             if (p.bot) botLearn(p as BotState);
-        }, p.bot ? undefined : p.id);
+        });
+    }
+    /** Подгрузка героя. Если игрок отвалился, Дота может не ответить вовсе: через несколько секунд продолжаем сами. */
+    private Load(p: PlayerState, unit: string, f: () => void) {
+        let ran = false;
+        const go = () => {
+            if (ran) return;
+            ran = true;
+            this.Guard("загрузка", () => f());
+        };
+        PrecacheUnitByNameAsync(unit, () => go(), p.bot ? undefined : p.id);
+        Timers.CreateTimer(Config.loadWait, () => go());
     }
     private AttachAbility(hero: CDOTA_BaseNPC_Hero, name: string) {
         if (hero.HasAbility(name)) return;
@@ -411,7 +531,6 @@ export class GameMode {
         h.SwapAbilities(x, y, true, true);
         p.abilities[a] = y;
         p.abilities[b] = x;
-        this.Sync();
     }
     /** Готовый нейтральный предмет: старая пара исчезает, новая ложится в свои ячейки. */
     private GiveNeutral(p: PlayerState, artifact: string, charm: string) {
@@ -437,25 +556,48 @@ export class GameMode {
         if (h === undefined) return;
         const a = h.FindAbilityByName(name);
         if (a !== undefined) h.SetAbilityPoints(h.GetAbilityPoints() + a.GetLevel());
-        for (const n of [name, ...(LINKED[name] ?? [])]) if (h.HasAbility(n)) h.RemoveAbility(n);
+        for (const n of [name, ...(LINKED[name] ?? [])]) {
+            const old = h.FindAbilityByName(n);
+            if (old === undefined) continue;
+            // Сначала снимаем её эффекты: сами они за способностью не уходят.
+            for (const m of h.FindAllModifiers()) if (m.GetAbility() === old) m.Destroy();
+            h.RemoveAbility(n);
+        }
+    }
+    /** Способность сейчас работает: кастуется, включена или её временный эффект ещё на герое. */
+    InUse(p: PlayerState, name: string): boolean {
+        const h = p.unit;
+        const a = h?.FindAbilityByName(name);
+        if (h === undefined || a === undefined) return false;
+        if (a.IsInAbilityPhase() || a.IsChanneling() || a.GetToggleState()) return true;
+        if (flag(a.GetBehaviorInt() as number, AbilityBehavior.PASSIVE)) return false;
+        const own = a.GetIntrinsicModifierName();
+        // Бессрочные эффекты считаем только в бою (полёт, превращение): на площади они не должны запирать способность навсегда.
+        return h.FindAllModifiers().some(m => m.GetAbility() === a && m.GetName() !== own && (m.GetRemainingTime() > 0 || this.phase === "fight"));
     }
     UseTome(id: PlayerID, kind: "random" | "chosen" | "slot"): boolean {
         const p = this.Get(id);
         if (p === undefined || !p.alive) return false;
         if (kind === "slot") {
-            if (p.slots >= Config.maxAbilitySlots) return false;
+            if (p.slots >= Config.maxAbilitySlots) return this.Refuse(p, "tome_full");
             p.slots++;
             this.Ask(p, "ability");
             return true;
         }
         // Пока открыт выбор, вторую книгу не читаем: иначе она пропадёт впустую.
-        if (p.abilities.length === 0 || p.choice !== undefined) return false;
+        if (p.choice !== undefined) return this.Refuse(p, "tome_busy");
+        if (p.abilities.length === 0) return this.Refuse(p, "tome_empty");
         if (kind === "random") {
-            this.TakeAbility(p, p.abilities[RandomInt(0, p.abilities.length - 1)]);
+            const free = p.abilities.filter(a => !this.InUse(p, a));
+            if (free.length === 0) return this.Refuse(p, "tome_used");
+            this.TakeAbility(p, free[RandomInt(0, free.length - 1)]);
             this.Ask(p, "ability");
         } else this.Ask(p, "remove");
-        this.Sync();
         return true;
+    }
+    private Refuse(p: PlayerState, why: string): false {
+        this.Note(p, why);
+        return false;
     }
 
     // ---------- Раунды ----------
@@ -486,9 +628,11 @@ export class GameMode {
             p.bet = 0;
             p.betOn = -1;
         }
-        for (const p of alive) {
+        for (const p of alive) this.Guard("подготовка", () => {
             p.done = false;
             p.ready = false;
+            p.deadAt = 0;
+            p.rising = false;
             p.dealt = {};
             p.taken = {};
             p.hurt = true;
@@ -509,9 +653,10 @@ export class GameMode {
             if (p.bot) {
                 const b = p as BotState;
                 b.betAt = GameRules.GetGameTime() + RandomFloat(3, 12);
+                b.readyAt = GameRules.GetGameTime() + RandomFloat(Config.botReadyMin, Config.botReadyMax);
                 botPrepare(b);
             }
-        }
+        });
         // Срубленные в бою стены арен отрастают.
         if (ownMap()) GridNav.RegrowAllTrees();
         this.duel = undefined;
@@ -533,10 +678,12 @@ export class GameMode {
     private Sweep() {
         const all = FindUnitsInRadius(DotaTeam.NEUTRALS, Vector(0, 0, 0), undefined, -1, UnitTargetTeam.BOTH, UnitTargetType.ALL,
             UnitTargetFlags.INVULNERABLE + UnitTargetFlags.OUT_OF_WORLD + UnitTargetFlags.MAGIC_IMMUNE_ENEMIES, FindOrder.ANY, false);
-        for (const u of all) {
-            if (u.IsNull() || (u.IsRealHero() && this.players.some(p => p.unit === u)) || u.IsCourier()) continue;
-            if (u.IsIllusion() || u.IsSummoned() || u.IsDominated() || u.GetUnitName().startsWith("npc_ld_")) UTIL_Remove(u);
-        }
+        for (const u of all) this.Guard("уборка", () => {
+            if (u.IsNull() || (u.IsRealHero() && this.players.some(p => p.unit === u)) || u.IsCourier()) return;
+            // Варды, мины и надгробия призванными не считаются: узнаём их по команде игрока.
+            const placed = !u.IsRealHero() && !u.IsBuilding() && u.GetClassname() !== "npc_dota_thinker" && this.players.some(p => p.unit?.GetTeamNumber() === u.GetTeamNumber());
+            if (placed || u.IsIllusion() || u.IsSummoned() || u.IsDominated() || u.GetUnitName().startsWith("npc_ld_")) UTIL_Remove(u);
+        });
         for (const p of this.players) p.creeps = [];
     }
     /** Неуязвимость: без срока на площади, на пару секунд после аегиса. */
@@ -545,6 +692,9 @@ export class GameMode {
         modifier_ld_rest.apply(h, h, undefined, duration === undefined ? {} : { duration });
     }
     private Move(p: PlayerState, h: CDOTA_BaseNPC_Hero, to: Vector) {
+        h.Interrupt();
+        h.InterruptMotionControllers(false);
+        for (const m of CARRIERS) h.RemoveModifierByName(m);
         h.Stop();
         ProjectileManager.ProjectileDodge(h);
         FindClearSpaceForUnit(h, to, true);
@@ -566,6 +716,18 @@ export class GameMode {
         if (p.atHub) return;
         p.atHub = true;
         this.Move(p, h, hubSpot(p.arena));
+        this.Refresh(h);
+    }
+    /** После боя всё снова готово: и способности, и предметы. */
+    private Refresh(h: CDOTA_BaseNPC_Hero) {
+        const all: (CDOTABaseAbility | undefined)[] = [];
+        for (let i = 0; i < h.GetAbilityCount(); i++) all.push(h.GetAbilityByIndex(i));
+        for (let i = 0; i <= 17; i++) all.push(h.GetItemInSlot(i));
+        for (const a of all) {
+            if (a === undefined || a.IsNull()) continue;
+            a.EndCooldown();
+            a.RefreshCharges();
+        }
     }
     private Look(p: PlayerState, h: CDOTA_BaseNPC) {
         // С задержкой: переставленный герой должен успеть дойти до клиента.
@@ -585,11 +747,11 @@ export class GameMode {
             const sum = this.players.reduce((n, p) => n + (p.betOn === x.id ? p.bet : 0), 0);
             if (sum > 0) this.ToastAll("staked", sum, x.hero);
         }
-        for (const p of this.Alive()) {
+        for (const p of this.Alive()) this.Guard("старт боя", () => {
             const h = p.unit;
             // Герой так и не появился: раунд из-за него не держим.
             if (h === undefined) p.done = true;
-            if (h === undefined) continue;
+            if (h === undefined) return;
             h.RemoveModifierByName(modifier_ld_rest.name);
             p.atHub = false;
             if (d !== undefined && (p === d.a || p === d.b)) {
@@ -600,7 +762,7 @@ export class GameMode {
                 this.ToArena(p);
                 this.Spawn(p);
             }
-        }
+        });
     }
     Spawn(p: PlayerState) {
         const wave = this.CurrentWave();
@@ -621,6 +783,12 @@ export class GameMode {
             u.SetMaximumGoldBounty(0);
             u.SetDeathXP(0);
             u.SetAcquisitionRange(3000);
+            // Невидимых видят только меченые: перебил их, и невидимость снова работает.
+            if (this.round >= Config.trueSightRound && i < Config.seers) {
+                modifier_ld_seer.apply(u, u);
+                u.SetRenderColor(120, 170, 255);
+                u.SetCustomHealthLabel("#ld_seer", 110, 180, 255);
+            }
             for (const n of wave.abilities) (u.FindAbilityByName(n) ?? u.AddAbility(n))?.SetLevel(1);
             p.creeps.push(u);
         }
@@ -631,12 +799,22 @@ export class GameMode {
         const elapsed = now - this.fightStart;
         const reorder = now >= this.nextOrder;
         if (reorder) this.nextOrder = now + 1;
-        for (const p of this.Alive()) {
+        for (const p of this.Alive()) this.Guard("бой", () => {
             const h = p.unit;
             const inDuel = this.duel !== undefined && !this.duel.over && (p === this.duel.a || p === this.duel.b);
             if (h !== undefined && h.IsAlive()) {
-                if (p.done) leash(h, hubCenter(), HUB_HALF);
-                else leash(h, arenaCenter(inDuel ? this.duel!.a.arena : p.arena), ARENA_HALF);
+                p.deadAt = 0;
+                // Закончивший, но ещё не перенесённый, стоит где стоял: иначе его дёрнет к площади дважды.
+                if (p.done) {
+                    if (p.atHub) leash(h, hubCenter(), HUB_HALF);
+                } else leash(h, arenaCenter(inDuel ? this.duel!.a.arena : p.arena), ARENA_HALF);
+            } else if (!p.done && !p.rising) {
+                // Дота обещала воскресить героя и не воскресила: засчитываем смерть, иначе раунд повиснет.
+                if (p.deadAt === 0) p.deadAt = now;
+                else if (now - p.deadAt > Config.deadWait) {
+                    p.deadAt = 0;
+                    return this.Fell(p);
+                }
             }
             // Дота прячет воскресшего под «неуязвимость у фонтана» до первого приказа: в бою так стоять нельзя.
             h?.RemoveModifierByName("modifier_fountain_invulnerability");
@@ -644,6 +822,8 @@ export class GameMode {
             if (reorder) this.Aghanim(p);
             // Приручённый или исчезнувший крип для волны потерян, иначе раунд не кончится никогда.
             for (const u of [...p.creeps]) if (u.IsNull() || u.GetTeamNumber() !== DotaTeam.NEUTRALS) this.CreepDown(p, u);
+            // Волны почему-то нет, а раунд за ним числится.
+            if (!p.done && !inDuel && p.creeps.length === 0) return this.WinRound(p);
             if (reorder && fighting && p.creeps.length > 0) this.CreepSkills(p, h!, elapsed);
             for (const u of p.creeps) {
                 if (u.IsNull() || !u.IsAlive()) continue;
@@ -653,9 +833,9 @@ export class GameMode {
                     ExecuteOrderFromTable({ UnitIndex: u.entindex(), OrderType: UnitOrder.ATTACK_MOVE, Position: h.GetAbsOrigin() });
                 }
                 const rage = Math.floor(elapsed - Config.enrageAfter);
-                if (rage > 0) modifier_ld_enrage.apply(u, u).SetStackCount(rage);
+                if (reorder && rage > 0) modifier_ld_enrage.apply(u, u).SetStackCount(rage);
             }
-        }
+        });
         const d = this.duel;
         if (d !== undefined && !d.over && elapsed > Config.duelLimit) this.DuelTimeout(d.a, d.b);
         if (this.Alive().every(p => p.done)) this.EndRound();
@@ -663,9 +843,10 @@ export class GameMode {
     /** Раз в секунду: умения крипов, истинное зрение и выжигание, если бой затянулся. */
     private CreepSkills(p: PlayerState, h: CDOTA_BaseNPC_Hero, elapsed: number) {
         const lead = p.creeps[0];
-        if (this.round >= Config.trueSightRound) h.AddNewModifier(lead, undefined, "modifier_truesight", { duration: 1.5 });
+        const seen = elapsed > Config.enrageAfter || p.creeps.some(u => !u.IsNull() && u.IsAlive() && u.HasModifier(modifier_ld_seer.name));
+        if (this.round >= Config.trueSightRound && seen) h.AddNewModifier(lead, undefined, "modifier_truesight", { duration: 1.5 });
         if (elapsed > Config.burnAfter) {
-            ApplyDamage({ victim: h, attacker: lead, damage: h.GetMaxHealth() * Config.burnShare, damage_type: DamageTypes.PURE, damage_flags: DamageFlag.BYPASSES_INVULNERABILITY + DamageFlag.HPLOSS + DamageFlag.NO_SPELL_AMPLIFICATION });
+            ApplyDamage({ victim: h, attacker: lead, damage: h.GetMaxHealth() * burnShare(elapsed), damage_type: DamageTypes.PURE, damage_flags: DamageFlag.BYPASSES_INVULNERABILITY + DamageFlag.HPLOSS + DamageFlag.NO_SPELL_AMPLIFICATION });
             if (!h.IsAlive()) return;
         }
         if (h.IsInvulnerable()) return;
@@ -725,12 +906,11 @@ export class GameMode {
         if (i < 0) return;
         p.creeps.splice(i, 1);
         p.giveGold(this.Stats().bounty);
-        this.Sync();
         if (p.creeps.length === 0 && !p.done) this.WinRound(p);
     }
     /** Время вышло: побеждает тот, у кого осталась большая доля здоровья. */
     private DuelTimeout(a: PlayerState, b: PlayerState) {
-        const share = (p: PlayerState) => (p.unit !== undefined && p.unit.IsAlive() ? p.unit.GetHealthPercent() : 0);
+        const share = (p: PlayerState) => (p.unit !== undefined && p.unit.IsAlive() ? p.unit.GetHealth() / p.unit.GetMaxHealth() : 0);
         this.EndDuel(share(a) >= share(b) ? a : b);
     }
 
@@ -743,12 +923,20 @@ export class GameMode {
             if ((dead as CDOTA_BaseNPC_Hero).IsReincarnating()) return;
             const p = this.players.find(x => x.unit === dead);
             if (p === undefined || p.done || !p.alive || p.unit !== dead) return;
-            const d = this.duel;
-            if (d !== undefined && !d.over && (p === d.a || p === d.b)) this.EndDuel(p === d.a ? d.b : d.a);
-            else this.FailRound(p);
+            this.Later("гибель", () => {
+                if (this.phase === "fight" && !p.done && p.alive && !dead.IsNull() && !dead.IsAlive()) this.Fell(p);
+            });
             return;
         }
-        for (const p of this.players) if (p.creeps.includes(dead)) return this.CreepDown(p, dead);
+        const round = this.round;
+        for (const p of this.players) if (p.creeps.includes(dead)) return this.Later("крип", () => {
+            if (this.round === round) this.CreepDown(p, dead);
+        });
+    }
+    private Fell(p: PlayerState) {
+        const d = this.duel;
+        if (d !== undefined && !d.over && (p === d.a || p === d.b)) this.EndDuel(p === d.a ? d.b : d.a);
+        else this.FailRound(p);
     }
     private Rest(p: PlayerState) {
         p.done = true;
@@ -759,7 +947,6 @@ export class GameMode {
         if (p.alive) Timers.CreateTimer(1.5, () => {
             if (this.round === round && this.phase === "fight" && p.done && p.alive) this.ToHub(p);
         });
-        this.Sync();
     }
     WinRound(p: PlayerState) {
         const g = clearGold(this.round, this.cleared++);
@@ -773,10 +960,11 @@ export class GameMode {
         p.aegis--;
         if (p.aegis >= 0) {
             this.Toast(p, "life", p.aegis);
-            this.Sync();
+            p.rising = true;
             const round = this.round;
             Timers.CreateTimer(Config.aegisDelay, () => {
                 const h = p.unit;
+                if (this.round === round) p.rising = false;
                 if (h === undefined || this.round !== round || this.phase !== "fight" || p.done || !p.alive || h.IsAlive()) return;
                 h.RespawnHero(false, false);
                 h.SetHealth(h.GetMaxHealth());
@@ -789,6 +977,7 @@ export class GameMode {
         for (const u of p.creeps) if (!u.IsNull()) UTIL_Remove(u);
         p.creeps = [];
         p.place = this.Alive().length;
+        p.fell = this.round;
         p.alive = false;
         p.done = true;
         p.choice = undefined;
@@ -817,7 +1006,7 @@ export class GameMode {
             const won = paid.find(x => x.player === b.player);
             if (won !== undefined) p.giveGold(won.amount);
             if (p === d.a || p === d.b) continue;
-            this.Toast(p, won !== undefined ? "bet_win" : "bet_lose", won !== undefined ? won.amount : b.amount);
+            this.Toast(p, won !== undefined ? "bet_win" : "bet_lose", won !== undefined ? won.amount - b.amount : b.amount);
         }
         this.ToastAll("duel", g, win.hero);
         win.shards += Config.shardsPerWave;
@@ -844,7 +1033,9 @@ export class GameMode {
             this.phase = "over";
             this.Sync();
             // Сначала показываем свою таблицу мест: стандартный экран Доты её закрывает.
-            Timers.CreateTimer(Config.resultsTime, () => GameRules.SetGameWinner(best.team()));
+            Timers.CreateTimer(Config.resultsTime, () => {
+                GameRules.SetGameWinner(best.team());
+            });
             return;
         }
         if (this.round % Config.tomesEvery === 0) this.CatchUp(alive);
@@ -895,23 +1086,22 @@ export class GameMode {
     PlaceBet(id: PlayerID, target: PlayerID, amount: number) {
         const p = this.Get(id);
         const d = this.duel;
-        if (p === undefined || d === undefined || !this.betsOpen || !p.alive || p === d.a || p === d.b) return;
+        if (p === undefined || d === undefined || !p.alive || p === d.a || p === d.b) return;
+        if (!this.betsOpen) return this.Note(p, "bet_closed");
         if (amount === 0) {
             // Передумал: пока ставки открыты, золото возвращается.
             p.giveGold(p.bet);
             p.bet = 0;
             p.betOn = -1;
-            this.Sync();
             return;
         }
         if (target !== d.a.id && target !== d.b.id) return;
         // Добавлять можно только к своему бойцу; вместе — не больше половины золота.
         if (p.bet > 0 && p.betOn !== target) return;
         const sum = Math.min(Math.floor(amount), clampBet(p.getGold() + p.bet, 1e9) - p.bet);
-        if (sum <= 0 || !p.spend(sum)) return;
+        if (sum <= 0 || !p.spend(sum)) return this.Note(p, "bet_gold");
         p.bet += sum;
         p.betOn = target;
-        this.Sync();
     }
 
     // ---------- Связь с интерфейсом ----------
@@ -921,6 +1111,11 @@ export class GameMode {
     Toast(p: PlayerState, text: string, value: number, name = "") {
         const pl = p.bot ? undefined : PlayerResource.GetPlayer(p.id);
         if (pl !== undefined) CustomGameEventManager.Send_ServerToPlayer(pl, "ld_toast", { text, value, name, who: p.id });
+    }
+    /** Короткий отказ игроку: почему кнопка или книга не сработала. */
+    Note(p: PlayerState, why: string) {
+        const pl = p.bot ? undefined : PlayerResource.GetPlayer(p.id);
+        if (pl !== undefined) CustomGameEventManager.Send_ServerToPlayer(pl, "ld_note", { why });
     }
     ToastAll(text: string, value: number, name: string, who = -1) {
         CustomGameEventManager.Send_ServerToAllClients("ld_toast", { text, value, name, who });
@@ -943,21 +1138,31 @@ export class GameMode {
     }
     SyncChoice(p: PlayerState) {
         const c = p.choice;
-        CustomNetTables.SetTableValue("ld_choice", tostring(p.id), {
+        this.Put("ld_choice", tostring(p.id), {
             kind: c?.kind ?? "none", options: c?.kind === "ban" ? p.banHero + "," + p.banAbility : (c?.options ?? []).join(","), left: p.queue.length, reroll: c?.reroll ?? false,
             tier: p.crafts + 1, split: c?.split ?? 0, picked: (c?.picked ?? []).join(","), stats: c?.split !== undefined ? c.options.slice(c.split).map(n => this.CharmStats(p, n)).join("|") : "",
         });
     }
+    /** Отправляет таблицу, только если в ней что-то поменялось. */
+    private Put<T extends keyof CustomNetTableDeclarations>(table: T, key: string, value: CustomNetTableDeclarations[T][string]) {
+        const id = table + "/" + key;
+        const was = this.sent[id];
+        const now = value as unknown as Record<string, unknown>;
+        if (was !== undefined && Object.keys(now).every(k => was[k] === now[k])) return;
+        this.sent[id] = now;
+        CustomNetTables.SetTableValue(table, key, value);
+    }
+    /** Зовётся из Think раз в четверть секунды, а не на каждую смерть крипа. */
     Sync() {
-        CustomNetTables.SetTableValue("ld_game", "state", {
-            phase: this.phase, round: this.round, endsAt: this.endsAt, kind: this.IsBoss() ? "boss" : "creeps",
+        this.Put("ld_game", "state", {
+            phase: this.phase, round: this.round, endsAt: this.endsAt, span: this.span, betsEnd: this.endsAt - Config.betsClose, kind: this.IsBoss() ? "boss" : "creeps",
             duelA: this.duel?.a.id ?? -1, duelB: this.duel?.b.id ?? -1, bans: [...this.bannedHeroes, ...this.bannedAbilities].join(","), betsOpen: this.betsOpen, winner: this.winner, duelWin: this.duelWin,
             wave: this.CurrentWave().unit, waveSize: this.Stats().count, waveSkills: this.CurrentWave().abilities.join(","),
         });
         for (const p of this.players) {
-            CustomNetTables.SetTableValue("ld_players", tostring(p.id), {
-                alive: p.alive, aegis: Math.max(0, p.aegis), place: p.place, worth: p.worth(),
-                done: p.done, hero: p.hero, abilities: p.abilities.join(","), bet: p.bet, betOn: p.betOn, name: p.name(), ready: p.ready || p.bot, shards: p.shards, shardCost: this.tiers[p.crafts] !== undefined ? Config.shardCost[p.crafts] ?? 0 : 0, creeps: p.creeps.length, ent: p.unit?.entindex() ?? -1,
+            this.Put("ld_players", tostring(p.id), {
+                alive: p.alive, fell: p.fell, aegis: Math.max(0, p.aegis), place: p.place, worth: p.worth(),
+                done: p.done, hero: p.hero, abilities: p.abilities.join(","), bet: p.bet, betOn: p.betOn, name: p.name(), ready: p.ready || !this.Here(p), shards: p.shards, shardCost: this.tiers[p.crafts] !== undefined ? Config.shardCost[p.crafts] ?? 0 : 0, creeps: p.creeps.length, ent: p.unit?.entindex() ?? -1,
             });
         }
     }

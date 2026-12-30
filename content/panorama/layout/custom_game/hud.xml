@@ -110,6 +110,7 @@
             <Panel id="LdOptions" hittest="false" />
             <Panel id="LdFoot" hittest="false">
                 <Button id="LdReroll" class="LdBtn"><Label text="#ld_reroll" /></Button>
+                <Button id="LdDiscard" class="LdBtn"><Label text="#ld_discard" /></Button>
                 <Button id="LdHide" class="LdBtn"><Label text="#ld_hide" /></Button>
                 <Button id="LdDock"><Panel id="LdDockBox" hittest="false" /><Label text="#ld_dock" /></Button>
             </Panel>
@@ -129,6 +130,19 @@
             <Panel id="LdBoardRows" hittest="false" />
         </Panel>
 
+        <Panel id="LdBanner" class="Hidden" hittest="false">
+            <Label id="LdBannerTitle" />
+            <Label id="LdBannerSub" />
+        </Panel>
+        <Panel id="LdLost" class="LdWindow Hidden">
+            <Panel class="LdWindowHead" hittest="false"><Label text="#ld_lost" /></Panel>
+            <Label id="LdLostText" />
+            <Panel id="LdLostRow" hittest="false">
+                <Button id="LdStay" class="LdBtn"><Label text="#ld_stay" /></Button>
+                <Button id="LdLeave" class="LdBtn"><Label text="#ld_leave" /></Button>
+            </Panel>
+        </Panel>
+
         <Panel id="LdOver" class="Hidden" hittest="false">
             <Label id="LdOverMine" />
             <Panel id="LdOverBody" hittest="false">
@@ -142,6 +156,7 @@
                 </Panel>
                 <Panel id="LdOverTable" hittest="false" />
             </Panel>
+            <Button id="LdOverLeave" class="LdBtn"><Label text="#ld_leave" /></Button>
         </Panel>
     </Panel>
 </root>

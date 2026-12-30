@@ -519,6 +519,7 @@
 	// waves end
 	"npc_ld_boss"
 	{
+		"IsAncient"	"1"
 		"BaseClass"	"npc_dota_creature"
 		"Model"	"models/creeps/roshan/roshan.vmdl"
 		"SoundSet"	"Roshan"

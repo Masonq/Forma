@@ -3,7 +3,7 @@ local __TS__Class = ____lualib.__TS__Class
 local __TS__SetDescriptor = ____lualib.__TS__SetDescriptor
 local __TS__ClassExtends = ____lualib.__TS__ClassExtends
 local __TS__SourceMapTraceBack = ____lualib.__TS__SourceMapTraceBack
-__TS__SourceMapTraceBack(debug.getinfo(1).short_src, {["8"] = 1,["9"] = 1,["10"] = 12,["11"] = 12,["12"] = 12,["13"] = 47,["14"] = 47,["15"] = 47,["16"] = 13,["17"] = 14,["18"] = 15,["19"] = 16,["20"] = 18,["21"] = 19,["22"] = 21,["23"] = 22,["24"] = 23,["25"] = 24,["26"] = 26,["27"] = 28,["28"] = 30,["29"] = 31,["30"] = 33,["31"] = 35,["32"] = 38,["33"] = 40,["34"] = 41,["35"] = 42,["36"] = 43,["37"] = 44,["38"] = 45,["39"] = 49,["40"] = 47,["41"] = 50,["42"] = 51,["43"] = 50,["44"] = 53,["45"] = 54,["46"] = 53,["47"] = 56,["48"] = 57,["49"] = 56,["50"] = 61,["51"] = 62,["52"] = 63,["53"] = 64,["54"] = 64,["56"] = 65,["57"] = 61,["58"] = 70,["59"] = 71,["60"] = 72,["61"] = 70,["62"] = 74,["63"] = 75,["64"] = 74,["65"] = 77,["66"] = 78,["67"] = 77,["68"] = 80,["69"] = 81,["70"] = 81,["72"] = 82,["73"] = 83,["74"] = 80,["79"] = 68,["84"] = 88,["85"] = 88,["86"] = 88,["87"] = 88,["88"] = 97,["89"] = 88,["90"] = 97,["91"] = 97,["92"] = 89,["93"] = 90,["94"] = 92,["95"] = 93,["96"] = 94,["97"] = 97,["98"] = 100,["99"] = 101,["100"] = 100,["101"] = 103,["102"] = 104,["103"] = 103,["104"] = 106,["105"] = 107,["106"] = 106,["107"] = 109,["108"] = 110,["109"] = 110,["110"] = 110,["111"] = 110,["112"] = 110,["113"] = 110,["114"] = 110,["115"] = 110,["116"] = 111,["117"] = 112,["118"] = 109,["119"] = 114,["120"] = 115,["121"] = 114,["122"] = 117,["123"] = 118,["124"] = 117,["125"] = 120,["126"] = 121,["127"] = 120,["128"] = 123,["129"] = 124,["130"] = 124,["132"] = 125,["133"] = 126,["134"] = 123});
+__TS__SourceMapTraceBack(debug.getinfo(1).short_src, {["8"] = 1,["9"] = 1,["10"] = 12,["11"] = 12,["12"] = 12,["13"] = 54,["14"] = 54,["15"] = 54,["16"] = 13,["17"] = 14,["18"] = 15,["19"] = 16,["20"] = 18,["21"] = 19,["22"] = 21,["23"] = 22,["24"] = 23,["25"] = 24,["26"] = 26,["27"] = 28,["28"] = 30,["29"] = 31,["30"] = 33,["31"] = 35,["32"] = 38,["33"] = 40,["34"] = 41,["35"] = 42,["36"] = 43,["37"] = 44,["38"] = 45,["39"] = 47,["40"] = 49,["41"] = 50,["42"] = 52,["43"] = 56,["44"] = 54,["45"] = 57,["46"] = 58,["47"] = 57,["48"] = 60,["49"] = 61,["50"] = 60,["51"] = 63,["52"] = 64,["53"] = 63,["54"] = 68,["55"] = 69,["56"] = 70,["57"] = 72,["58"] = 72,["59"] = 72,["60"] = 73,["61"] = 73,["63"] = 72,["64"] = 72,["65"] = 75,["66"] = 68,["67"] = 80,["68"] = 81,["69"] = 82,["70"] = 80,["71"] = 84,["72"] = 85,["73"] = 84,["74"] = 87,["75"] = 88,["76"] = 88,["77"] = 88,["78"] = 88,["79"] = 88,["80"] = 88,["81"] = 88,["82"] = 89,["83"] = 89,["85"] = 90,["86"] = 87,["87"] = 92,["88"] = 93,["91"] = 94,["92"] = 95,["93"] = 96,["94"] = 92,["95"] = 98,["96"] = 99,["97"] = 99,["99"] = 100,["100"] = 101,["101"] = 98,["106"] = 78,["111"] = 106,["112"] = 106,["113"] = 106,["114"] = 106,["115"] = 116,["116"] = 106,["117"] = 116,["118"] = 116,["119"] = 107,["120"] = 108,["121"] = 110,["122"] = 111,["123"] = 112,["124"] = 113,["125"] = 116,["126"] = 119,["127"] = 120,["128"] = 119,["129"] = 122,["130"] = 123,["131"] = 122,["132"] = 125,["133"] = 126,["134"] = 125,["135"] = 128,["136"] = 129,["137"] = 129,["138"] = 129,["139"] = 129,["140"] = 129,["141"] = 129,["142"] = 129,["143"] = 129,["144"] = 130,["145"] = 131,["146"] = 128,["147"] = 133,["148"] = 134,["149"] = 133,["150"] = 136,["151"] = 137,["152"] = 136,["153"] = 139,["154"] = 139,["155"] = 140,["156"] = 141,["157"] = 140,["158"] = 143,["159"] = 144,["160"] = 144,["162"] = 145,["163"] = 146,["164"] = 143});
 local ____exports = {}
 local ____config = require("logic.config")
 local Config = ____config.Config
@@ -36,6 +36,10 @@ function PlayerState.prototype.____constructor(self, id, arena)
     self.bet = 0
     self.betOn = -1
     self.creeps = {}
+    self.fell = 0
+    self.deadAt = 0
+    self.rising = false
+    self.vault = 0
     self.bot = false
 end
 function PlayerState.prototype.name(self)
@@ -45,14 +49,19 @@ function PlayerState.prototype.team(self)
     return PlayerResource:GetTeam(self.id)
 end
 function PlayerState.prototype.worth(self)
-    return PlayerResource:GetNetWorth(self.id)
+    return PlayerResource:GetNetWorth(self.id) + self.vault
 end
 function PlayerState.prototype.swapHero(self, name)
     local old = self.unit
     local hero = PlayerResource:ReplaceHeroWith(self.id, name, Config.startGold, 0)
-    if old ~= nil and not old:IsNull() and old ~= hero then
-        UTIL_Remove(old)
-    end
+    Timers:CreateTimer(
+        0.5,
+        function()
+            if old ~= nil and not old:IsNull() and old ~= hero then
+                UTIL_Remove(old)
+            end
+        end
+    )
     return hero
 end
 function PlayerState.prototype.getUnit(self)
@@ -63,7 +72,25 @@ function PlayerState.prototype.getGold(self)
     return PlayerResource:GetGold(self.id)
 end
 function PlayerState.prototype.giveGold(self, amount)
-    PlayerResource:ModifyGold(self.id, amount, true, DOTA_ModifyGold_Unspecified)
+    local now = math.max(
+        0,
+        math.min(
+            amount,
+            Config.goldCap - self:getGold()
+        )
+    )
+    if now > 0 then
+        PlayerResource:ModifyGold(self.id, now, true, DOTA_ModifyGold_Unspecified)
+    end
+    self.vault = self.vault + (amount - now)
+end
+function PlayerState.prototype.drain(self)
+    if self.vault <= 0 or self:getGold() >= Config.goldCap then
+        return
+    end
+    local all = self.vault
+    self.vault = 0
+    self:giveGold(all)
 end
 function PlayerState.prototype.spend(self, amount)
     if self:getGold() < amount then
@@ -94,6 +121,7 @@ function BotState.prototype.____constructor(self, id, arena, title, side)
     self.spent = 0
     self.pickAt = 0
     self.betAt = 0
+    self.readyAt = 0
 end
 function BotState.prototype.name(self)
     return self.title
@@ -121,6 +149,8 @@ function BotState.prototype.getUnit(self)
 end
 function BotState.prototype.getGold(self)
     return self.gold
+end
+function BotState.prototype.drain(self)
 end
 function BotState.prototype.giveGold(self, amount)
     self.gold = self.gold + amount
