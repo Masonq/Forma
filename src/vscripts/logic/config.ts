@@ -7,6 +7,8 @@ export const Config = {
     /** Через сколько секунд аегис поднимает героя и сколько тот потом неуязвим. */
     aegisDelay: 5,
     aegisShield: 2,
+    /** Сколько секунд висит таблица мест в конце матча. */
+    resultsTime: 15,
     banTime: 20,
     heroTime: 30,
     heroChoices: 4,

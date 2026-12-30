@@ -39,7 +39,7 @@ local burned=0
 function ApplyDamage(t) burned=burned+1; t.victim.hp=t.victim.hp-t.damage; if t.victim.hp<=0 then KILL(t.victim) end end
 function FindUnitsInRadius() local o={}; for _,u in pairs(ents) do if u.name and not u.removed then o[#o+1]=u end end; return o end
 function PrecacheItemByNameSync() end
-function GetAbilityKeyValuesByName(n) if n=="troll_warlord_battle_trance" then return {} end return {a=1,HasScepterUpgrade="1"} end
+function GetAbilityKeyValuesByName(n) if n=="troll_warlord_battle_trance" then return {} end return {a=1,HasScepterUpgrade="1",AbilityValues={health_bonus="110 170 230",hp={value="0 4"}}} end
 
 local errors={}
 local U={}; U.__index=U
@@ -73,7 +73,7 @@ function U:GetLevel() return self.lvl end
 function U:HeroLevelUp() self.lvl=self.lvl+1; self.points=self.points+1 end
 function U:GetAbilityPoints() return self.points end
 function U:SetAbilityPoints(n) self.points=n end
-function U:RespawnHero() assert(not self.alive); self.alive=true; self.hp=self.max end
+function U:RespawnHero() assert(not self.alive); self.alive=true; self.hp=self.max; self.mods.modifier_fountain_invulnerability=true end
 function U:GetTeamNumber() return self.team or "DOTA_TEAM_NEUTRALS" end
 function U:IsCourier() return false end
 function U:IsIllusion() return false end
@@ -170,7 +170,12 @@ for step=1,400000 do
     if math.random()<0.03 then ui("ld_swap",p.id,{a=math.random(-1,6),b=math.random(-1,6)}) end
     if math.random()<0.02 then ui("ld_choose",p.id,{index=99}); ui("ld_bet",p.id,{target=p.id,amount=-50}) end
     if g.phase=="prep" and p.alive then
-      if g.betsOpen and p.bet==0 and p~=g.duel.a and p~=g.duel.b and math.random()<0.1 then local was=p.bet; local before=p:getGold(); ui("ld_bet",p.id,{target=math.random()<0.5 and g.duel.a.id or g.duel.b.id,amount=1e9}); if p.bet>0 then stat.bets=stat.bets+1; assert(p.bet==math.floor(before/2),"bet cap") end end
+      if g.betsOpen and p.bet==0 and p~=g.duel.a and p~=g.duel.b and math.random()<0.1 then local was=p.bet; local before=p:getGold(); ui("ld_bet",p.id,{target=math.random()<0.5 and g.duel.a.id or g.duel.b.id,amount=1e9}); if p.bet>0 then stat.bets=stat.bets+1; assert(p.bet==math.floor(before/2),"bet cap"); local on,bet=p.betOn,p.bet
+        ui("ld_bet",p.id,{target=on,amount=500}); assert(p.bet==bet,"bet over half")
+        ui("ld_bet",p.id,{target=-1,amount=0}); assert(p.bet==0 and p:getGold()==before,"bet refund")
+        ui("ld_bet",p.id,{target=on,amount=10}); ui("ld_bet",p.id,{target=on,amount=10}); assert(before<40 or p.bet==20,"bet top-up")
+        local other=on==g.duel.a.id and g.duel.b.id or g.duel.a.id; bet=p.bet; ui("ld_bet",p.id,{target=other,amount=10}); assert(p.bet==bet and p.betOn==on or before<4,"bet both sides")
+      end end
       if math.random()<0.004 then p.unit:AddItemByName("item_ld_tome_random") end
       if p.id<100 and #p.unit.items>0 then local it=table.remove(p.unit.items); local k=it:match("tome_(%w+)$"); if k then if g:UseTome(p.id,k) then stat.tomes=stat.tomes+1 end end end
     end
@@ -178,6 +183,7 @@ for step=1,400000 do
     peak=math.max(peak,p:getGold())
     assert(#p.abilities<=p.slots,"too many abilities")
   end
+  for _,p in ipairs(g.players) do if g.phase=="fight" and p.alive and p.unit and p.unit.mods.modifier_fountain_invulnerability then p.stuck=(p.stuck or 0)+1; assert(p.stuck<20,"immortal after aegis") else p.stuck=0 end end
   for _,p in ipairs(g.players) do assert(p.alive or g.phase~="prep" or p.bet==0,"ghost bet") end
   if g.phase=="prep" then for _,p in ipairs(g.players) do local r=g.round; local want=r<=2 and 2 or r<=5 and 3 or r<=8 and 4 or 5; if p.alive then assert(p.granted==want,"ability schedule round "..r.." got "..p.granted) end end end
   if g.phase=="prep" and now>g.endsAt-10 and g.round>1 then for _,p in ipairs(g.players) do if p.alive then assert(p.unit.pos:Length2D()<900,"not in hub") end end end
@@ -199,7 +205,7 @@ for step=1,400000 do
   end
   if step==400000 then error("game never ended, phase "..g.phase.." round "..g.round) end
 end
-if N>1 then assert(winner~=nil,"no winner") end; do local s={}; for _,p in ipairs(g.players) do assert(not s[p.hero],"same hero"); s[p.hero]=true end end
+if N>1 then assert(g.phase=="over" and g.winner>=0,"no winner") end; do local s={}; for _,p in ipairs(g.players) do assert(not s[p.hero],"same hero"); s[p.hero]=true end end
 local places={}; for _,p in ipairs(g.players) do places[#places+1]=p.place; local h=p.unit; local c=0; for _,a in ipairs(h.abil) do assert(a.n~="own_1","own ability left"); end; for _,n in ipairs(p.abilities) do assert(h:HasAbility(n),"missing "..n) end end
 for _,p in ipairs(g.players) do if p.id<100 and maxRound>2 then local u=p.unit; for _,a in ipairs(u.abil) do if a.n=="own_sc" then assert((a.l==1)==u.sc,"scepter grant") elseif a.n=="own_sh" then assert((a.l==1)==u.sh,"shard grant") end end end end
 for i=0,8 do assert(not (nt.ld_pool[tostring(i)] and nt.ld_pool[tostring(i)].names:find("battle_trance")),"dead ability offered") end

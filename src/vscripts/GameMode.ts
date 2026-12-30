@@ -302,8 +302,11 @@ export class GameMode {
                 options = [...own, ...sample(this.pool, [...used, ...own], Config.abilityChoices - own.length, rnd)];
             }
             const tier = this.tiers[p.crafts];
-            if (kind === "artifact" && tier !== undefined) options = rollArtifacts(tier, rnd);
-            if (kind === "charm" && tier !== undefined) options = rollCharms(tier, this.attrs[p.hero] ?? "all", rnd);
+            if (kind === "craft" && tier !== undefined) {
+                const things = rollArtifacts(tier, rnd);
+                p.choice = { kind, options: [...things, ...rollCharms(tier, this.attrs[p.hero] ?? "all", rnd)], reroll: false, split: things.length, picked: ["", ""] };
+                continue;
+            }
             if (kind === "remove") options = [...p.abilities];
             if (options.length > 0) p.choice = { kind, options, reroll: kind === "hero" };
         }
@@ -323,11 +326,18 @@ export class GameMode {
         const c = p?.choice;
         const name = c?.options[index];
         if (p === undefined || c === undefined || name === undefined || c.kind === "ban") return;
+        if (c.picked !== undefined) {
+            // Артефакт и чары отмечаются в любом порядке; предмет готов, когда отмечено оба.
+            c.picked[index < (c.split ?? 0) ? 0 : 1] = name;
+            if (c.picked[0] === "" || c.picked[1] === "") {
+                this.SyncChoice(p);
+                return;
+            }
+        }
         p.choice = undefined;
         if (c.kind === "hero") this.GiveHero(p, name);
         if (c.kind === "ability") this.GiveAbility(p, name);
-        if (c.kind === "artifact") p.artifact = name;
-        if (c.kind === "charm") this.GiveNeutral(p, name);
+        if (c.picked !== undefined) this.GiveNeutral(p, c.picked[0], c.picked[1]);
         if (c.kind === "remove") {
             this.TakeAbility(p, name);
             p.queue.unshift("ability");
@@ -395,7 +405,7 @@ export class GameMode {
         this.Sync();
     }
     /** Готовый нейтральный предмет: старая пара исчезает, новая ложится в свои ячейки. */
-    private GiveNeutral(p: PlayerState, charm: string) {
+    private GiveNeutral(p: PlayerState, artifact: string, charm: string) {
         const tier = this.tiers[p.crafts];
         p.crafts++;
         const h = p.unit;
@@ -404,7 +414,7 @@ export class GameMode {
             const old = h.GetItemInSlot(slot);
             if (old !== undefined) h.RemoveItem(old);
         }
-        [p.artifact, charm].forEach((name, i) => {
+        [artifact, charm].forEach((name, i) => {
             const item = h.AddItemByName(name);
             if (item === undefined) return;
             if (i === 1) item.SetLevel(charmLevel(tier, charm));
@@ -480,10 +490,9 @@ export class GameMode {
             }
             // Пока прошлая пара не собрана, новую не предлагаем.
             const cost = Config.shardCost[p.crafts];
-            if (cost !== undefined && this.tiers[p.crafts] !== undefined && p.shards >= cost && !p.queue.includes("charm") && p.choice?.kind !== "charm") {
+            if (cost !== undefined && this.tiers[p.crafts] !== undefined && p.shards >= cost && !p.queue.includes("craft") && p.choice?.kind !== "craft") {
                 p.shards -= cost;
-                this.Ask(p, "artifact");
-                this.Ask(p, "charm");
+                this.Ask(p, "craft");
             }
             this.ToHub(p);
             const h = p.unit;
@@ -620,6 +629,8 @@ export class GameMode {
                 if (p.done) leash(h, hubCenter(), HUB_HALF);
                 else leash(h, arenaCenter(inDuel ? this.duel!.a.arena : p.arena), ARENA_HALF);
             }
+            // Дота прячет воскресшего под «неуязвимость у фонтана» до первого приказа: в бою так стоять нельзя.
+            h?.RemoveModifierByName("modifier_fountain_invulnerability");
             const fighting = h !== undefined && h.IsAlive() && !p.done && !inDuel;
             if (reorder) this.Aghanim(p);
             // Приручённый или исчезнувший крип для волны потерян, иначе раунд не кончится никогда.
@@ -823,7 +834,8 @@ export class GameMode {
             this.winner = best.id;
             this.phase = "over";
             this.Sync();
-            GameRules.SetGameWinner(best.team());
+            // Сначала показываем свою таблицу мест: стандартный экран Доты её закрывает.
+            Timers.CreateTimer(Config.resultsTime, () => GameRules.SetGameWinner(best.team()));
             return;
         }
         if (this.round % Config.tomesEvery === 0) this.CatchUp(alive);
@@ -874,11 +886,21 @@ export class GameMode {
     PlaceBet(id: PlayerID, target: PlayerID, amount: number) {
         const p = this.Get(id);
         const d = this.duel;
-        if (p === undefined || d === undefined || !this.betsOpen || !p.alive || p.bet > 0) return;
-        if (p === d.a || p === d.b || (target !== d.a.id && target !== d.b.id)) return;
-        const sum = clampBet(p.getGold(), amount);
+        if (p === undefined || d === undefined || !this.betsOpen || !p.alive || p === d.a || p === d.b) return;
+        if (amount === 0) {
+            // Передумал: пока ставки открыты, золото возвращается.
+            p.giveGold(p.bet);
+            p.bet = 0;
+            p.betOn = -1;
+            this.Sync();
+            return;
+        }
+        if (target !== d.a.id && target !== d.b.id) return;
+        // Добавлять можно только к своему бойцу; вместе — не больше половины золота.
+        if (p.bet > 0 && p.betOn !== target) return;
+        const sum = Math.min(Math.floor(amount), clampBet(p.getGold() + p.bet, 1e9) - p.bet);
         if (sum <= 0 || !p.spend(sum)) return;
-        p.bet = sum;
+        p.bet += sum;
         p.betOn = target;
         this.Sync();
     }
@@ -894,10 +916,27 @@ export class GameMode {
     ToastAll(text: string, value: number, name: string, who = -1) {
         CustomGameEventManager.Send_ServerToAllClients("ld_toast", { text, value, name, who });
     }
+    /** Прибавки чар на нужном уровне, чтобы показать их прямо на карточке. */
+    private CharmStats(p: PlayerState, name: string): string {
+        const tier = this.tiers[p.crafts];
+        const values = (GetAbilityKeyValuesByName(name) as Record<string, any> | undefined)?.["AbilityValues"] as Record<string, any> | undefined;
+        if (tier === undefined || values === undefined) return "";
+        const level = charmLevel(tier, name);
+        const out: string[] = [];
+        for (const [key, raw] of pairs(values)) {
+            const v = type(raw) === "table" ? raw["value"] : raw;
+            const steps = tostring(v ?? "").split(" ").filter(x => x !== "");
+            const n = tonumber(steps[Math.min(level, steps.length) - 1]);
+            if (n !== undefined && n !== 0) out.push(key + "=" + Math.floor(n * 100 + 0.5) / 100);
+        }
+        out.sort();
+        return out.join(";");
+    }
     SyncChoice(p: PlayerState) {
         const c = p.choice;
         CustomNetTables.SetTableValue("ld_choice", tostring(p.id), {
             kind: c?.kind ?? "none", options: c?.kind === "ban" ? p.banHero + "," + p.banAbility : (c?.options ?? []).join(","), left: p.queue.length, reroll: c?.reroll ?? false,
+            tier: p.crafts + 1, split: c?.split ?? 0, picked: (c?.picked ?? []).join(","), stats: c?.split !== undefined ? c.options.slice(c.split).map(n => this.CharmStats(p, n)).join("|") : "",
         });
     }
     Sync() {

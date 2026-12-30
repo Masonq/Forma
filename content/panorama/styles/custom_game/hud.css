@@ -63,7 +63,7 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 .LdPeekItem { width: 38px; height: 28px; margin-right: 3px; border-radius: 3px; background-color: #ffffff0d; }
 
 /* ---------- Окно выбора ---------- */
-#LdDim { width: 100%; height: 100%; background-color: #05070bd9; }
+#LdDim { width: 100%; height: 100%; background-color: gradient( linear, 0% 0%, 0% 100%, from( #131b26ff ), to( #05070bff ) ); }
 #LdChoice { horizontal-align: center; flow-children: down; background-color: #0c1016f0; border: 1px solid #ffffff17; border-radius: 12px; box-shadow: #000000b0 0px 8px 32px 0px; padding: 12px 14px 14px 14px; animation-name: LdIn; animation-duration: 0.2s; animation-timing-function: ease-out; }
 #LdChoiceHead { width: 100%; height: 38px; margin-bottom: 8px; }
 #LdChoiceTitle { font-size: 21px; font-weight: bold; margin-left: 4px; vertical-align: middle; }
@@ -76,24 +76,44 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 #LdOptions { flow-children: right-wrap; }
 .LdCard { overflow: clip; border-radius: 8px; border: 1px solid #ffffff17; background-color: #171d26f2; transition-property: brightness, transform, border-color; transition-duration: 0.12s; }
 
-.Pick { margin-top: 150px; width: 1074px; }
-.Pick #LdOptions { width: 1044px; }
-.Pick .LdCard { width: 202px; height: 76px; margin: 3px; animation-name: LdIn; animation-duration: 0.22s; animation-timing-function: ease-out; }
-.Pick.Four { width: 868px; }
-.Pick.Four #LdOptions { width: 838px; }
-.LdPickItem { width: 74px; height: 54px; margin-left: 9px; vertical-align: middle; border-radius: 5px; }
-.LdGlow { width: 240px; height: 240px; align: center center; blur: gaussian( 10 ); saturation: 1.3; }
-.LdGlowShade { width: 100%; height: 100%; background-color: gradient( linear, 0% 0%, 100% 0%, from( #0c101699 ), to( #0c1016e0 ) ); }
-.LdPickRow { flow-children: right; width: 100%; height: 100%; }
-.LdPickIcon { width: 58px; height: 58px; margin-left: 8px; vertical-align: middle; border-radius: 6px; }
-.LdPickText { flow-children: down; width: fill-parent-flow( 1.0 ); margin: 0px 6px 0px 9px; vertical-align: middle; }
-.LdPickName { font-size: 16px; font-weight: bold; line-height: 18px; max-height: 37px; text-overflow: ellipsis; }
-.LdBy { flow-children: right; margin-top: 4px; }
-.LdByFace { width: 17px; height: 17px; vertical-align: middle; }
-.LdByName { font-size: 13px; color: #c3cbd6; margin-left: 4px; width: 90px; white-space: nowrap; text-overflow: ellipsis; vertical-align: middle; }
-.Pick .LdCard:hover { border: 1px solid #f2f5f8; brightness: 1.25; }
+.Pick { margin-top: 152px; width: 894px; }
+.Pick #LdOptions { width: 864px; }
+.Pick .LdCard { width: 164px; height: 164px; margin: 4px; border-radius: 10px; border: 2px solid #00000000; box-shadow: #000000aa 0px 3px 10px 0px; animation-name: LdIn; animation-duration: 0.22s; animation-timing-function: ease-out; }
+.LdPickArt { width: 100%; height: 100%; }
+.LdPickFade { width: 100%; height: 86px; vertical-align: bottom; background-color: gradient( linear, 0% 0%, 0% 100%, from( #0c101600 ), color-stop( 0.55, #0c1016d0 ), to( #0c1016ff ) ); }
+.LdPickFoot { width: 100%; vertical-align: bottom; padding: 0px 8px 8px 8px; }
+.LdPickName { font-size: 18px; font-weight: bold; line-height: 20px; horizontal-align: center; text-align: center; text-shadow: 0px 1px 4px 3 #000000; }
+.LdPickOwner { width: 34px; height: 34px; margin-left: 5px; margin-top: 5px; }
+.LdUps { flow-children: right; horizontal-align: right; margin-top: 6px; margin-right: 6px; }
+.LdUp { width: 34px; height: 25px; margin-left: 3px; border-radius: 3px; box-shadow: #000000cc 0px 1px 4px 0px; }
+.Pick .LdCard.Own { border: 2px solid #ffce6b; }
+.Pick .LdCard:hover { border: 2px solid #f2f5f8; brightness: 1.25; }
 
-.Pick .LdCard.Own { border: 1px solid #ffce6b99; }
+/* Сбор нейтрального предмета: у инвентаря, героя не закрывает */
+#LdTier { visibility: collapse; }
+.Forge #LdTier { visibility: visible; font-size: 16px; color: #ffce6b; horizontal-align: center; vertical-align: middle; }
+.Forge #LdMore { visibility: collapse; }
+#LdChoice.Forge { width: 790px; horizontal-align: right; vertical-align: bottom; margin-top: 0px; margin-right: 24px; margin-bottom: 236px; }
+.Forge #LdOptions { width: 760px; flow-children: right; }
+.Forge.ShopOver { visibility: collapse; }
+.LdCol { flow-children: down; }
+.Things { width: 404px; margin-right: 12px; }
+.Charms { width: 344px; }
+.LdColHead { font-size: 15px; letter-spacing: 2px; color: #93a0b1; horizontal-align: center; margin-bottom: 4px; }
+.Pick.Forge .LdCard { width: 100%; height: 84px; margin: 3px 0px; flow-children: right; background-color: #ffffff0f; border: 2px solid #ffffff14; }
+.Pick.Forge .LdCard:hover { border: 2px solid #f2f5f8; background-color: #ffffff1f; brightness: 1.05; }
+.Pick.Forge .LdCard.Picked { border: 2px solid #ffce6b; background-color: #ffce6b2e; }
+.LdForgeArt { width: 88px; height: 64px; margin-left: 8px; border-radius: 6px; vertical-align: middle; }
+.Charms .LdForgeArt { width: 60px; height: 44px; }
+.LdForgeInfo { flow-children: down; width: fill-parent-flow( 1.0 ); padding: 0px 10px 0px 12px; vertical-align: middle; }
+.LdForgeTop { width: 100%; }
+.LdForgeName { font-size: 18px; font-weight: bold; max-width: 180px; white-space: nowrap; text-overflow: ellipsis; }
+.LdForgeKind { font-size: 13px; color: #ffce6b; horizontal-align: right; vertical-align: middle; }
+.LdForgeText { overflow: clip; font-size: 14px; line-height: 16px; max-height: 48px; color: #b9c3cf; width: 100%; margin-top: 2px; }
+.LdForgeText b, .LdForgeText .GameplayValues { color: #ffffff; }
+.LdForgeStat { font-size: 14px; line-height: 17px; color: #b9c3cf; width: 100%; white-space: nowrap; text-overflow: ellipsis; }
+.LdForgeStat b { color: #7fe08a; }
+.LdForgeStat.Bad b { color: #ff6b62; }
 
 .Hero { margin-top: 176px; width: 1290px; }
 .Hero .LdCard { width: 303px; height: 560px; margin: 6px; border-radius: 10px; animation-name: LdIn; animation-duration: 0.25s; animation-timing-function: ease-out; }
@@ -121,7 +141,7 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 #LdBanTitle { font-size: 26px; font-weight: bold; vertical-align: middle; }
 #LdBanned { flow-children: right; horizontal-align: right; vertical-align: middle; }
 .LdBanCell { width: 44px; height: 44px; margin-left: 6px; border-radius: 6px; background-color: #ffffff0d; border: 1px solid #ffffff17; }
-.LdBanFill { width: 100%; height: 100%; border-radius: 5px; saturation: 0.35; }
+.LdBanFill { width: 100%; height: 100%; border-radius: 5px; }
 #LdBanBody { flow-children: right; width: 100%; height: 780px; }
 #LdGroups { flow-children: right-wrap; width: 1100px; height: 780px; }
 .LdGroup { flow-children: down; width: 540px; margin-right: 10px; margin-bottom: 18px; }
@@ -134,7 +154,7 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 .LdFace:hover { brightness: 1.5; border: 1px solid #f2f5f8; }
 .LdCross { width: 160%; height: 3px; align: center center; background-color: #ff5f57; transform: rotateZ( -30deg ); visibility: collapse; }
 .Out .LdCross { visibility: visible; }
-.Out { saturation: 0; brightness: 0.5; }
+.Out .LdFaceArt, .Out .LdLookIcon { saturation: 0; brightness: 0.4; }
 #LdLook { width: 380px; height: 740px; margin-left: 20px; border-radius: 12px; overflow: clip; background-color: #171d26f2; border: 1px solid #ffffff17; }
 .LdLookHint { align: center center; width: 300px; text-align: center; font-size: 18px; color: #93a0b1; }
 .LdLookArt { width: 380px; height: 475px; }
@@ -154,67 +174,80 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 .LdLookAbility.Off { opacity: 0.55; }
 
 /* ---------- Дуэль ---------- */
-#LdDuel { margin-left: 16px; margin-top: 118px; width: 372px; flow-children: down; background-color: #0c1016f0; border: 1px solid #ffffff17; border-radius: 12px; box-shadow: #00000088 0px 4px 18px 0px; animation-name: LdSlide; animation-duration: 0.25s; animation-timing-function: ease-out; }
-#LdDuelHead { width: 100%; height: 38px; }
-#LdDuelTitle { font-size: 18px; font-weight: bold; margin-left: 14px; vertical-align: middle; }
-#LdDuelState { font-size: 15px; color: #93a0b1; horizontal-align: right; margin-right: 40px; vertical-align: middle; max-width: 200px; white-space: nowrap; text-overflow: ellipsis; }
+#LdDuel { margin-left: 16px; margin-top: 118px; width: 480px; flow-children: down; background-color: #0c1016f5; border: 1px solid #ffffff17; border-radius: 14px; overflow: clip; box-shadow: #000000aa 0px 6px 24px 0px; animation-name: LdSlide; animation-duration: 0.25s; animation-timing-function: ease-out; }
+#LdDuelHead { width: 100%; height: 42px; }
+#LdDuelTitle { font-size: 19px; font-weight: bold; letter-spacing: 2px; margin-left: 16px; vertical-align: middle; }
+#LdDuelState { font-size: 16px; color: #93a0b1; horizontal-align: right; margin-right: 44px; vertical-align: middle; max-width: 240px; white-space: nowrap; text-overflow: ellipsis; }
 .Live #LdDuelState { color: #ff8a3d; }
-#LdDuelArrow { font-size: 22px; color: #93a0b1; horizontal-align: right; margin-right: 14px; vertical-align: middle; }
-#LdDuelBody { flow-children: down; width: 100%; padding-bottom: 10px; }
-#LdVersus { width: 100%; height: 232px; }
-.LdSide { width: 50%; height: 100%; overflow: clip; }
-.SideA { border-top: 2px solid #ff5f57; }
-.SideB { horizontal-align: right; border-top: 2px solid #45b8ff; }
-.LdSideArt { width: 186px; height: 232px; horizontal-align: center; }
-.LdSideFade { width: 100%; height: 100%; background-color: gradient( linear, 0% 0%, 0% 100%, from( #0c101600 ), color-stop( 0.32, #0c101699 ), to( #0c1016ff ) ); }
-.LdSideInfo { flow-children: down; vertical-align: bottom; width: 100%; padding: 0px 9px; }
-.LdSideName { font-size: 16px; font-weight: bold; width: 166px; white-space: nowrap; text-overflow: ellipsis; text-shadow: 0px 1px 3px 2 #000000; }
-.LdHp { width: 100%; height: 17px; margin-top: 4px; border-radius: 3px; background-color: #000000b0; }
-.LdHpFill { width: 100%; height: 100%; border-radius: 3px; transition-property: width; transition-duration: 0.12s; }
-.SideA .LdHpFill { background-color: #ff5f57; }
-.SideB .LdHpFill { background-color: #2b8fcf; }
-.LdHpText { font-size: 13px; font-weight: bold; align: center center; text-shadow: 0px 1px 2px 1 #000000aa; }
-.LdMp { width: 100%; height: 4px; margin-top: 2px; border-radius: 2px; background-color: #000000b0; }
-.LdMpFill { width: 100%; height: 100%; border-radius: 2px; background-color: #8fb4ff; }
-.LdSideRow { flow-children: right; margin-top: 5px; height: 24px; }
-.LdSideIcon { width: 24px; height: 24px; margin-right: 4px; border-radius: 3px; }
-.LdSideItem { width: 26px; height: 19px; margin-right: 2px; border-radius: 2px; background-color: #ffffff12; }
-.LdBackFace { width: 19px; height: 19px; vertical-align: middle; }
-.LdBackSum { font-size: 13px; color: #ffce6b; margin: 0px 6px 0px 2px; vertical-align: middle; }
-.LdSide.Lost { saturation: 0; brightness: 0.5; }
-.LdAghs { flow-children: down; margin-left: 8px; margin-top: 8px; }
-.LdAgh { width: 30px; height: 22px; margin-bottom: 4px; border-radius: 3px; saturation: 0; brightness: 0.35; }
-.LdAgh.On { saturation: 1; brightness: 1.1; box-shadow: #45b8ffaa 0px 0px 6px 0px; }
+#LdDuelArrow { font-size: 24px; color: #93a0b1; horizontal-align: right; margin-right: 16px; vertical-align: middle; }
+#LdDuelBody { flow-children: down; width: 100%; padding-bottom: 14px; }
+.LdSide { width: 100%; height: 158px; padding: 8px 14px 6px 14px; transition-property: brightness; transition-duration: 0.2s; }
+.LdSide.Lost { saturation: 0; brightness: 0.45; }
+.LdSideInfo { flow-children: down; width: 266px; vertical-align: middle; }
+.LdSideTop { flow-children: right; width: 100%; height: 68px; }
+.LdSideFace { width: 112px; height: 64px; border-radius: 6px; overflow: clip; }
+.LdSideArt { width: 114px; height: 64px; }
+.SideA .LdSideFace { border-left: 4px solid #f0605a; }
+.SideB .LdSideFace { border-left: 4px solid #3ea4e6; }
+.LdSideLevel { font-size: 15px; font-weight: bold; width: 26px; height: 26px; text-align: center; padding-top: 4px; border-radius: 50%; background-color: #0c1016e0; border: 1px solid #ffce6b; color: #ffce6b; horizontal-align: right; vertical-align: bottom; margin: 0px 3px 3px 0px; }
+.LdSideBars { flow-children: down; width: 144px; margin-left: 10px; }
+.LdSideName { font-size: 17px; font-weight: bold; width: 144px; max-width: 144px; white-space: nowrap; text-overflow: ellipsis; }
+.LdHp { width: 100%; height: 20px; margin-top: 5px; border-radius: 4px; background-color: #000000c0; }
+.LdHpFill { width: 100%; height: 100%; border-radius: 4px; background-color: gradient( linear, 0% 0%, 0% 100%, from( #63c455 ), to( #3c8a34 ) ); transition-property: width; transition-duration: 0.12s; }
+.LdHpText { font-size: 14px; font-weight: bold; align: center center; text-shadow: 0px 1px 2px 2 #000000cc; }
+.LdMp { width: 100%; height: 6px; margin-top: 4px; border-radius: 3px; background-color: #000000c0; }
+.LdMpFill { width: 100%; height: 100%; border-radius: 3px; background-color: #6d93f0; }
+.LdSideRow { flow-children: right; width: 100%; height: 40px; margin-top: 4px; }
+.LdSideIcon { width: 39px; height: 39px; margin-right: 4px; border-radius: 5px; }
+.LdSideItems { flow-children: right; }
+.LdSideItem { width: 31px; height: 23px; margin-right: 2px; margin-top: 3px; border-radius: 3px; background-color: #ffffff14; }
+.LdAghs { flow-children: right; margin-left: 4px; margin-top: 3px; }
+.LdAgh { width: 31px; height: 23px; margin-right: 2px; border-radius: 3px; visibility: collapse; }
+.LdAgh.On { visibility: visible; box-shadow: #45b8ffaa 0px 0px 8px 0px; }
 .LdNone { saturation: 0; brightness: 0.3; }
-.LdUps { flow-children: right; vertical-align: bottom; margin-left: 9px; margin-bottom: 11px; }
-.LdUp { width: 24px; height: 18px; margin-left: 2px; border-radius: 2px; box-shadow: #000000cc 0px 1px 4px 0px; }
-#LdVs { font-size: 20px; font-weight: bold; horizontal-align: center; margin-top: 60px; width: 40px; height: 40px; border-radius: 50%; background-color: #0c1016; border: 1px solid #ffffff33; text-align: center; padding-top: 7px; }
 
-#LdStake { flow-children: down; width: 100%; padding: 10px 12px 0px 12px; }
-.LdStakeRow { width: 100%; }
-#LdStakeLabel { font-size: 16px; color: #93a0b1; vertical-align: middle; }
-#LdStakeSum { font-size: 24px; font-weight: bold; color: #ffce6b; horizontal-align: right; }
-#LdChips { flow-children: right; width: 100%; margin-top: 4px; margin-bottom: 8px; }
-.LdChip { width: 83px; height: 32px; margin-right: 4px; border-radius: 6px; background-color: #ffffff14; }
-.LdChip Label { font-size: 15px; font-weight: bold; align: center center; }
-.LdChip:hover { background-color: #ffffff30; }
-.LdBet { width: 169px; height: 40px; border-radius: 6px; transition-property: brightness; transition-duration: 0.12s; }
-.LdBet Label { font-size: 16px; font-weight: bold; align: center center; width: 154px; text-align: center; white-space: nowrap; text-overflow: ellipsis; color: #0c1016; }
-.BetA { background-color: #ff5f57; }
-.BetB { background-color: #45b8ff; horizontal-align: right; }
-.LdBet:hover { brightness: 1.25; }
-.LdBet.Off { saturation: 0.25; brightness: 0.45; }
-#LdDuelNote { font-size: 16px; color: #ffce6b; horizontal-align: center; text-align: center; margin: 10px 12px 0px 12px; }
-#LdWatch { width: 346px; margin: 10px 12px 0px 12px; }
-#LdHistory { flow-children: right; margin: 8px 12px 0px 12px; }
-.LdPastFace { width: 24px; height: 24px; margin-right: 6px; opacity: 0.7; }
+#LdMiddle { width: 100%; height: 40px; }
+#LdPot { width: 452px; height: 26px; horizontal-align: center; vertical-align: middle; border-radius: 6px; overflow: clip; flow-children: right; }
+#LdPotA { width: 50%; height: 100%; background-color: #d8403c; transition-property: width; transition-duration: 0.25s; }
+#LdPotB { width: fill-parent-flow( 1.0 ); height: 100%; background-color: #2380c4; }
+#LdPotAText { font-size: 17px; font-weight: bold; margin-left: 10px; vertical-align: middle; }
+#LdPotBText { font-size: 17px; font-weight: bold; margin-right: 10px; horizontal-align: right; vertical-align: middle; }
+#LdVs { font-size: 17px; font-weight: bold; align: center center; width: 40px; height: 40px; border-radius: 50%; background-color: #0c1016; border: 2px solid #ffce6b; color: #ffce6b; text-align: center; padding-top: 8px; }
+
+.LdBetBox { flow-children: down; width: 172px; horizontal-align: right; vertical-align: middle; }
+.LdBtnText { font-size: 17px; font-weight: bold; align: center center; white-space: nowrap; }
+.LdStepRow { width: 100%; height: 40px; border-radius: 8px; background-color: #00000080; }
+.LdStep { width: 40px; height: 40px; border-radius: 8px; background-color: #ffffff1f; }
+.LdStep .LdBtnText { font-size: 25px; }
+.LdStep.Plus { horizontal-align: right; }
+.LdStep:hover, .LdMax:hover { background-color: #ffffff40; }
+.LdStepSum { font-size: 22px; font-weight: bold; color: #ffce6b; align: center center; }
+.LdMax { width: 100%; height: 36px; margin-top: 6px; border-radius: 8px; background-color: #ffffff1f; }
+.LdGo { width: 100%; height: 48px; margin-top: 6px; border-radius: 8px; }
+.LdGo .LdBtnText { font-size: 18px; }
+.SideA .LdGo { background-color: gradient( linear, 0% 0%, 0% 100%, from( #f0605a ), to( #c93a37 ) ); }
+.SideB .LdGo { background-color: gradient( linear, 0% 0%, 0% 100%, from( #3ea4e6 ), to( #1f74b3 ) ); }
+.LdGo:hover { brightness: 1.25; }
+.LdGo:active { brightness: 0.8; }
+.LdGo.Off { saturation: 0.3; brightness: 0.4; }
+.LdFans { flow-children: right-wrap; width: 172px; horizontal-align: right; vertical-align: middle; }
+.LdFan { flow-children: right; width: 82px; height: 32px; margin: 1px; border-radius: 6px; background-color: #ffffff12; }
+.LdFan.Me { background-color: #ffce6b40; }
+.LdBackFace { width: 26px; height: 26px; margin-left: 3px; vertical-align: middle; }
+.LdFanSum { font-size: 15px; font-weight: bold; color: #ffce6b; margin-left: 5px; vertical-align: middle; }
+#LdNoteRow { flow-children: right; horizontal-align: center; margin-top: 10px; }
+#LdUndo { height: 28px; margin-left: 10px; padding: 0px 10px; border-radius: 6px; background-color: #ffffff1c; vertical-align: middle; }
+#LdUndo Label { font-size: 15px; vertical-align: middle; }
+#LdUndo:hover { background-color: #ffffff3c; }
+#LdDuelNote { font-size: 18px; font-weight: bold; color: #ffce6b; horizontal-align: center; text-align: center; vertical-align: middle; }
+#LdWatch { width: 452px; height: 44px; margin: 12px 14px 0px 14px; }
 
 /* ---------- Урон ---------- */
 #LdRight { flow-children: down; horizontal-align: right; margin-right: 16px; margin-top: 118px; width: 286px; }
 #LdKit { width: 100%; flow-children: down; background-color: #0c1016f0; border: 1px solid #ffffff17; border-radius: 12px; padding: 9px 11px 11px 11px; margin-bottom: 10px; }
 #LdKitHint { font-size: 15px; font-weight: bold; color: #93a0b1; }
-#LdOrder { flow-children: right; margin-top: 7px; height: 40px; }
-.LdOrderCell { width: 40px; height: 40px; margin-right: 4px; border-radius: 5px; border: 1px solid #ffffff17; transition-property: brightness, transform; transition-duration: 0.1s; }
+#LdOrder { flow-children: right; margin-top: 8px; height: 48px; }
+.LdOrderCell { width: 48px; height: 48px; margin-right: 4px; border-radius: 5px; border: 1px solid #ffffff17; transition-property: brightness, transform; transition-duration: 0.1s; }
 .LdOrderIcon { width: 100%; height: 100%; border-radius: 4px; }
 .LdOrderCell:hover { brightness: 1.4; }
 .LdOrderCell.Held { border: 2px solid #ffce6b; transform: translateY( -3px ); }
@@ -241,8 +274,9 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 .LdDmgPart { font-size: 13px; color: #93a0b1; width: 40px; text-align: right; margin-right: 7px; vertical-align: middle; }
 
 /* ---------- Лента ---------- */
-#LdFeed { vertical-align: bottom; margin-left: 16px; margin-bottom: 290px; flow-children: down; }
-.LdNews { flow-children: right; height: 32px; margin-top: 5px; padding: 0px 13px 0px 7px; border-radius: 16px; background-color: #0c1016d0; animation-name: LdSlide; animation-duration: 0.22s; animation-timing-function: ease-out; transition-property: opacity; transition-duration: 0.4s; }
+#LdFeed { horizontal-align: left; vertical-align: bottom; margin-left: 16px; margin-bottom: 344px; flow-children: down; }
+.LdNews.Old { visibility: collapse; }
+.LdNews { flow-children: right; height: 34px; margin-top: 5px; padding: 0px 13px 0px 7px; border-radius: 16px; background-color: #0c1016d0; animation-name: LdSlide; animation-duration: 0.22s; animation-timing-function: ease-out; transition-property: opacity; transition-duration: 0.4s; }
 .LdNews.Gone { opacity: 0; }
 .LdNewsFace { width: 22px; height: 22px; vertical-align: middle; }
 .LdNewsText { font-size: 15px; margin-left: 7px; color: #cdd5df; vertical-align: middle; }
@@ -252,7 +286,24 @@ Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun Ne
 .LdNews.Bad { background-color: #4a1a1ae6; }
 
 /* ---------- Финал ---------- */
-#LdOver { width: 100%; height: 100%; background-color: #05070bcc; }
-#LdOverTitle { font-size: 26px; letter-spacing: 6px; text-transform: uppercase; color: #ffce6b; horizontal-align: center; margin-top: 210px; }
-#LdOverHero { width: 384px; height: 480px; align: center center; border-radius: 14px; }
-#LdOverName { font-size: 52px; font-weight: bold; horizontal-align: center; vertical-align: bottom; margin-bottom: 190px; }
+
+/* Итоги матча */
+#LdOver { width: 100%; height: 100%; background-color: #05070be0; }
+#LdOverMine { font-size: 44px; font-weight: bold; horizontal-align: center; margin-top: 170px; }
+#LdOverBody { flow-children: right; horizontal-align: center; margin-top: 250px; }
+#LdOverBest { width: 416px; height: 520px; margin-right: 20px; border-radius: 14px; overflow: clip; border: 2px solid #ffce6b; }
+#LdOverHero { width: 416px; height: 520px; }
+#LdOverFade { width: 100%; height: 200px; vertical-align: bottom; background-color: gradient( linear, 0% 0%, 0% 100%, from( #0c101600 ), to( #0c1016ff ) ); }
+#LdOverText { flow-children: down; vertical-align: bottom; margin-left: 22px; margin-bottom: 18px; }
+#LdOverTitle { font-size: 18px; letter-spacing: 3px; text-transform: uppercase; color: #ffce6b; }
+#LdOverName { font-size: 34px; font-weight: bold; }
+#LdOverTable { flow-children: down; width: 720px; }
+.LdOverRow { flow-children: right; width: 100%; height: 60px; margin-bottom: 6px; border-radius: 9px; background-color: #0c1016f0; border: 1px solid #ffffff17; }
+.LdOverRow.Me { background-color: #1d2a3a; border: 1px solid #ffffff60; }
+.LdOverPlace { font-size: 24px; font-weight: bold; width: 48px; text-align: center; vertical-align: middle; color: #93a0b1; }
+.First .LdOverPlace { color: #ffce6b; }
+.LdOverFace { width: 82px; height: 46px; border-radius: 5px; vertical-align: middle; }
+.LdOverNick { font-size: 20px; font-weight: bold; width: 210px; margin-left: 14px; vertical-align: middle; white-space: nowrap; text-overflow: ellipsis; }
+.LdOverSkills { flow-children: right; width: 234px; vertical-align: middle; }
+.LdOverSkill { width: 34px; height: 34px; margin-right: 4px; border-radius: 4px; }
+.LdOverGold { font-size: 20px; font-weight: bold; width: 100px; text-align: right; color: #ffce6b; vertical-align: middle; }

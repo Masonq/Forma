@@ -1,6 +1,6 @@
 /** Общие типы сервера и интерфейса. */
 type GamePhase = "ban" | "hero" | "prep" | "fight" | "over";
-type ChoiceKind = "ban" | "hero" | "ability" | "remove" | "artifact" | "charm";
+type ChoiceKind = "ban" | "hero" | "ability" | "remove" | "craft";
 
 interface GameStateTable {
     phase: GamePhase;
@@ -46,6 +46,11 @@ interface ChoiceTable {
     options: string;
     left: number;
     reroll: boolean;
+    /** Сбор нейтрального предмета: разряд, сколько первых вариантов — артефакты (дальше чары), что уже отмечено и прибавки чар ("ключ=число;…" через "|"). */
+    tier: number;
+    split: number;
+    picked: string;
+    stats: string;
 }
 interface DamageTable {
     /** "источник:урон" через запятую, по убыванию. */

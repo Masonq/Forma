@@ -32,25 +32,20 @@
                 <Label id="LdDuelArrow" text="–" />
             </Button>
             <Panel id="LdDuelBody" hittest="false">
-                <Panel id="LdVersus" hittest="false">
-                    <Panel id="LdSideA" class="LdSide SideA" hittest="false" />
-                    <Panel id="LdSideB" class="LdSide SideB" hittest="false" />
+                <Panel id="LdSideA" class="LdSide SideA" hittest="false" />
+                <Panel id="LdMiddle" hittest="false">
+                    <Panel id="LdPot" hittest="false">
+                        <Panel id="LdPotA" hittest="false"><Label id="LdPotAText" /></Panel>
+                        <Panel id="LdPotB" hittest="false"><Label id="LdPotBText" /></Panel>
+                    </Panel>
                     <Label id="LdVs" text="VS" />
                 </Panel>
-                <Panel id="LdStake" hittest="false">
-                    <Panel class="LdStakeRow">
-                        <Label id="LdStakeLabel" text="#ld_stake" />
-                        <Label id="LdStakeSum" />
-                    </Panel>
-                    <Panel id="LdChips" />
-                    <Panel class="LdStakeRow">
-                        <Button id="LdBetA" class="LdBet BetA"><Label id="LdBetAText" /></Button>
-                        <Button id="LdBetB" class="LdBet BetB"><Label id="LdBetBText" /></Button>
-                    </Panel>
+                <Panel id="LdSideB" class="LdSide SideB" hittest="false" />
+                <Panel id="LdNoteRow" hittest="false">
+                    <Label id="LdDuelNote" />
+                    <Button id="LdUndo" class="Hidden"><Label text="#ld_undo" /></Button>
                 </Panel>
-                <Label id="LdDuelNote" />
                 <Button id="LdWatch" class="LdBtn Hidden"><Label id="LdWatchText" /></Button>
-                <Panel id="LdHistory" hittest="false" />
             </Panel>
         </Panel>
 
@@ -87,6 +82,7 @@
         <Panel id="LdChoice" class="Hidden">
             <Panel id="LdChoiceHead">
                 <Label id="LdChoiceTitle" />
+                <Label id="LdTier" />
                 <Label id="LdMore" />
                 <Button id="LdReroll" class="LdBtn"><Label text="#ld_reroll" /></Button>
                 <Button id="LdHide" class="LdBtn Quiet"><Label text="#ld_hide" /></Button>
@@ -98,9 +94,18 @@
         <Panel id="LdFeed" hittest="false" />
 
         <Panel id="LdOver" class="Hidden" hittest="false">
-            <Label id="LdOverTitle" text="#ld_winner" />
-            <Image id="LdOverHero" />
-            <Label id="LdOverName" />
+            <Label id="LdOverMine" />
+            <Panel id="LdOverBody" hittest="false">
+                <Panel id="LdOverBest" hittest="false">
+                    <Image id="LdOverHero" />
+                    <Panel id="LdOverFade" hittest="false" />
+                    <Panel id="LdOverText" hittest="false">
+                        <Label id="LdOverTitle" text="#ld_winner" />
+                        <Label id="LdOverName" />
+                    </Panel>
+                </Panel>
+                <Panel id="LdOverTable" hittest="false" />
+            </Panel>
         </Panel>
     </Panel>
 </root>

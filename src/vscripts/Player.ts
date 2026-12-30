@@ -1,6 +1,9 @@
 import { Config } from "./logic/config";
 
 export interface Choice {
+    /** Сбор предмета: сколько первых вариантов — артефакты, и что отмечено в каждом столбце. */
+    split?: number;
+    picked?: [string, string];
     kind: ChoiceKind;
     options: string[];
     reroll: boolean;
@@ -26,7 +29,6 @@ export class PlayerState {
     /** Осколки и сколько нейтральных предметов уже собрано. */
     shards = 0;
     crafts = 0;
-    artifact = "";
     /** Сколько выборов способности уже выдано за раунды. */
     granted = 0;
     /** Очередь выборов, показываем по одному. */
