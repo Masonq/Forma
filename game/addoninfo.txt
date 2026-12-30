@@ -1,0 +1,9 @@
+"AddonInfo"
+{
+	"maps"			"last_draft"
+	"IsPlayable"	"1"
+	"last_draft"
+	{
+		"MaxPlayers"	"8"
+	}
+}

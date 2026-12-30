@@ -1,0 +1,4 @@
+{ "extends": "../src/vscripts/tsconfig.json",
+  "compilerOptions": { "rootDir": "../src/vscripts", "outDir": "/tmp/ld_test", "types": ["@moddota/dota-lua-types/normalized"] },
+  "tstl": { "luaTarget": "5.1", "sourceMapTraceback": false },
+  "include": ["../src/vscripts/**/*.ts", "../src/common/**/*.ts"] }

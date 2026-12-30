@@ -1,0 +1,26 @@
+<root>
+    <scripts>
+        <include src="file://{resources}/scripts/custom_game/loading.js" />
+    </scripts>
+    <styles>
+        <include src="s2r://panorama/styles/dotastyles.css" />
+        <include src="file://{resources}/styles/custom_game/loading.css" />
+    </styles>
+    <Panel hittest="false" class="LsRoot">
+        <Panel id="LsArt" hittest="false" />
+        <Panel id="LsShade" hittest="false" />
+        <Panel id="LsLeft" hittest="false">
+            <Label id="LsName" text="#ld_load_name" />
+            <Label id="LsSub" text="#ld_load_sub" />
+        </Panel>
+        <Panel id="LsPlayers" hittest="false" />
+        <Panel id="LsBottom" hittest="false">
+            <Label id="LsTip" />
+            <Panel id="LsLine" hittest="false">
+                <Label id="LsWait" />
+                <Label id="LsTime" text="0:00" />
+            </Panel>
+            <Panel id="LsBar" hittest="false"><Panel id="LsFill" hittest="false" /></Panel>
+        </Panel>
+    </Panel>
+</root>

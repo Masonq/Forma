@@ -1,0 +1,30 @@
+.LsRoot { width: 100%; height: 100%; background-color: #0c1016; }
+Label { color: #f2f5f8; font-family: Radiance, FZLanTingHei-R-GBK, TH Sarabun New, YDYGO 540, Gulim, MingLiU; }
+@keyframes 'LsDrift' { 0% { transform: scale3d( 1.0, 1.0, 1 ); } 100% { transform: scale3d( 1.09, 1.09, 1 ); } }
+@keyframes 'LsIn' { 0% { opacity: 0; transform: translateX( 40px ); } 100% { opacity: 1; transform: translateX( 0px ); } }
+@keyframes 'LsBlink' { 0% { opacity: 1; } 50% { opacity: 0.4; } 100% { opacity: 1; } }
+
+#LsArt { width: 100%; height: 100%; background-image: url("file://{images}/custom_game/loading.png"); background-size: cover; background-position: 50% 50%; background-repeat: no-repeat; animation-name: LsDrift; animation-duration: 50s; animation-timing-function: ease-out; animation-fill-mode: forwards; }
+#LsShade { width: 100%; height: 100%; background-color: gradient( linear, 0% 0%, 0% 100%, from( #0c101640 ), color-stop( 0.6, #0c101600 ), to( #0c1016f5 ) ); }
+
+#LsLeft { flow-children: down; margin-left: 70px; margin-top: 60px; }
+#LsName { font-size: 62px; font-weight: bold; letter-spacing: 3px; line-height: 66px; text-shadow: 0px 3px 10px 3 #000000; }
+#LsSub { font-size: 23px; color: #ffce6b; margin-top: 4px; text-shadow: 0px 1px 4px 3 #000000; }
+
+#LsPlayers { flow-children: down; horizontal-align: right; vertical-align: middle; margin-right: 60px; margin-bottom: 60px; }
+.LsRow { flow-children: right; width: 330px; height: 66px; margin-top: 8px; border-radius: 8px; overflow: clip; background-color: #0c1016d9; border: 1px solid #ffffff17; animation-name: LsIn; animation-duration: 0.3s; animation-timing-function: ease-out; }
+.LsMark { width: 5px; height: 100%; }
+.LsFace { width: 46px; height: 46px; margin-left: 11px; vertical-align: middle; border-radius: 6px; }
+.LsBody { flow-children: down; margin-left: 13px; vertical-align: middle; }
+.LsNick { font-size: 19px; font-weight: bold; width: 235px; white-space: nowrap; text-overflow: ellipsis; }
+.LsState { font-size: 15px; color: #ff8a3d; animation-name: LsBlink; animation-duration: 1.6s; animation-iteration-count: infinite; }
+.LsRow.Ok .LsState { color: #6fe0a0; animation-name: none; }
+.LsRow.Off { saturation: 0; opacity: 0.6; }
+
+#LsBottom { flow-children: down; vertical-align: bottom; horizontal-align: center; width: 1100px; margin-bottom: 46px; }
+#LsTip { font-size: 21px; horizontal-align: center; text-align: center; color: #dfe5ec; text-shadow: 0px 1px 4px 3 #000000; }
+#LsLine { width: 100%; margin-top: 18px; height: 28px; }
+#LsWait { font-size: 18px; color: #93a0b1; vertical-align: middle; }
+#LsTime { font-size: 20px; font-weight: bold; horizontal-align: right; vertical-align: middle; }
+#LsBar { width: 100%; height: 5px; margin-top: 6px; border-radius: 3px; background-color: #ffffff24; }
+#LsFill { height: 100%; width: 0%; border-radius: 3px; background-color: #f2f5f8; transition-property: width; transition-duration: 0.4s; }

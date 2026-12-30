@@ -1,0 +1,126 @@
+import { Config } from "./logic/config";
+
+export interface Choice {
+    kind: ChoiceKind;
+    options: string[];
+    reroll: boolean;
+}
+
+export class PlayerState {
+    alive = true;
+    aegis = Config.startAegis;
+    place = 0;
+    duels = 0;
+    /** Закончил текущий раунд. */
+    done = true;
+    hero = "";
+    /** Что запретил в начале матча. */
+    banHero = "";
+    banAbility = "";
+    abilities: string[] = [];
+    slots = Config.baseAbilitySlots;
+    /** Уже стоит на площади: второй раз туда не переносим. */
+    atHub = false;
+    /** Способности, уже открытые посохом или осколком. */
+    opened: string[] = [];
+    /** Осколки и сколько нейтральных предметов уже собрано. */
+    shards = 0;
+    crafts = 0;
+    artifact = "";
+    /** Сколько выборов способности уже выдано за раунды. */
+    granted = 0;
+    /** Очередь выборов, показываем по одному. */
+    queue: ChoiceKind[] = [];
+    choice?: Choice;
+    /** Нажал «Готов» на площади. */
+    ready = false;
+    /** Урон за раунд по источникам. */
+    dealt: Record<string, number> = {};
+    taken: Record<string, number> = {};
+    hurt = false;
+    bet = 0;
+    betOn = -1;
+    creeps: CDOTA_BaseNPC[] = [];
+
+    constructor(public id: PlayerID, public arena: number) {}
+
+    readonly bot: boolean = false;
+    name(): string {
+        return "";
+    }
+    team(): DotaTeam {
+        return PlayerResource.GetTeam(this.id);
+    }
+    worth(): number {
+        return PlayerResource.GetNetWorth(this.id);
+    }
+
+    /** Меняем заготовку на выбранного героя. */
+    swapHero(name: string): CDOTA_BaseNPC_Hero {
+        const old = this.unit;
+        const hero = PlayerResource.ReplaceHeroWith(this.id, name, Config.startGold, 0);
+        if (old !== undefined && !old.IsNull() && old !== hero) UTIL_Remove(old);
+        return hero;
+    }
+    get unit(): CDOTA_BaseNPC_Hero | undefined {
+        return this.getUnit();
+    }
+    protected getUnit(): CDOTA_BaseNPC_Hero | undefined {
+        const h = PlayerResource.GetSelectedHeroEntity(this.id);
+        return h !== undefined && !h.IsNull() ? h : undefined;
+    }
+    getGold(): number {
+        return PlayerResource.GetGold(this.id);
+    }
+    giveGold(amount: number) {
+        PlayerResource.ModifyGold(this.id, amount, true, ModifyGoldReason.UNSPECIFIED);
+    }
+    spend(amount: number): boolean {
+        if (this.getGold() < amount) return false;
+        PlayerResource.SpendGold(this.id, amount, ModifyGoldReason.PURCHASE_ITEM);
+        return true;
+    }
+}
+
+/** Бот без места в лобби: герой, кошелёк и имя живут прямо здесь. */
+export class BotState extends PlayerState {
+    override readonly bot = true;
+    gold = Config.startGold;
+    /** Потрачено на вещи: вместе с кошельком это общая стоимость. */
+    spent = 0;
+    pickAt = 0;
+    betAt = 0;
+    private hero0?: CDOTA_BaseNPC_Hero;
+
+    constructor(id: PlayerID, arena: number, private title: string, private side: DotaTeam) {
+        super(id, arena);
+    }
+    override name() {
+        return this.title;
+    }
+    override team() {
+        return this.side;
+    }
+    override worth() {
+        return this.gold + this.spent;
+    }
+    override swapHero(name: string) {
+        const h = CreateUnitByName(name, Vector(0, 0, 256), true, undefined, undefined, this.side) as CDOTA_BaseNPC_Hero;
+        this.hero0 = h;
+        return h;
+    }
+    protected override getUnit() {
+        return this.hero0 !== undefined && !this.hero0.IsNull() ? this.hero0 : undefined;
+    }
+    override getGold() {
+        return this.gold;
+    }
+    override giveGold(amount: number) {
+        this.gold += amount;
+    }
+    override spend(amount: number) {
+        if (this.gold < amount) return false;
+        this.gold -= amount;
+        return true;
+    }
+}
