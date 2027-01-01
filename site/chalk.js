@@ -148,6 +148,9 @@
   boards.forEach(b => io.observe(b.el));
   new ResizeObserver(() => boards.forEach(b => b.fit())).observe(document.body);
 
+  const foot = document.querySelector('.ledge-foot');
+  new IntersectionObserver(e => document.documentElement.classList.toggle('end', e[0].isIntersecting)).observe(foot);
+
   const root = document.documentElement, btn = document.querySelector('.burger');
   const menu = on => { root.classList.toggle('menu', on); btn.setAttribute('aria-expanded', on); btn.setAttribute('aria-label', on ? 'Закрыть меню' : 'Меню'); };
   btn.addEventListener('click', () => menu(!root.classList.contains('menu')));
