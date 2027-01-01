@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="{{html_lang}}" data-open="{{menu_open}}" data-close="{{menu_close}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>{{title}}</title>
+<meta name="description" content="{{desc}}">
+<meta name="robots" content="noindex, nofollow">
+{{alternates}}
+<meta name="theme-color" content="#0d2019">
+<meta property="og:type" content="profile">
+<meta property="og:title" content="{{name}}">
+<meta property="og:description" content="{{og_desc}}">
+<meta property="og:image" content="https://patokov.89-208-113-147.sslip.io/img/{{og_img}}">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="img/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="img/icon-180.png">
+<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"{{name}}","alternateName":"Vladimir V. Patokov","jobTitle":"{{role}}","homeLocation":{"@type":"City","name":"Belgrade"},"worksFor":{"@type":"EducationalOrganization","name":"CyberLogiQ","url":"https://cyberlogiq.tech/"},"knowsLanguage":["ru","en","fr","sr"],"sameAs":["https://cyberlogiq.tech/founders","https://t.me/cyberlogiq","https://www.instagram.com/cyberlogiqmath/"]}</script>
+<link rel="preload" href="fonts/playfair-display-{{font}}-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>try{history.scrollRestoration="manual";var n=performance.getEntriesByType("navigation")[0];if(location.hash){window.goTo=n&&n.type==="reload"?"":location.hash;history.replaceState(null,"",location.pathname+location.search)}}catch(e){}</script>
+<script>document.documentElement.classList.add("js");addEventListener("error",function(){document.documentElement.classList.remove("js")},true)</script>
+<link rel="stylesheet" href="style.css?v=__V__">
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></symbol>
+  <symbol id="i-tg" viewBox="0 0 24 24"><path d="M15 10l-4 4l6 6l4 -16l-18 7l4 2l2 6l3 -4"/></symbol>
+  <symbol id="i-wa" viewBox="0 0 24 24"><path d="M3 21l1.65 -3.8a9 9 0 1 1 3.4 2.9l-5.05 .9"/><path d="M9 10a.5 .5 0 0 0 1 0v-1a.5 .5 0 0 0 -1 0v1a5 5 0 0 0 5 5h1a.5 .5 0 0 0 0 -1h-1a.5 .5 0 0 0 0 1"/></symbol>
+  <symbol id="i-mail" viewBox="0 0 24 24"><path d="m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7"/><rect x="2" y="4" width="20" height="16" rx="2"/></symbol>
+</svg>
+
+<header class="bar wrap">
+  <a class="logo" href="#top">{{logo}}</a>
+  <nav class="nav" id="nav" aria-label="{{a_nav}}">
+    <a href="#about">{{about}}</a>
+    <a href="#lessons">{{lessons}}</a>
+    <a href="#results">{{results}}</a>
+    <a href="#problem">{{problem}}</a>
+    <a class="m" href="#projects">{{projects}}</a>
+    <a class="m" href="#press">{{press}}</a>
+    <a href="#contacts">{{contacts}}</a>
+  </nav>
+  <div class="lang" aria-label="{{a_lang}}">{{switch}}</div>
+  <button class="burger" type="button" aria-label="{{menu_open}}" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button>
+</header>
+
+<main id="top">
+  <section class="hero">
+    <canvas class="fx" aria-hidden="true"></canvas>
+    <div class="wrap hero-in">
+      <div class="hero-text">
+        <h1><span class="ln">{{first}}</span><br><span class="ln">{{last}}</span></h1>
+        <hr class="tick">
+        <p class="role">{{role}}</p>
+        <a class="btn" href="https://wa.me/381611330267" target="_blank" rel="noopener">{{write}}</a>
+      </div>
+      <canvas class="fig fig-sphere" data-fig="sphere" role="img" aria-label="{{a_sphere}}"></canvas>
+      <div class="ledge ledge-hero" aria-hidden="true"><i class="rest"></i></div>
+      <a class="stat" href="#results">
+        <b><i class="count">13</i> {{of}} 13</b>
+        <span>{{stat}}</span>
+        <hr class="tick">
+      </a>
+    </div>
+  </section>
+
+  <section class="wrap projects" id="projects">
+    <h2>{{projects}}</h2>
+    <hr class="tick">
+    <div class="cards">
+      <a class="card" href="https://cyberlogiq.tech/" target="_blank" rel="noopener">
+        <h3>CyberLogiQ</h3>
+        <canvas class="fig" data-fig="lattice" aria-hidden="true"></canvas>
+        <p>{{p1}}</p>
+      </a>
+      <a class="card" href="https://teslaazimov.rs/" target="_blank" rel="noopener">
+        <h3 class="nb">{{p2name}}</h3>
+        <canvas class="fig" data-fig="tesla" aria-hidden="true"></canvas>
+        <p>{{p2}}</p>
+      </a>
+    </div>
+  </section>
+
+  <section class="wrap about" id="about">
+    <div class="about-words">
+      <h2>{{about}}</h2>
+      <hr class="tick">
+      <ul class="words">
+        <li><canvas class="fig" data-fig="i-think" aria-hidden="true"></canvas><span>{{w1}}</span></li>
+        <li><canvas class="fig" data-fig="i-reason" aria-hidden="true"></canvas><span>{{w2}}</span></li>
+        <li class="y"><canvas class="fig" data-fig="i-solve" aria-hidden="true"></canvas><span>{{w3}}</span></li>
+      </ul>
+    </div>
+    <div class="photo"><canvas class="fig" data-fig="frame" aria-hidden="true"></canvas><span>{{photo}}</span></div>
+    <div class="about-text">
+      <p class="lead">{{lead}}</p>
+      <ul class="facts">
+        <li>{{f1}}</li>
+        <li>{{f2}}</li>
+        <li>{{f3}}</li>
+        <li>{{f4}}</li>
+        <li>{{f5}}</li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="wrap lessons" id="lessons">
+    <div class="ls-head"><h2>{{lessons}}</h2><hr class="tick"></div>
+    <ol class="subj">
+      <li><h3>{{l1}}</h3><p>{{l1d}}</p></li>
+      <li><h3>{{l2}}</h3><p>{{l2d}}</p></li>
+      <li><h3>{{l3}}</h3><p>{{l3d}}</p></li>
+    </ol>
+    <div class="price">
+      <canvas class="fig" data-fig="box" aria-hidden="true"></canvas>
+      <p class="sum"><b>30&nbsp;€</b><span>{{price_for}}</span></p>
+      <dl><div><dt>{{pk1}}</dt><dd>270&nbsp;€</dd></div><div><dt>{{pk2}}</dt><dd>306&nbsp;€</dd></div></dl>
+      <p class="free">{{free}}</p>
+      <a class="btn" href="https://wa.me/381611330267?text={{wa_book}}" target="_blank" rel="noopener">{{book}}</a>
+    </div>
+    <ul class="facts ls-facts"><li>{{lm1}}</li><li>{{lm2}}</li><li>{{lm3}}</li></ul>
+  </section>
+
+  <section class="wrap results" id="results">
+    <div>
+      <h2>{{results}}</h2><hr class="tick">
+      <p class="sub">{{r_sub}}</p>
+    </div>
+    <div class="score">
+      <canvas class="fig" data-fig="dots" role="img" aria-label="{{a_dots}}"></canvas>
+      <p><b>{{r_big}}</b><span>{{r_bigd}}</span></p>
+    </div>
+    <dl class="trip">
+      <div><dt>{{r1k}}</dt><dd>{{r1}}</dd></div>
+      <div><dt>{{r2k}}</dt><dd>{{r2}}</dd></div>
+      <div class="left" hidden><dt>{{r3k}}</dt><dd data-days="{{days}}"></dd></div>
+    </dl>
+    <a class="more" href="https://cyberlogiq.tech/activities/stem-olympiad-2026-grand-final" target="_blank" rel="noopener">{{more}}<svg><use href="#i-right"/></svg></a>
+  </section>
+
+  <section class="wrap problem" id="problem">
+    <div class="pr-text">
+      <h2>{{problem}}</h2><hr class="tick">
+      <p class="q">{{q}}</p>
+      <button class="btn" type="button" aria-expanded="false" aria-controls="sol" data-show="{{q_show}}" data-hide="{{q_hide}}">{{q_show}}</button>
+      <div class="sol" id="sol" inert><div><ol>
+        <li><b>12 × 11 : 2 = 66</b><span>{{s1}}</span></li>
+        <li><b>12 × 5 : 2 = 30</b><span>{{s2}}</span></li>
+        <li class="y"><b>66 − 30 = 36</b><span>{{s3}}</span></li>
+      </ol><p>{{s4}}</p></div></div>
+    </div>
+    <figure><canvas class="fig" data-fig="rose" aria-hidden="true"></canvas><figcaption>{{q_cap}}</figcaption></figure>
+  </section>
+
+  <section class="wrap reviews" id="reviews">
+    <h2>{{reviews}}</h2><hr class="tick">
+    <div class="revs">{{rev_cards}}</div>
+  </section>
+
+  <div class="wrap"><canvas class="fig rule" data-fig="rule" aria-hidden="true"></canvas></div>
+
+  <section class="wrap duo">
+    <div id="press">
+      <h2>{{press}}</h2>
+      <hr class="tick">
+      <ul class="rows">
+        <li><a href="https://web-mind.rs/vesti/trinaest-ucenika-iz-beograda-izborilo-plasman-u-finale-stem-olimpijade-u-lisabonu/" target="_blank" rel="noopener"><span>WebMind</span><em>{{rs}}</em><svg><use href="#i-right"/></svg></a></li>
+        <li><a href="https://ziginfo.rs/drustvo/sjajan-uspeh-mladih-matematicara-ucenici-iz-beograda-izborili-direktan-plasman-u-svetsko-finale-stem-olimpijade-u-lisabonu/" target="_blank" rel="noopener"><span>Žig Info</span><em>{{rs}}</em><svg><use href="#i-right"/></svg></a></li>
+        <li><a href="{{budva}}" target="_blank" rel="noopener"><span>Budva.life</span><em>{{me}}</em><svg><use href="#i-right"/></svg></a></li>
+        <li><a href="https://cyberlogiq.tech/press" target="_blank" rel="noopener"><span>{{all_press}}</span><svg><use href="#i-right"/></svg></a></li>
+      </ul>
+    </div>
+    <div id="contacts">
+      <h2>{{contacts}}</h2>
+      <hr class="tick">
+      <ul class="rows ico">
+        <li><a href="https://t.me/cyberlogiq" target="_blank" rel="noopener"><svg><use href="#i-tg"/></svg><span>Telegram</span><em>@cyberlogiq</em><svg><use href="#i-right"/></svg></a></li>
+        <li><a href="https://wa.me/381611330267" target="_blank" rel="noopener"><svg><use href="#i-wa"/></svg><span>WhatsApp</span><em>+381 61 133 0267</em><svg><use href="#i-right"/></svg></a></li>
+        <li><a href="mailto:logiqcyber@gmail.com"><svg><use href="#i-mail"/></svg><span>{{mail}}</span><em>logiqcyber@gmail.com</em><svg><use href="#i-right"/></svg></a></li>
+      </ul>
+      <a class="btn" href="https://wa.me/381611330267" target="_blank" rel="noopener">{{write}}</a>
+    </div>
+  </section>
+</main>
+<div class="ledge ledge-foot" aria-hidden="true"></div>
+<script src="chalk.js?v=__V__" defer></script>
+</body>
+</html>

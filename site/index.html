@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="sr-Latn">
+<html lang="sr-Latn" data-open="Meni" data-close="Zatvori meni">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Vladimir Patokov, nastavnik matematike</title>
-<meta name="description" content="Vladimir Patokov: nastavnik matematike, osnivač škole CyberLogiQ i olimpijade „Tesla–Azimov“. Beograd.">
+<meta name="description" content="Vladimir Patokov: nastavnik matematike, osnivač škole CyberLogiQ i olimpijade „Tesla–Azimov“. Časovi onlajn i u Beogradu.">
 <meta name="robots" content="noindex, nofollow">
 <link rel="alternate" hreflang="sr-Latn" href="https://patokov.89-208-113-147.sslip.io/">
 <link rel="alternate" hreflang="ru" href="https://patokov.89-208-113-147.sslip.io/ru/">
+<link rel="alternate" hreflang="en" href="https://patokov.89-208-113-147.sslip.io/en/">
 <link rel="alternate" hreflang="x-default" href="https://patokov.89-208-113-147.sslip.io/">
 <meta name="theme-color" content="#0d2019">
 <meta property="og:type" content="profile">
@@ -19,10 +20,10 @@
 <link rel="apple-touch-icon" href="img/icon-180.png">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"Vladimir Patokov","alternateName":"Vladimir V. Patokov","jobTitle":"Nastavnik matematike","homeLocation":{"@type":"City","name":"Belgrade"},"worksFor":{"@type":"EducationalOrganization","name":"CyberLogiQ","url":"https://cyberlogiq.tech/"},"knowsLanguage":["ru","en","fr","sr"],"sameAs":["https://cyberlogiq.tech/founders","https://t.me/cyberlogiq","https://www.instagram.com/cyberlogiqmath/"]}</script>
 <link rel="preload" href="fonts/playfair-display-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
-<script>try{if(localStorage.lang==="ru")location.replace("ru/")}catch(e){}</script>
+<script>try{var l=localStorage.lang;if(l==="ru"||l==="en")location.replace(l+"/")}catch(e){}</script>
 <script>try{history.scrollRestoration="manual";var n=performance.getEntriesByType("navigation")[0];if(location.hash){window.goTo=n&&n.type==="reload"?"":location.hash;history.replaceState(null,"",location.pathname+location.search)}}catch(e){}</script>
 <script>document.documentElement.classList.add("js");addEventListener("error",function(){document.documentElement.classList.remove("js")},true)</script>
-<link rel="stylesheet" href="style.css?v=1f819d12">
+<link rel="stylesheet" href="style.css?v=82d2f530">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -36,11 +37,14 @@
   <a class="logo" href="#top">V. Patokov</a>
   <nav class="nav" id="nav" aria-label="Sekcije">
     <a href="#about">O meni</a>
-    <a href="#projects">Projekti</a>
-    <a href="#press">Mediji</a>
+    <a href="#lessons">Časovi</a>
+    <a href="#results">Rezultati</a>
+    <a href="#problem">Zadatak</a>
+    <a class="m" href="#projects">Projekti</a>
+    <a class="m" href="#press">Mediji</a>
     <a href="#contacts">Kontakt</a>
   </nav>
-  <div class="lang" aria-label="Jezik"><b aria-current="true">SR</b><a href="ru/" hreflang="ru" lang="ru" title="Русский">RU</a></div>
+  <div class="lang" aria-label="Jezik"><b aria-current="true">SR</b><a href="ru/" data-lang="ru" hreflang="ru" lang="ru" title="Русский">RU</a><a href="en/" data-lang="en" hreflang="en" lang="en" title="English">EN</a></div>
   <button class="burger" type="button" aria-label="Meni" aria-expanded="false" aria-controls="nav"><i></i><i></i><i></i></button>
 </header>
 
@@ -56,7 +60,7 @@
       </div>
       <canvas class="fig fig-sphere" data-fig="sphere" role="img" aria-label="Crtež kredom: ikosaedar upisan u sferu"></canvas>
       <div class="ledge ledge-hero" aria-hidden="true"><i class="rest"></i></div>
-      <a class="stat" href="https://cyberlogiq.tech/activities/stem-olympiad-2026-grand-final" target="_blank" rel="noopener">
+      <a class="stat" href="#results">
         <b><i class="count">13</i> od 13</b>
         <span>učenika u finalu<br>STEM olimpijade</span>
         <hr class="tick">
@@ -104,6 +108,59 @@
     </div>
   </section>
 
+  <section class="wrap lessons" id="lessons">
+    <div class="ls-head"><h2>Časovi</h2><hr class="tick"></div>
+    <ol class="subj">
+      <li><h3>Matematika za takmičenja</h3><p>Priprema za međunarodne olimpijade: SASMO, AMC&nbsp;8, STEM</p></li>
+      <li><h3>Matematika na engleskom</h3><p>Školske teme i termini na engleskom</p></li>
+      <li><h3>Python</h3><p>Algoritmi i prvi sopstveni programi</p></li>
+    </ol>
+    <div class="price">
+      <canvas class="fig" data-fig="box" aria-hidden="true"></canvas>
+      <p class="sum"><b>30&nbsp;€</b><span>za 60 minuta</span></p>
+      <dl><div><dt>10 časova</dt><dd>270&nbsp;€</dd></div><div><dt>12 časova</dt><dd>306&nbsp;€</dd></div></dl>
+      <p class="free">Prvi čas je besplatan</p>
+      <a class="btn" href="https://wa.me/381611330267?text=Dobar%20dan%21%20%C5%BDelim%20da%20zaka%C5%BEem%20probni%20%C4%8Das." target="_blank" rel="noopener">Zakažite probni čas</a>
+    </div>
+    <ul class="facts ls-facts"><li>Uzrast od 6 do 19 godina</li><li>Individualno, onlajn preko Zooma</li><li>Grupe za takmičenja subotom u Beogradu</li></ul>
+  </section>
+
+  <section class="wrap results" id="results">
+    <div>
+      <h2>Rezultati</h2><hr class="tick">
+      <p class="sub">7. Međunarodna STEM olimpijada, kvalifikacije iz matematike</p>
+    </div>
+    <div class="score">
+      <canvas class="fig" data-fig="dots" role="img" aria-label="Trinaest krugova kredom, sedam obojenih"></canvas>
+      <p><b>7 od 13</b><span>osvojilo je od 80 do 95 poena od mogućih 100</span></p>
+    </div>
+    <dl class="trip">
+      <div><dt>Učenici</dt><dd>Srbija, Estonija, Španija</dd></div>
+      <div><dt>Finale</dt><dd>Lisabon, 24–30. jun 2027.</dd></div>
+      <div class="left" hidden><dt>Do finala</dt><dd data-days="dan|dana|dana"></dd></div>
+    </dl>
+    <a class="more" href="https://cyberlogiq.tech/activities/stem-olympiad-2026-grand-final" target="_blank" rel="noopener">Više na sajtu škole<svg><use href="#i-right"/></svg></a>
+  </section>
+
+  <section class="wrap problem" id="problem">
+    <div class="pr-text">
+      <h2>Zadatak</h2><hr class="tick">
+      <p class="q">Ikosaedar ima 12 temena i iz svakog polazi 5 ivica. Koliko ima dijagonala, to jest duži koje spajaju dva temena, a nisu ivice?</p>
+      <button class="btn" type="button" aria-expanded="false" aria-controls="sol" data-show="Prikaži rešenje" data-hide="Sakrij rešenje">Prikaži rešenje</button>
+      <div class="sol" id="sol" inert><div><ol>
+        <li><b>12 × 11 : 2 = 66</b><span>Svako teme je spojeno sa 11 ostalih. Svaka duž je tako brojana dvaput.</span></li>
+        <li><b>12 × 5 : 2 = 30</b><span>Ivice brojimo isto tako.</span></li>
+        <li class="y"><b>66 − 30 = 36</b><span>Ostalo su dijagonale.</span></li>
+      </ol><p>Samo 6 od njih prolazi kroz centar, kao žuta duž na početku strane.</p></div></div>
+    </div>
+    <figure><canvas class="fig" data-fig="rose" aria-hidden="true"></canvas><figcaption>Šema: temena su raspoređena u krug</figcaption></figure>
+  </section>
+
+  <section class="wrap reviews" id="reviews">
+    <h2>Utisci roditelja</h2><hr class="tick">
+    <div class="revs"><div class="rev ph">Ovde će biti utisak roditelja</div><div class="rev ph">Ovde će biti utisak roditelja</div></div>
+  </section>
+
   <div class="wrap"><canvas class="fig rule" data-fig="rule" aria-hidden="true"></canvas></div>
 
   <section class="wrap duo">
@@ -130,6 +187,6 @@
   </section>
 </main>
 <div class="ledge ledge-foot" aria-hidden="true"></div>
-<script src="chalk.js?v=1f819d12" defer></script>
+<script src="chalk.js?v=82d2f530" defer></script>
 </body>
 </html>

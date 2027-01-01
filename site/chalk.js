@@ -1,6 +1,6 @@
 /* Мел: каждая линия это россыпь крошек, которая ложится на холст по ходу движения руки. */
 (() => {
-  const ROOT = new URL('.', document.currentScript.src).href, SR = document.documentElement.lang.startsWith('sr');
+  const ROOT = new URL('.', document.currentScript.src).href;
   const WHITE = [241, 239, 230], YELLOW = [251, 211, 74], HATCH = [241, 239, 230], TAU = Math.PI * 2;
   const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const line = (a, b) => [a, b];
@@ -32,7 +32,9 @@
     const n = [1, 1, 1].map(c => c / Math.sqrt(3));
     V = V.map(v => rot(v, 1, -Math.PI / 4)).map(v => rot(v, 0, Math.asin(n[1])));
     const ring = V.filter(v => Math.abs(v[2]) < .4)[0], turn = Math.PI / 2 - Math.atan2(ring[1], ring[0]);
-    V = V.map(v => rot(v, 2, turn)).map(v => rot(v, 0, .12)).map(v => rot(v, 1, -.1));
+    V = V.map(v => rot(v, 2, turn)); /* внутренние шесть вершин сдвигаем на 30 градусов: выходит 12 равных шагов, напротив каждой её противоположная */
+    sphere.flat = V.map(v => Math.atan2(-v[1], v[0]) + (Math.abs(v[2]) > .4 ? Math.PI / 6 : 0)).map(a => [Math.cos(a) * .86, Math.sin(a) * .86]);
+    V = V.map(v => rot(v, 0, .12)).map(v => rot(v, 1, -.1));
     const P = V.map(v => [v[0] * R, -v[1] * R]);
     // грань видна, если смотрит на нас; ребро видно, если видна хотя бы одна его грань
     sphere.V = V; sphere.E = E; sphere.R = R;
@@ -86,9 +88,25 @@
     const i = .09, n = .16; for (const sx of [-1, 1]) for (const sy of [-1, 1]) { const a = sx * (X - i), b = sy * (Y - i * w / h); L([[a - sx * n, b], [a, b], [a, b - sy * n * w / h]], { w: .6, a: .7 }); }
     return S;
   }
+  /* тринадцать учеников: семь закрашены */
+  function dots(w, h) {
+    const S = [], r = .4 * w / 7, X = x => x / w * 2 - 1, Y = y => y / h * 2 - 1, put = (p, o) => S.push({ p: p.map(([x, y]) => [X(x), Y(y)]), raw: 1, v: 1.5, ...o });
+    for (let i = 0; i < 13; i++) { const top = i < 7, x = (top ? i + .5 : i - 7 + 1) * w / 7, y = (top ? .27 : .74) * h, full = i < 7;
+      put(arc(x, y, r, r, -1.4, TAU - 1.2, 40), { w: .9, a: .95, c: full ? YELLOW : WHITE });
+      if (full) for (let k = -4; k <= 4; k++) { const d = k * r * .2, q = Math.sqrt(Math.max(0, r * r * .8 - d * d)); if (q > r * .1) put([[x + (d - q) * .707, y + (d + q) * .707], [x + (d + q) * .707, y + (d - q) * .707]], { w: 1.5, a: .62, c: YELLOW, v: 2.6 }); } }
+    return S;
+  }
+  const box = (w, h) => { const a = 1 - 20 / w * dprOf(), b = 1 - 20 / h * dprOf(), o = .025, L = p => ({ p, w: .9, a: .8, v: 1.8, raw: 1 }); return [L(line([-a - o, -b], [a + o, -b])), L(line([a, -b - o], [a, b + o])), L(line([a + o, b], [-a - o, b])), L(line([-a, b + o], [-a, -b - o]))]; };
+  const dprOf = () => Math.min(2, devicePixelRatio || 1);
+  /* икосаэдр, разложенный в круг: противоположные вершины стоят напротив друг друга */
+  function roseFig() {
+    const P = sphere.flat, S = [{ p: arc(0, 0, .86, .86, -1.6, TAU - 1.55, 140), w: .5, a: .45, dash: 1, v: 2.4 }];
+    sphere.E.forEach(([i, j]) => S.push({ p: line(P[i], P[j]), w: .8, a: .85, v: 1.9 })); P.forEach(p => S.push({ dot: p, a: 1, r: 2 }));
+    return S;
+  }
   const rule = () => [0, 1, 2].map(i => ({ p: line([-1 + i * .02, (i - 1) * .12], [1 - i * .26, (i - 1) * .2]), w: 1.5 - i * .3, a: .34, v: 3, raw: 1 }));
   const FIG = {
-    sphere, lattice, tesla, frame, rule,
+    sphere, lattice, tesla, frame, rule, dots, box, rose: roseFig,
     'i-think': () => icon(['M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5', 'M9 18h6', 'M10 22h4']),
     'i-reason': () => icon([circ(18, 5, 3), 'M15.41 6.51L8.59 10.49', circ(6, 12, 3), 'M8.59 13.51L15.42 17.49', circ(18, 19, 3)]),
     'i-solve': () => icon(['M3 21l8.02-14.26', circ(12, 5, 2), 'M12.99 6.74l1.93 3.44', 'M21 21l-2.16-3.84', 'M19.136 12a10 10 0 0 1-14.271 0'], YELLOW)
@@ -141,7 +159,7 @@
   }
 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const MS = { sphere: 5600, lattice: 2400, tesla: 2600, frame: 1500, rule: 900 };
+  const MS = { sphere: 5600, lattice: 2400, tesla: 2600, frame: 1500, rule: 900, dots: 2400, box: 1400, rose: 2600 };
   const live = new Set();
   /* полоска с готовой меловой линией: из неё вырезаем рёбра нужной длины, это дёшево на каждом кадре */
   function strip(len, W, a, col, dpr, dash) {
@@ -152,6 +170,13 @@
   const edge = (c, s, x0, y0, x1, y1, off = 0) => { const l = Math.min(Math.hypot(x1 - x0, y1 - y0), s.width); if (l < 1) return; const k = (x1 - x0) / Math.hypot(x1 - x0, y1 - y0), m = (y1 - y0) / Math.hypot(x1 - x0, y1 - y0), o = Math.min(off, s.width - l); c.setTransform(k, m, -m, k, x0, y0); c.drawImage(s, o, 0, l, s.height, 0, -s.height / 2, l, s.height); };
   const dot = (c, x, y, r, col) => { c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = `rgb(${col})`; c.beginPath(); c.arc(x, y, r, 0, TAU); c.fill(); };
   const LIVE = {
+    rose(b) {
+      const w = b.el.width, h = b.el.height, K = Math.min(w, h) / 2, B = b.data.base, d = b.dpr, P = sphere.flat.map(([x, y]) => [w / 2 + x * K, h / 2 + y * K]), D = [];
+      for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) if (!sphere.E.some(e => e[0] === i && e[1] === j)) D.push([i, j, Math.hypot(sphere.flat[i][0] + sphere.flat[j][0], sphere.flat[i][1] + sphere.flat[j][1]) < .01]);
+      D.sort((a, z) => a[2] - z[2]); b.diagonals = D.length; b.p = b.p || 0;
+      const dim = strip(K * 1.9, B * .6, .62, YELLOW, d), big = strip(K * 1.9, B * 1.5, 1, YELLOW, d);
+      return (c, now, dt) => { b.p = b.open ? Math.min(1, b.p + dt / 3.4) : Math.max(0, b.p - dt / .7); const q = b.p * D.length; D.forEach(([i, j, z], n) => { const k = Math.min(1, q - n); if (k > 0) edge(c, z ? big : dim, P[i][0], P[i][1], P[i][0] + (P[j][0] - P[i][0]) * k, P[i][1] + (P[j][1] - P[i][1]) * k, 0); }); if (b.p > 0) P.forEach(p => dot(c, p[0], p[1], B * 1.9, WHITE)); };
+    },
     sphere(b) {
       const { V, E, R, diag } = sphere, w = b.el.width, h = b.el.height, K = Math.min(w, h) / 2 * R, B = b.data.base, d = b.dpr;
       const F = []; for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++) { const q = (a, z) => E.some(e => e[0] === a && e[1] === z); if (q(i, j) && q(j, k) && q(i, k)) F.push([i, j, k]); }
@@ -204,7 +229,7 @@
     }
     /* рисунок готов: неподвижную часть запоминаем, остальное дальше движется */
     wake() {
-      const L = LIVE[this.name]; if (!L || still) return;
+      const L = LIVE[this.name]; if (!L || (still && this.name !== 'rose')) return;
       const c = document.createElement('canvas'); c.width = this.el.width; c.height = this.el.height;
       this.data = grind(this.name, c.width, c.height, this.dpr, true); this.at = 0; this.to(Infinity, c.getContext('2d'));
       this.still = c; this.tick = L(this); live.add(this);
@@ -230,6 +255,7 @@
   mark(all('h2'), 'w'); mark(all('.words span'), 'w', .3, .28); mark(all('.tick'), 'k', .3);
   mark([document.querySelector('.hero .tick')], 'k', .7); mark([document.querySelector('.role')], 'u', .8); mark([document.querySelector('.hero .btn')], 'u', .95);
   mark(all('.card'), 'u', 0, .14); mark(all('.lead'), 'u'); mark(all('.facts li'), 'u', .1, .09); all('.rows').forEach(r => mark([...r.children], 'u', .05, .09)); mark(all('.duo .btn'), 'u', .3); mark(all('.photo span'), 'u', .9); const late = innerWidth >= 900 ? 1.5 : .1; mark(all('.stat'), 'u', late);
+  mark(all('.subj li'), 'u', .05, .12); mark(all('.sum,.price dl,.free,.price .btn'), 'u', .35, .1); mark(all('.sub,.score p,.q,#problem .btn,.more'), 'u', .15); mark(all('.trip div'), 'u', .1, .12); mark(all('figcaption'), 'u', .6); mark(all('.rev'), 'u', 0, .14);
   const count = () => { const el = document.querySelector('.count'), t0 = performance.now(); const f = n => { const k = Math.min(1, (n - t0) / 1300); el.textContent = Math.round(13 * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
   const ro = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const t = e.target; ro.unobserve(t); t.classList.add('on'); if (t.matches('.stat') && !still) { document.querySelector('.count').textContent = 0; setTimeout(count, late * 1000); } }), { rootMargin: '0px 0px -7% 0px' });
   all('.w,.u,.k').forEach(e => { ro.observe(e); if (e.matches('.w')) e.addEventListener('animationend', () => e.classList.add('ok')); });
@@ -330,13 +356,21 @@
     ['pointerup', 'pointercancel'].forEach(n => el.addEventListener(n, () => { if (hero.held) { hero.held = false; if (performance.now() - t0 > 90) hero.v = 0; hero.v = Math.max(-7, Math.min(7, hero.v)); } }));
   }
 
-  document.querySelector('.lang a').addEventListener('click', () => { try { localStorage.lang = SR ? 'ru' : 'sr'; } catch (e) {} });
+  all('.lang a').forEach(a => a.addEventListener('click', () => { try { localStorage.lang = a.dataset.lang; } catch (e) {} }));
+
+  /* задача: решение открывается, диагонали дорисовываются на схеме */
+  const ask = document.querySelector('#problem .btn'), sol = document.getElementById('sol'), rose = boards.find(b => b.name === 'rose');
+  ask.addEventListener('click', () => { const on = !sol.classList.contains('open'); sol.classList.toggle('open', on); sol.inert = !on; ask.setAttribute('aria-expanded', on); ask.textContent = ask.dataset[on ? 'hide' : 'show']; rose.open = on; if (!rose.seen) rose.play(); if (still) { rose.p = on ? 1 : 0; rose.frame(0, 0); } });
+
+  /* сколько дней до финала в Лиссабоне */
+  const left = Math.ceil((Date.UTC(2027, 5, 24) - Date.now()) / 864e5), dd = document.querySelector('[data-days]');
+  if (left > 0) { const [one, few, many] = dd.dataset.days.split('|'), k = new Intl.PluralRules(document.documentElement.lang).select(left); dd.textContent = left + ' ' + (k === 'one' ? one : k === 'few' ? few : many); dd.parentNode.hidden = false; }
 
   const foot = document.querySelector('.ledge-foot');
   new IntersectionObserver(e => document.documentElement.classList.toggle('end', e[0].isIntersecting)).observe(foot);
 
   const root = document.documentElement, btn = document.querySelector('.burger');
-  const menu = on => { root.classList.toggle('menu', on); btn.setAttribute('aria-expanded', on); btn.setAttribute('aria-label', SR ? (on ? 'Zatvori meni' : 'Meni') : on ? 'Закрыть меню' : 'Меню'); };
+  const menu = on => { root.classList.toggle('menu', on); btn.setAttribute('aria-expanded', on); btn.setAttribute('aria-label', root.dataset[on ? 'close' : 'open']); };
   btn.addEventListener('click', () => menu(!root.classList.contains('menu')));
   /* разделы листаем сами и адрес не трогаем */
   const go = (id, calm) => { const el = id && id.length > 1 && document.getElementById(id.slice(1)); if (!el) return; const gap = parseFloat(getComputedStyle(el).scrollMarginTop) || 0, max = root.scrollHeight - innerHeight; scrollTo({ top: id === '#top' ? 0 : Math.max(0, Math.min(max, el.getBoundingClientRect().top + scrollY - gap)), behavior: calm || still ? 'auto' : 'smooth' }); };

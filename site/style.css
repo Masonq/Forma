@@ -79,6 +79,67 @@ h2{font-size:clamp(40px,10.6vw,54px);line-height:1.1}
 .facts li:before{content:"";position:absolute;left:0;top:.72em;width:10px;height:2px;background:var(--yellow)}
 .rule{width:100%;height:24px;margin:52px 0 0}
 
+/* уроки: меловой прейскурант */
+.lessons{padding-top:88px;scroll-margin-top:-24px}
+.subj{list-style:none;margin-top:22px;counter-reset:n}
+.subj li{padding:20px 0;border-bottom:1px dashed var(--line)}
+.subj h3,.price b,.score b,.trip dd,.sol b{font-family:var(--serif);font-weight:400;font-feature-settings:"lnum"}
+.subj h3{font-size:clamp(27px,7.4vw,32px);line-height:1.2}
+.subj p{margin-top:6px;color:var(--soft);line-height:1.45;text-wrap:pretty}
+.price{position:relative;margin:44px 6px 0;padding:30px 26px 30px}
+.price .fig{position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);pointer-events:none}
+.sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
+.sum b{font-size:72px;line-height:1;color:var(--yellow);white-space:nowrap}
+.sum span{color:var(--soft);white-space:nowrap}
+.price dl{margin:22px 0 20px;display:grid;gap:10px;font-size:19px}
+.price dl div{display:flex;align-items:baseline;gap:10px}
+.price dl div:before{content:"";order:1;flex:1;border-bottom:2px dotted var(--line)}
+.price dd{order:2}
+.price .free{color:var(--yellow);margin-bottom:16px}
+.price .btn{width:100%;padding:0 16px;position:relative}
+.ls-facts{margin-top:36px}
+
+/* результаты */
+.results{padding-top:96px;scroll-margin-top:-32px}
+.sub{margin-top:18px;color:var(--soft);text-wrap:pretty;max-width:30em}
+.score{margin-top:26px}
+.score .fig{width:calc(100% + 8px);margin:0 -4px;aspect-ratio:7/2.15}
+.score p{margin-top:14px}
+.score b{display:block;font-size:54px;line-height:1.1;color:var(--yellow)}
+.score span{display:block;margin-top:4px;line-height:1.45;text-wrap:pretty}
+.trip{margin-top:30px;display:grid;gap:18px}
+.trip dt{font-size:15px;color:var(--soft)}
+.trip dd{font-size:26px;line-height:1.25;margin-top:2px}
+.more{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:20px;color:var(--yellow)}
+.more svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
+
+/* задача */
+.problem{padding-top:96px;scroll-margin-top:-32px}
+.q{margin:24px 0 26px;font-size:21px;line-height:1.5;text-wrap:pretty}
+button.btn{border:0;font-family:inherit;cursor:pointer;position:relative}
+.sol{display:grid;grid-template-rows:0fr;transition:grid-template-rows .6s cubic-bezier(.3,.7,.2,1)}
+.sol>div{overflow:hidden}
+.sol.open{grid-template-rows:1fr}
+.sol ol{list-style:none;padding-top:26px;display:grid;gap:18px}
+.sol li,.sol p{opacity:0;transform:translateY(12px);transition:opacity .5s,transform .5s}
+.sol.open li,.sol.open p{opacity:1;transform:none}
+.sol.open li:nth-child(1){transition-delay:.15s}.sol.open li:nth-child(2){transition-delay:.9s}.sol.open li:nth-child(3){transition-delay:1.65s}.sol.open p{transition-delay:2.9s}
+.sol b{display:block;font-size:clamp(28px,7.8vw,38px);line-height:1.2;white-space:nowrap}
+.sol .y b{color:var(--yellow)}
+.sol span,.sol p{color:var(--soft);line-height:1.45;text-wrap:pretty}
+.sol p{margin-top:20px}
+.problem figure{margin-top:34px}
+.problem figure .fig{width:100%;aspect-ratio:1;max-width:520px;margin:0 auto}
+.problem figcaption{margin-top:6px;text-align:center;font-size:14px;color:var(--soft)}
+
+/* отзывы */
+.reviews{padding-top:96px;scroll-margin-top:-32px}
+.revs{margin-top:28px;display:grid;gap:14px}
+.rev{padding:26px 24px;border:1px solid var(--line);border-radius:18px;background:rgba(7,26,20,.35)}
+.rev p{font-size:19px;line-height:1.5}
+.rev cite{display:block;margin-top:14px;font-style:normal;color:var(--yellow)}
+.rev.ph{min-height:130px;display:grid;place-items:center;text-align:center;border-style:dashed;background:none;color:var(--soft)}
+
 /* пресса и контакты */
 .duo{display:grid;gap:60px;padding-top:44px}
 .duo>div{scroll-margin-top:28px;min-width:0}
@@ -118,11 +179,12 @@ html.end,html.end body{background-color:#0a0504}
   .btn:hover{background:#ffe07a}
   .card:hover{transform:translateY(-5px)}
   .card:hover,.rows a:hover{border-color:rgba(251,211,74,.65);background:rgba(7,26,20,.7)}
+  .more:hover svg{transform:translateX(4px)}
   .rows a:hover svg:last-child{transform:translateX(4px)}
   .nav a:hover{color:var(--yellow)}
 }
 @media(max-width:899px){
-  .nav{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:80px var(--pad) 60px;background:url(img/board.webp) 0 0/1100px auto,var(--slate);font:400 44px/1.35 var(--serif);visibility:hidden;opacity:0;transition:opacity .3s,visibility .3s}
+  .nav{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:center;gap:10px;padding:80px var(--pad) 60px;background:url(img/board.webp) 0 0/1100px auto,var(--slate);font:400 clamp(26px,5.4vh,42px)/1.35 var(--serif);overflow:auto;visibility:hidden;opacity:0;transition:opacity .3s,visibility .3s}
   .nav a{opacity:0;transform:translateY(14px);transition:opacity .35s,transform .35s}
   .menu .nav{visibility:visible;opacity:1}
   .menu .nav a{opacity:1;transform:none}
@@ -131,15 +193,16 @@ html.end,html.end body{background-color:#0a0504}
   .menu .bar{position:fixed}
 }
 @media(max-width:379px){.card{padding:14px 11px}.card h3{font-size:16px}.card p .nb{white-space:normal}}
-@media(max-width:359px){.fig-sphere{margin-top:-10px}h2{font-size:32px;white-space:nowrap}.card{padding:14px 10px}.card p{font-size:13px}.words{font-size:28px}.rows em{display:none}.card h3{font-size:15.5px}}
+@media(max-width:359px){.lang>*{min-width:36px}.sum b{font-size:58px}.fig-sphere{margin-top:-10px}h2{font-size:32px}.about h2{white-space:nowrap}.card{padding:14px 10px}.card p{font-size:13px}.words{font-size:28px}.rows em{display:none}.card h3{font-size:15.5px}}
 @media(min-width:600px) and (max-width:899px){
   :root{--pad:40px}
   .fig-sphere{margin-top:-60px;right:-10px}
   .ledge-foot{background-position:calc(100% + 90px) 100%}
-  .photo{height:330px}.about{grid-template-columns:1fr 240px}
-  .words{font-size:52px}
+  .photo{height:270px}.about{grid-template-columns:minmax(0,1fr) 195px}
+  .words{font-size:42px}
 }
-@media(min-width:740px) and (max-width:899px){.fig-sphere{margin-top:-180px}}
+@media(min-width:600px) and (max-width:899px){.price{max-width:460px}.score{max-width:560px}.revs{grid-template-columns:1fr 1fr}}
+@media(min-width:740px) and (max-width:899px){.photo{height:330px}.about{grid-template-columns:minmax(0,1fr) 240px}.words{font-size:52px}.fig-sphere{margin-top:-180px}}
 @media(min-width:900px){
   :root{--pad:56px}
   body{font-size:18px;background:linear-gradient(var(--slate),rgba(13,32,25,0)) 0 0/100% 190px no-repeat,radial-gradient(44vw 900px at -10vw 420px,rgba(168,112,44,.55),rgba(120,84,36,.2) 50%,transparent 76%) no-repeat,url(img/board.webp) 0 0/1300px auto,var(--slate)}
@@ -148,7 +211,8 @@ html.end,html.end body{background-color:#0a0504}
   .burger{display:none}
   .lang{margin:0 -10px 0 30px;font-size:16px}
   .lang a:hover{color:var(--chalk)}
-  .nav{margin-left:auto;display:flex;gap:40px;font-size:17px;line-height:44px}
+  .nav .m{display:none}
+  .nav{margin-left:auto;display:flex;gap:clamp(18px,2.6vw,38px);font-size:17px;line-height:44px}
   .nav a{transition:color .2s}
   h1{font-size:clamp(76px,7.5vw,106px)}
   h2{font-size:64px}
@@ -178,7 +242,30 @@ html.end,html.end body{background-color:#0a0504}
   .photo .fig{inset:-14%}
   .about-text{grid-column:auto;padding-top:6px}
   .lead{font-size:23px}
-  .rule{margin-top:90px}
+  .lessons{display:grid;grid-template-columns:minmax(0,1fr) 400px;column-gap:88px;padding-top:140px;scroll-margin-top:-80px}
+  .ls-head{grid-column:1}
+  .subj{grid-column:1;margin-top:26px}
+  .subj li{padding:26px 0;display:grid;grid-template-columns:minmax(0,1fr)}
+  .subj h3{font-size:38px}
+  .price{grid-column:2;grid-row:1/4;align-self:center;margin:0 14px;padding:42px 36px 40px}
+  .sum b{font-size:84px}
+  .price dl{font-size:21px}
+  .ls-facts{grid-column:1;margin-top:30px}
+  .results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:88px;padding-top:150px;scroll-margin-top:-90px}
+  .score{grid-column:2;grid-row:1/3;margin:0}
+  .score p{display:flex;align-items:center;gap:24px;margin-top:22px}
+  .score b{font-size:76px;white-space:nowrap}
+  .score span{max-width:13em}
+  .trip{margin-top:34px;gap:22px}
+  .trip dd{font-size:30px}
+  .more{grid-column:1}
+  .problem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:72px;padding-top:150px;scroll-margin-top:-90px;align-items:start}
+  .problem figure{margin:0;position:sticky;top:60px}
+  .q{font-size:24px;margin:34px 0 32px}
+  .reviews{padding-top:140px;scroll-margin-top:-80px}
+  .revs{grid-template-columns:1fr 1fr;gap:28px;margin-top:38px}
+  .rev{padding:34px 36px;border-radius:26px}.rev.ph{min-height:190px}
+  .rule{margin-top:110px}
   .duo{grid-template-columns:1fr 1fr;gap:64px;padding-top:70px}
   .duo>div{scroll-margin-top:60px}
   .rows a{height:66px;padding:0 24px;border-radius:14px}
@@ -190,6 +277,7 @@ html.end,html.end body{background-color:#0a0504}
   .about{grid-template-columns:auto 240px;row-gap:20px}
   .photo{height:320px}.about-text{grid-column:1/-1;padding-top:40px}
   .rows em{font-size:14px}
+  .lessons{grid-template-columns:minmax(0,1fr) 340px;column-gap:48px}.results,.problem{column-gap:48px}.sum b{font-size:78px}h2{font-size:56px}.subj h3{font-size:32px}.score b{font-size:60px}
   .card{padding:28px 20px 24px 28px;grid-template-columns:1fr 42%}.card h3{font-size:25px}
 }
 @media(min-width:2048px){.ledge-hero{--iw:100vw;--h:calc(100vw*.09131);height:var(--h)}.ledge-hero,.ledge-foot{background-size:100% auto}.ledge-hero{background-position:100% 0}}

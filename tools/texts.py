@@ -1,0 +1,56 @@
+"""Тексты сайта. Порядок в каждой строке: сербский (главный), русский, английский."""
+LANGS = ('sr', 'ru', 'en')
+T = {
+ 'html_lang': ('sr-Latn', 'ru', 'en'),
+ 'title': ('Vladimir Patokov, nastavnik matematike', 'Владимир Патоков, учитель математики', 'Vladimir Patokov, mathematics teacher'),
+ 'desc': ('Vladimir Patokov: nastavnik matematike, osnivač škole CyberLogiQ i olimpijade „Tesla–Azimov“. Časovi onlajn i u Beogradu.', 'Владимир Патоков: учитель математики, основатель школы CyberLogiQ и олимпиады «Тесла–Азимов». Уроки онлайн и в Белграде.', 'Vladimir Patokov: mathematics teacher, founder of CyberLogiQ and the Tesla–Asimov Olympiad. Lessons online and in Belgrade.'),
+ 'name': ('Vladimir Patokov', 'Владимир Патоков', 'Vladimir Patokov'),
+ 'first': ('Vladimir', 'Владимир', 'Vladimir'), 'last': ('Patokov', 'Патоков', 'Patokov'), 'logo': ('V. Patokov', 'В. Патоков', 'V. Patokov'),
+ 'role': ('Nastavnik matematike', 'Учитель математики', 'Mathematics teacher'),
+ 'og_desc': ('Nastavnik matematike. Misliti. Rasuđivati. Rešavati.', 'Учитель математики. Думать. Рассуждать. Решать.', 'Mathematics teacher. Think. Reason. Solve.'),
+ 'og_img': ('og-sr.jpg', 'og.jpg', 'og-en.jpg'), 'font': ('latin', 'cyrillic', 'latin'),
+ 'a_lang': ('Jezik', 'Язык', 'Language'), 'a_nav': ('Sekcije', 'Разделы', 'Sections'), 'menu_open': ('Meni', 'Меню', 'Menu'), 'menu_close': ('Zatvori meni', 'Закрыть меню', 'Close menu'),
+ 'a_sphere': ('Crtež kredom: ikosaedar upisan u sferu', 'Чертёж мелом: икосаэдр, вписанный в сферу', 'Chalk drawing: an icosahedron inscribed in a sphere'),
+ 'about': ('O meni', 'Обо мне', 'About'), 'lessons': ('Časovi', 'Уроки', 'Lessons'), 'results': ('Rezultati', 'Результаты', 'Results'), 'problem': ('Zadatak', 'Задача', 'Problem'),
+ 'projects': ('Projekti', 'Проекты', 'Projects'), 'press': ('Mediji', 'Пресса', 'Press'), 'contacts': ('Kontakt', 'Контакты', 'Contact'), 'reviews': ('Utisci roditelja', 'Отзывы родителей', 'Parents say'),
+ 'write': ('Pišite mi', 'Написать', 'Message me'),
+ 'of': ('od', 'из', 'of'), 'stat': ('učenika u finalu<br>STEM olimpijade', 'учеников в финале<br>STEM-олимпиады', 'students in the final<br>of the STEM Olympiad'),
+ 'p1': ('Međunarodna škola matematike', 'Международная школа математики', 'International Math School'),
+ 'p2name': ('Tesla–Azimov', 'Тесла–Азимов', 'Tesla–Asimov'),
+ 'p2': ('Međunarodna olimpijada <span class="nb">od 3. do 11. razreda</span>', 'Международная олимпиада <span class="nb">для 3–11 классов</span>', 'International Olympiad <span class="nb">for grades 3–11</span>'),
+ 'w1': ('Misliti', 'Думать', 'Think'), 'w2': ('Rasuđivati', 'Рассуждать', 'Reason'), 'w3': ('Rešavati', 'Решать', 'Solve'), 'photo': ('Foto', 'Фото', 'Photo'),
+ 'lead': ('Živim u Beogradu. Osnovao sam školu CyberLogiQ i međunarodnu olimpijadu <span class="nb">„Tesla–Azimov“</span>.', 'Живу в Белграде. Основал школу CyberLogiQ и международную олимпиаду <span class="nb">«Тесла–Азимов»</span>.', 'I live in Belgrade. I founded CyberLogiQ and the international <span class="nb">Tesla–Asimov</span> Olympiad.'),
+ 'f1': ('Doktor ekonomskih nauka, diplomac MGIMO', 'PhD по экономике, выпускник МГИМО', 'PhD in Economics, graduate of MGIMO'),
+ 'f2': ('Predajem više od 10 godina', 'Больше 10 лет преподаю', 'Teaching for more than 10 years'),
+ 'f3': ('Predstavljam u Srbiji Univerzitet Ca’&nbsp;Foscari iz Venecije', 'Представляю в Сербии университет Ca’&nbsp;Foscari в Венеции', 'I represent Ca’&nbsp;Foscari University of Venice in Serbia'),
+ 'f4': ('Predstavljam u Beogradu Institut Peterson', 'Представляю в Белграде Институт Петерсона', 'I represent the Peterson Institute in Belgrade'),
+ 'f5': ('Govorim ruski, engleski, francuski i srpski', 'Говорю на русском, английском, французском и сербском', 'I speak Russian, English, French and Serbian'),
+ # уроки
+ 'l1': ('Matematika za takmičenja', 'Олимпиадная математика', 'Olympiad mathematics'), 'l1d': ('Priprema za međunarodne olimpijade: SASMO, AMC&nbsp;8, STEM', 'Подготовка к международным олимпиадам: SASMO, AMC&nbsp;8, STEM', 'Preparation for international contests: SASMO, AMC&nbsp;8, STEM'),
+ 'l2': ('Matematika na engleskom', 'Математика на английском', 'Mathematics in English'), 'l2d': ('Školske teme i termini na engleskom', 'Школьные темы и термины на английском', 'School topics and terms in English'),
+ 'l3': ('Python', 'Python', 'Python'), 'l3d': ('Algoritmi i prvi sopstveni programi', 'Алгоритмы и первые собственные программы', 'Algorithms and first programs of your own'),
+ 'lm1': ('Uzrast od 6 do 19 godina', 'Ученики от 6 до 19 лет', 'Ages 6 to 19'), 'lm2': ('Individualno, onlajn preko Zooma', 'Индивидуально, онлайн в Zoom', 'One-to-one, online via Zoom'), 'lm3': ('Grupe za takmičenja subotom u Beogradu', 'Олимпиадные группы по субботам в Белграде', 'Olympiad groups on Saturdays in Belgrade'),
+ 'price_for': ('za 60 minuta', 'за 60 минут', 'for 60 minutes'), 'pk1': ('10 časova', '10 уроков', '10 lessons'), 'pk2': ('12 časova', '12 уроков', '12 lessons'),
+ 'free': ('Prvi čas je besplatan', 'Первый урок бесплатно', 'The first lesson is free'), 'book': ('Zakažite probni čas', 'Записаться на пробный', 'Book a trial lesson'),
+ 'wa_book': ('Dobar dan! Želim da zakažem probni čas.', 'Здравствуйте! Хочу записаться на пробный урок.', 'Hello! I would like to book a trial lesson.'),
+ # результаты
+ 'r_sub': ('7. Međunarodna STEM olimpijada, kvalifikacije iz matematike', '7-я Международная STEM-олимпиада, отбор по математике', '7th International STEM Olympiad, mathematics qualifier'),
+ 'r_big': ('7 od 13', '7 из 13', '7 of 13'), 'r_bigd': ('osvojilo je od 80 do 95 poena od mogućih 100', 'набрали от 80 до 95 баллов из 100', 'scored between 80 and 95 out of 100'),
+ 'a_dots': ('Trinaest krugova kredom, sedam obojenih', 'Тринадцать кругов мелом, семь закрашены', 'Thirteen chalk circles, seven filled in'),
+ 'r1k': ('Učenici', 'Ученики', 'Students'), 'r1': ('Srbija, Estonija, Španija', 'Сербия, Эстония, Испания', 'Serbia, Estonia, Spain'),
+ 'r2k': ('Finale', 'Финал', 'Final'), 'r2': ('Lisabon, 24–30. jun 2027.', 'Лиссабон, 24–30 июня 2027', 'Lisbon, 24–30 June 2027'),
+ 'r3k': ('Do finala', 'До финала', 'Time left'), 'days': ('dan|dana|dana', 'день|дня|дней', 'day|days|days'), 'more': ('Više na sajtu škole', 'Подробнее на сайте школы', 'More on the school website'),
+ # задача
+ 'q': ('Ikosaedar ima 12 temena i iz svakog polazi 5 ivica. Koliko ima dijagonala, to jest duži koje spajaju dva temena, a nisu ivice?', 'У икосаэдра 12 вершин, из каждой выходит 5 рёбер. Сколько у него диагоналей, то есть отрезков, которые соединяют две вершины, но не являются рёбрами?', 'An icosahedron has 12 vertices, and 5 edges meet at each one. How many diagonals does it have: segments that join two vertices but are not edges?'),
+ 'q_show': ('Prikaži rešenje', 'Показать решение', 'Show solution'), 'q_hide': ('Sakrij rešenje', 'Скрыть решение', 'Hide solution'),
+ 's1': ('Svako teme je spojeno sa 11 ostalih. Svaka duž je tako brojana dvaput.', 'Каждая вершина соединена с 11 другими. Так каждый отрезок посчитан дважды.', 'Each vertex joins 11 others. That counts every segment twice.'),
+ 's2': ('Ivice brojimo isto tako.', 'Рёбра считаем так же.', 'Count the edges the same way.'), 's3': ('Ostalo su dijagonale.', 'Остальное и есть диагонали.', 'The rest are diagonals.'),
+ 's4': ('Samo 6 od njih prolazi kroz centar, kao žuta duž na početku strane.', 'И только 6 из них проходят через центр, как жёлтый отрезок в начале страницы.', 'Only 6 of them pass through the centre, like the yellow line at the top of this page.'),
+ 'q_cap': ('Šema: temena su raspoređena u krug', 'Схема: вершины расставлены по кругу', 'Diagram: the vertices are placed on a circle'),
+ 'rev_ph': ('Ovde će biti utisak roditelja', 'Здесь будет отзыв родителя', 'A parent’s review will go here'),
+ 'rs': ('Srbija', 'Сербия', 'Serbia'), 'me': ('Crna Gora', 'Черногория', 'Montenegro'), 'all_press': ('Sve objave', 'Все публикации', 'All coverage'), 'mail': ('E-pošta', 'Почта', 'Email'),
+ 'budva': ('https://budva.life/srbija-it-beograd-stem-finale-me/', 'https://budva.life/shkolniki-it-serbiya-stem-lissabon/', 'https://budva.life/serbia-it-belgrade-stem-final-en/'),
+}
+# Отзывы: только настоящие и с согласия автора. Пока список пуст, на сайте стоят пустые места.
+# Пример: {'text': ('...sr', '...ru', '...en'), 'who': ('...', '...', '...')}
+REVIEWS = []
