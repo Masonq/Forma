@@ -10,7 +10,7 @@ T = {
  'og_desc': ('Nastavnik matematike. Misliti. Rasuđivati. Rešavati.', 'Учитель математики. Думать. Рассуждать. Решать.', 'Mathematics teacher. Think. Reason. Solve.'),
  'og_img': ('og-sr.jpg', 'og.jpg', 'og-en.jpg'), 'font': ('latin', 'cyrillic', 'latin'),
  'a_lang': ('Jezik', 'Язык', 'Language'), 'a_nav': ('Sekcije', 'Разделы', 'Sections'), 'menu_open': ('Meni', 'Меню', 'Menu'), 'menu_close': ('Zatvori meni', 'Закрыть меню', 'Close menu'),
- 'a_sphere': ('Crtež kredom: ikosaedar upisan u sferu', 'Чертёж мелом: икосаэдр, вписанный в сферу', 'Chalk drawing: an icosahedron inscribed in a sphere'),
+ 'a_sphere': ('Crtež kredom: kuboktaedar upisan u sferu', 'Чертёж мелом: кубооктаэдр, вписанный в сферу', 'Chalk drawing: a cuboctahedron inscribed in a sphere'),
  'about': ('O meni', 'Обо мне', 'About'), 'lessons': ('Časovi', 'Уроки', 'Lessons'), 'results': ('Rezultati', 'Результаты', 'Results'), 'problem': ('Zadatak', 'Задача', 'Problem'),
  'projects': ('Projekti', 'Проекты', 'Projects'), 'press': ('Mediji', 'Пресса', 'Press'), 'contacts': ('Kontakt', 'Контакты', 'Contact'), 'reviews': ('Utisci roditelja', 'Отзывы родителей', 'Parents say'),
  'write': ('Pišite mi', 'Написать', 'Message me'),
@@ -46,7 +46,7 @@ T = {
  'team': ('Sa učenicima CyberLogiQ i njihovim sertifikatima', 'С учениками CyberLogiQ и их сертификатами', 'With CyberLogiQ students and their certificates'),
  'photo2': ('Vladimir Patokov, portret', 'Владимир Патоков, портрет', 'Vladimir Patokov, portrait'),
  # задача
- 'q': ('Ikosaedar ima 12 temena i iz svakog polazi 5 ivica. Koliko ima dijagonala, to jest duži koje spajaju dva temena, a nisu ivice?', 'У икосаэдра 12 вершин, из каждой выходит 5 рёбер. Сколько у него диагоналей, то есть отрезков, которые соединяют две вершины, но не являются рёбрами?', 'An icosahedron has 12 vertices, and 5 edges meet at each one. How many diagonals does it have: segments that join two vertices but are not edges?'),
+ 'q': ('Kuboktaedar ima 12 temena i iz svakog polaze 4 ivice. Koliko ima dijagonala, to jest duži koje spajaju dva temena, a nisu ivice?', 'У кубооктаэдра 12 вершин, из каждой выходит 4 ребра. Сколько у него диагоналей, то есть отрезков, которые соединяют две вершины, но не являются рёбрами?', 'A cuboctahedron has 12 vertices, and 4 edges meet at each one. How many diagonals does it have: segments that join two vertices but are not edges?'),
  'q_show': ('Prikaži rešenje', 'Показать решение', 'Show solution'), 'q_hide': ('Sakrij rešenje', 'Скрыть решение', 'Hide solution'),
  's1': ('Svako teme je spojeno sa 11 ostalih. Svaka duž je tako brojana dvaput.', 'Каждая вершина соединена с 11 другими. Так каждый отрезок посчитан дважды.', 'Each vertex joins 11 others. That counts every segment twice.'),
  's2': ('Ivice brojimo isto tako.', 'Рёбра считаем так же.', 'Count the edges the same way.'), 's3': ('Ostalo su dijagonale.', 'Остальное и есть диагонали.', 'The rest are diagonals.'),

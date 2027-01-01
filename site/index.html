@@ -25,7 +25,7 @@
 <script>try{var l=localStorage.lang;if(l==="ru"||l==="en")location.replace(l+"/")}catch(e){}</script>
 <script>try{history.scrollRestoration="manual";var n=performance.getEntriesByType("navigation")[0];if(location.hash){window.goTo=n&&n.type==="reload"?"":location.hash;history.replaceState(null,"",location.pathname+location.search)}}catch(e){}</script>
 <script>document.documentElement.classList.add("js");addEventListener("error",function(){document.documentElement.classList.remove("js")},true)</script>
-<link rel="stylesheet" href="style.css?v=81043a2f">
+<link rel="stylesheet" href="style.css?v=9990d5b7">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
@@ -61,7 +61,7 @@
         <p class="role">Nastavnik matematike</p>
         <a class="btn" href="https://wa.me/381611330267" target="_blank" rel="noopener">Pišite mi</a>
       </div>
-      <canvas class="fig fig-sphere" data-fig="sphere" role="img" aria-label="Crtež kredom: ikosaedar upisan u sferu"></canvas>
+      <canvas class="fig fig-sphere" data-fig="sphere" role="img" aria-label="Crtež kredom: kuboktaedar upisan u sferu"></canvas>
       <div class="ledge ledge-hero" aria-hidden="true"><i class="rest"></i></div>
       <a class="stat" href="#results">
         <b><i class="count">13</i> od 13</b>
@@ -147,12 +147,12 @@
   <section class="wrap problem" id="problem">
     <div class="pr-text">
       <h2>Zadatak</h2><hr class="tick">
-      <p class="q">Ikosaedar ima 12 temena i iz svakog polazi 5 ivica. Koliko ima dijagonala, to jest duži koje spajaju dva temena, a nisu ivice?</p>
+      <p class="q">Kuboktaedar ima 12 temena i iz svakog polaze 4 ivice. Koliko ima dijagonala, to jest duži koje spajaju dva temena, a nisu ivice?</p>
       <button class="btn" type="button" aria-expanded="false" aria-controls="sol" data-show="Prikaži rešenje" data-hide="Sakrij rešenje">Prikaži rešenje</button>
       <div class="sol" id="sol" inert><div><ol>
         <li><b>12 × 11 : 2 = 66</b><span>Svako teme je spojeno sa 11 ostalih. Svaka duž je tako brojana dvaput.</span></li>
-        <li><b>12 × 5 : 2 = 30</b><span>Ivice brojimo isto tako.</span></li>
-        <li class="y"><b>66 − 30 = 36</b><span>Ostalo su dijagonale.</span></li>
+        <li><b>12 × 4 : 2 = 24</b><span>Ivice brojimo isto tako.</span></li>
+        <li class="y"><b>66 − 24 = 42</b><span>Ostalo su dijagonale.</span></li>
       </ol><p>Samo 6 od njih prolazi kroz centar, kao žuta duž na početku strane.</p></div></div>
     </div>
     <figure><canvas class="fig" data-fig="rose" aria-hidden="true"></canvas><figcaption>Šema: temena su raspoređena u krug</figcaption></figure>
@@ -198,6 +198,6 @@
   </section>
 </main>
 <div class="ledge ledge-foot" aria-hidden="true"></div>
-<script src="chalk.js?v=81043a2f" defer></script>
+<script src="chalk.js?v=9990d5b7" defer></script>
 </body>
 </html>

@@ -22,24 +22,20 @@
 
   /* ---- фигуры: координаты в долях квадрата [-1..1] ---- */
   function sphere() {
-    const S = [], R = .74, phi = (1 + Math.sqrt(5)) / 2, k = Math.hypot(1, phi);
-    let V = [];
-    for (const a of [-1, 1]) for (const b of [-phi, phi]) V.push([0, a, b], [a, b, 0], [b, 0, a]);
-    V = V.map(v => v.map(c => c / k));
-    const E = []; for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) if (Math.hypot(...V[i].map((c, q) => c - V[j][q])) < 1.06) E.push([i, j]);
-    // смотрим почти вдоль оси третьего порядка: контур близок к шестиугольнику
-    const rot = (v, ax, t) => { const [x, y, z] = v, c = Math.cos(t), s = Math.sin(t); return ax === 0 ? [x, y * c - z * s, y * s + z * c] : ax === 1 ? [x * c + z * s, y, -x * s + z * c] : [x * c - y * s, x * s + y * c, z]; };
-    const n = [1, 1, 1].map(c => c / Math.sqrt(3));
-    V = V.map(v => rot(v, 1, -Math.PI / 4)).map(v => rot(v, 0, Math.asin(n[1])));
-    const ring = V.filter(v => Math.abs(v[2]) < .4)[0], turn = Math.PI / 2 - Math.atan2(ring[1], ring[0]);
-    V = V.map(v => rot(v, 2, turn)); /* внутренние шесть вершин сдвигаем на 30 градусов: выходит 12 равных шагов, напротив каждой её противоположная */
-    sphere.flat = V.map(v => Math.atan2(-v[1], v[0]) + (Math.abs(v[2]) > .4 ? Math.PI / 6 : 0)).map(a => [Math.cos(a) * .86, Math.sin(a) * .86]);
-    V = V.map(v => rot(v, 0, .12)).map(v => rot(v, 1, -.1));
+    /* кубооктаэдр: 8 треугольников и 6 квадратов. Порядок вершин задаёт и схему задачи: 12 равных шагов по кругу,
+       напротив каждой её противоположная; подобран так, чтобы рёбра не складывались в звезду */
+    const S = [], R = .74, rot = (v, ax, t) => { const [x, y, z] = v, c = Math.cos(t), s = Math.sin(t); return ax === 0 ? [x, y * c - z * s, y * s + z * c] : ax === 1 ? [x * c + z * s, y, -x * s + z * c] : [x * c - y * s, x * s + y * c, z]; };
+    const N = [[0, 1, -1], [0, 1, 1], [-1, 1, 0], [-1, 0, 1], [-1, 0, -1], [-1, -1, 0], [0, -1, 1], [0, -1, -1], [1, -1, 0], [1, 0, -1], [1, 0, 1], [1, 1, 0]], E = [], F = [];
+    for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) if (Math.hypot(...N[i].map((c, q) => c - N[j][q])) < 1.5) E.push([i, j]);
+    const face = (d, k) => F.push(N.map((v, i) => i).filter(i => N[i][0] * d[0] + N[i][1] * d[1] + N[i][2] * d[2] === k));
+    for (const s of [-1, 1]) { face([s, 0, 0], 1); face([0, s, 0], 1); face([0, 0, s], 1); for (const t of [-1, 1]) for (const u of [-1, 1]) face([s, t, u], 2); }
+    sphere.flat = N.map((v, i) => [Math.cos((i - 2.5) * Math.PI / 6) * .86, Math.sin((i - 2.5) * Math.PI / 6) * .86]);
+    // квадратная грань сверху, лёгкий наклон к зрителю
+    const V = N.map(v => v.map(c => c / Math.SQRT2)).map(v => rot(v, 1, .3)).map(v => rot(v, 0, .3)).map(v => rot(v, 2, -.1));
     const P = V.map(v => [v[0] * R, -v[1] * R]);
     // грань видна, если смотрит на нас; ребро видно, если видна хотя бы одна его грань
-    sphere.V = V; sphere.E = E; sphere.R = R;
-    const has = (i, j) => E.some(e => e[0] === Math.min(i, j) && e[1] === Math.max(i, j));
-    const vis = ([i, j]) => { for (let m = 0; m < 12; m++) if (m !== i && m !== j && has(i, m) && has(j, m) && V[i][2] + V[j][2] + V[m][2] > 0) return true; return false; };
+    sphere.V = V; sphere.E = E; sphere.R = R; sphere.F = F;
+    const seen = F.filter(f => f.reduce((s, i) => s + V[i][2], 0) > 0), vis = ([i, j]) => seen.some(f => f.includes(i) && f.includes(j));
     /* pen: чертит мелок; fade: вспомогательные линии проступают сами между отметками времени */
     const F0 = [0, .12], FB = ['ring', 'faces'], FL = ['end', .1];
     S.push({ p: line([-.98, 0], [.98, 0]), w: .5, a: .5, dash: 1, fade: F0 }, { p: line([0, -.98], [0, .98]), w: .5, a: .5, dash: 1, fade: F0 });
@@ -98,7 +94,7 @@
   }
   const box = (w, h) => { const a = 1 - 20 / w * dprOf(), b = 1 - 20 / h * dprOf(), o = .025, L = p => ({ p, w: .9, a: .8, v: 1.8, raw: 1 }); return [L(line([-a - o, -b], [a + o, -b])), L(line([a, -b - o], [a, b + o])), L(line([a + o, b], [-a - o, b])), L(line([-a, b + o], [-a, -b - o]))]; };
   const dprOf = () => Math.min(2, devicePixelRatio || 1);
-  /* икосаэдр, разложенный в круг: противоположные вершины стоят напротив друг друга */
+  /* кубооктаэдр, разложенный в круг: противоположные вершины стоят напротив друг друга */
   function roseFig() {
     const P = sphere.flat, S = [{ p: arc(0, 0, .86, .86, -1.6, TAU - 1.55, 140), w: .5, a: .45, dash: 1, v: 2.4 }];
     sphere.E.forEach(([i, j]) => S.push({ p: line(P[i], P[j]), w: .8, a: .85, v: 1.9 })); P.forEach(p => S.push({ dot: p, a: 1, r: 2 }));
@@ -178,14 +174,13 @@
       return (c, now, dt) => { b.p = b.open ? Math.min(1, b.p + dt / 3.4) : Math.max(0, b.p - dt / .7); const q = b.p * D.length; D.forEach(([i, j, z], n) => { const k = Math.min(1, q - n); if (k > 0) edge(c, z ? big : dim, P[i][0], P[i][1], P[i][0] + (P[j][0] - P[i][0]) * k, P[i][1] + (P[j][1] - P[i][1]) * k, 0); }); if (b.p > 0) P.forEach(p => dot(c, p[0], p[1], B * 1.9, LINE)); };
     },
     sphere(b) {
-      const { V, E, R, diag } = sphere, w = b.el.width, h = b.el.height, K = Math.min(w, h) / 2 * R, B = b.data.base, d = b.dpr;
-      const F = []; for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++) { const q = (a, z) => E.some(e => e[0] === a && e[1] === z); if (q(i, j) && q(j, k) && q(i, k)) F.push([i, j, k]); }
+      const { V, E, F, R, diag } = sphere, w = b.el.width, h = b.el.height, K = Math.min(w, h) / 2 * R, B = b.data.base, d = b.dpr;
       const fr = strip(K * 2.6, B, 1, LINE, d), bk = strip(K * 2.6, B * .45, .38, THIN, d, 1), ye = strip(K * 2.1, B * 1.35, 1, GOLD, d);
       b.a = b.a || 0; b.v = b.v || .2; b.push = b.push || 0;
       return (c, now, dt) => {
         if (!b.held) { b.v += (.26 - b.v) * Math.min(1, dt * .9); b.a += b.v * dt; }
         const s = Math.sin(b.a), q = Math.cos(b.a), P = V.map(([x, y, z]) => [w / 2 + (x * q + z * s) * K, h / 2 - y * K, -x * s + z * q]), on = new Set();
-        F.forEach(f => { if (P[f[0]][2] + P[f[1]][2] + P[f[2]][2] > 0) [[0, 1], [1, 2], [0, 2]].forEach(([m, n]) => on.add(f[m] * 12 + f[n])); });
+        F.forEach(f => { if (f.reduce((s, i) => s + P[i][2], 0) > 0) E.forEach(([m, n]) => { if (f.includes(m) && f.includes(n)) on.add(m * 12 + n); }); });
         E.forEach(([i, j], n) => { if (!on.has(i * 12 + j)) edge(c, bk, P[i][0], P[i][1], P[j][0], P[j][1], n * 9); });
         edge(c, ye, P[diag][0], P[diag][1], w - P[diag][0], h - P[diag][1]);
         E.forEach(([i, j], n) => { if (on.has(i * 12 + j)) edge(c, fr, P[i][0], P[i][1], P[j][0], P[j][1], n * 11); });
