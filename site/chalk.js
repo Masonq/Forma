@@ -1,7 +1,7 @@
 /* Мел: каждая линия это россыпь крошек, которая ложится на холст по ходу движения руки. */
 (() => {
   const ROOT = new URL('.', document.currentScript.src).href;
-  const WHITE = [241, 239, 230], YELLOW = [251, 211, 74], HATCH = [241, 239, 230], TAU = Math.PI * 2;
+  const LINE = [212, 47, 35], GOLD = [236, 170, 8], THIN = [190, 138, 44], TAU = Math.PI * 2;
   const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const line = (a, b) => [a, b];
   const arc = (cx, cy, rx, ry = rx, a0 = 0, a1 = TAU, n = 90) => Array.from({ length: n + 1 }, (_, i) => { const t = a0 + (a1 - a0) * i / n; return [cx + Math.cos(t) * rx, cy + Math.sin(t) * ry]; });
@@ -50,7 +50,7 @@
     route(front, P, [Math.cos(-1.95) * R, Math.sin(-1.95) * R]).forEach(([i, j], n, all) => { S.push({ p: line(P[i], P[j]), w: 1, a: 1, v: 1, live: 1, pen: 1, mark: n === all.length - 1 ? 'faces' : '' }); S.push({ dot: P[j], a: 1, live: 1 }); });
     let best = 0, sc = -9; V.forEach((v, i) => { const q = -v[0] + v[1] * .6 + (Math.abs(v[2]) < .5 ? .5 : 0); if (q > sc) { sc = q; best = i; } });
     const o = P[best]; sphere.diag = best;
-    S.push({ p: line(o, [-o[0], -o[1]]), w: 1.35, a: 1, c: YELLOW, v: .7, live: 1, pen: 1, mark: 'end' });
+    S.push({ p: line(o, [-o[0], -o[1]]), w: 1.35, a: 1, c: GOLD, v: .7, live: 1, pen: 1, mark: 'end' });
     const t = -.82, e = [Math.cos(t) * R, Math.sin(t) * R], r = [e[0] * 1.13 + .05, e[1] * 1.13 - .02];
     S.push({ dot: [0, 0], a: 1 }, { p: arc(-.055, .085, .024, .034, 0, TAU, 20), w: .6, a: .8, fade: FL }, { p: line([0, 0], [e[0] * 1.24, e[1] * 1.24]), w: .5, a: .5, dash: 1, fade: FL });
     S.push({ p: [[r[0], r[1] + .08], [r[0] + .012, r[1]], [r[0] + .045, r[1] + .006], [r[0] + .05, r[1] + .03], [r[0] + .008, r[1] + .042], [r[0] + .055, r[1] + .082]], w: .6, a: .8, fade: FL });
@@ -62,7 +62,7 @@
     const seg = (a, b, front) => q.push({ p: line(iso(...a), iso(...b)), w: front ? .8 : .5, a: front ? .9 : .4, dash: front ? 0 : 1, v: 1.6, live: 1 });
     for (const u of c) for (const v of c) { seg([u, v, -.5], [u, v, .5], u === .5 || v === .5); seg([u, -.5, v], [u, .5, v], u === .5 || v === .5); seg([-.5, u, v], [.5, u, v], u === .5 || v === .5); }
     q.sort((a, b) => a.a - b.a); S.push(...q);
-    for (const x of c) for (const y of c) for (const z of c) if (x === .5 || y === .5 || z === .5) { const p = iso(x, y, z); S.push({ p: arc(p[0], p[1], .035, .035, 0, TAU, 14), w: .7, a: .95, v: 1.4, live: 1, c: x === .5 && y === .5 && z === .5 ? YELLOW : WHITE }); }
+    for (const x of c) for (const y of c) for (const z of c) if (x === .5 || y === .5 || z === .5) { const p = iso(x, y, z); S.push({ p: arc(p[0], p[1], .035, .035, 0, TAU, 14), w: .7, a: .95, v: 1.4, live: 1, c: x === .5 && y === .5 && z === .5 ? GOLD : LINE }); }
     return S;
   }
   function tesla() {
@@ -72,7 +72,7 @@
     L([[x - .2, .7], [x - .2, -.12]], { w: .5, a: .5 }); L([[x + .2, .7], [x + .2, -.12]], { w: .5, a: .5 }); L(arc(x, -.14, .2, .05, 0, TAU, 30)); L([[x, -.16], [x, -.28]]);
     L(arc(x, -.46, .2, .18, 0, TAU, 50), { w: 1 });
     const r = rng(9);
-    for (const [a, l] of [[-2.75, .42], [-2.1, .4], [-1.45, .36], [-.85, .46], [-.25, .5]]) { const p = []; for (let i = 0; i <= 7; i++) { const d = .22 + l * i / 7, j = i && i < 7 ? (r() - .5) * .13 : 0; p.push([x + Math.cos(a) * d - Math.sin(a) * j, -.46 + Math.sin(a) * d * .95 + Math.cos(a) * j]); } L(p, { c: YELLOW, w: .7, v: .9, live: 1 }); }
+    for (const [a, l] of [[-2.75, .42], [-2.1, .4], [-1.45, .36], [-.85, .46], [-.25, .5]]) { const p = []; for (let i = 0; i <= 7; i++) { const d = .22 + l * i / 7, j = i && i < 7 ? (r() - .5) * .13 : 0; p.push([x + Math.cos(a) * d - Math.sin(a) * j, -.46 + Math.sin(a) * d * .95 + Math.cos(a) * j]); } L(p, { c: GOLD, w: .7, v: .9, live: 1 }); }
     const ax = .55, ay = .22, ell = t => arc(0, 0, .36, .13, 0, TAU, 60).map(([u, v]) => [ax + u * Math.cos(t) - v * Math.sin(t), ay + u * Math.sin(t) + v * Math.cos(t)]);
     [Math.PI / 2, Math.PI / 6, -Math.PI / 6].forEach(t => L(ell(t), { w: .7 })); S.push({ dot: [ax, ay], a: 1, r: 2.2 });
     return S;
@@ -92,8 +92,8 @@
   function dots(w, h) {
     const S = [], r = .4 * w / 7, X = x => x / w * 2 - 1, Y = y => y / h * 2 - 1, put = (p, o) => S.push({ p: p.map(([x, y]) => [X(x), Y(y)]), raw: 1, v: 1.5, ...o });
     for (let i = 0; i < 13; i++) { const top = i < 7, x = (top ? i + .5 : i - 7 + 1) * w / 7, y = (top ? .27 : .74) * h, full = i < 7;
-      put(arc(x, y, r, r, -1.4, TAU - 1.2, 40), { w: .9, a: .95, c: full ? YELLOW : WHITE });
-      if (full) for (let k = -4; k <= 4; k++) { const d = k * r * .2, q = Math.sqrt(Math.max(0, r * r * .8 - d * d)); if (q > r * .1) put([[x + (d - q) * .707, y + (d + q) * .707], [x + (d + q) * .707, y + (d - q) * .707]], { w: 1.5, a: .62, c: YELLOW, v: 2.6 }); } }
+      put(arc(x, y, r, r, -1.4, TAU - 1.2, 40), { w: .9, a: .95, c: full ? GOLD : LINE });
+      if (full) for (let k = -4; k <= 4; k++) { const d = k * r * .2, q = Math.sqrt(Math.max(0, r * r * .8 - d * d)); if (q > r * .1) put([[x + (d - q) * .707, y + (d + q) * .707], [x + (d + q) * .707, y + (d - q) * .707]], { w: 1.5, a: .62, c: GOLD, v: 2.6 }); } }
     return S;
   }
   const box = (w, h) => { const a = 1 - 20 / w * dprOf(), b = 1 - 20 / h * dprOf(), o = .025, L = p => ({ p, w: .9, a: .8, v: 1.8, raw: 1 }); return [L(line([-a - o, -b], [a + o, -b])), L(line([a, -b - o], [a, b + o])), L(line([a + o, b], [-a - o, b])), L(line([-a, b + o], [-a, -b - o]))]; };
@@ -107,9 +107,9 @@
   const rule = () => [0, 1, 2].map(i => ({ p: line([-1 + i * .02, (i - 1) * .12], [1 - i * .26, (i - 1) * .2]), w: 1.5 - i * .3, a: .34, v: 3, raw: 1 }));
   const FIG = {
     sphere, lattice, tesla, frame, rule, dots, box, rose: roseFig,
-    'i-think': () => icon(['M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5', 'M9 18h6', 'M10 22h4']),
-    'i-reason': () => icon([circ(18, 5, 3), 'M15.41 6.51L8.59 10.49', circ(6, 12, 3), 'M8.59 13.51L15.42 17.49', circ(18, 19, 3)]),
-    'i-solve': () => icon(['M3 21l8.02-14.26', circ(12, 5, 2), 'M12.99 6.74l1.93 3.44', 'M21 21l-2.16-3.84', 'M19.136 12a10 10 0 0 1-14.271 0'], YELLOW)
+    'i-think': () => icon(['M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5', 'M9 18h6', 'M10 22h4'], GOLD),
+    'i-reason': () => icon([circ(18, 5, 3), 'M15.41 6.51L8.59 10.49', circ(6, 12, 3), 'M8.59 13.51L15.42 17.49', circ(18, 19, 3)], GOLD),
+    'i-solve': () => icon(['M3 21l8.02-14.26', circ(12, 5, 2), 'M12.99 6.74l1.93 3.44', 'M21 21l-2.16-3.84', 'M19.136 12a10 10 0 0 1-14.271 0'])
   };
 
   /* ---- раскладываем линии в крошки ---- */
@@ -121,7 +121,7 @@
     for (const s of first.concat(rest)) {
       rnd = rng(name.length * 977 + 5 + list.indexOf(s) * 131); if (calm && s.live) continue;
       const map = s.raw ? ([x, y]) => [w / 2 + x * w / 2, h / 2 + y * h / 2] : ([x, y]) => [w / 2 + x * half, h / 2 + y * half];
-      const col = s.c || WHITE;
+      const col = s.c || (s.dash || s.fade ? THIN : LINE);
       if (s.dot) { const [x, y] = map(s.dot), r = base * (s.r || 1.35); for (let i = 0; i < 40 * (s.r || 1); i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * r; out.push(time + i * .2, x + Math.cos(a) * d, y + Math.sin(a) * d, px * (.6 + rnd() * .6), .9, col); } if (!big) time += 10; continue; }
       if (s.shade) {
         // штриховка внутри сферы, гуще к краю
@@ -130,7 +130,7 @@
           const a = rnd() * TAU, lit = .35 + .65 * Math.max(0, Math.cos(a - 2.6) * .5 + .5), d = 1 - Math.pow(rnd(), 2.1) * .36;
           if (rnd() > lit) continue;
           const x = w / 2 + Math.cos(a) * R * d, y = h / 2 + Math.sin(a) * R * d, g = a + Math.PI / 2 + .35, l = (3 + rnd() * 11) * dpr, rag = 20 + rnd() * 90, al = .07 + .34 * Math.pow((d - .64) / .36, 1.6);
-          for (let t = 0; t < l; t += 1.5 * dpr) out.push(((a + 2) % TAU) / TAU * mark.ring + rag, x + Math.cos(g) * t, y + Math.sin(g) * t, px * (.5 + rnd() * .6), al * (.4 + rnd() * .9), HATCH);
+          for (let t = 0; t < l; t += 1.5 * dpr) out.push(((a + 2) % TAU) / TAU * mark.ring + rag, x + Math.cos(g) * t, y + Math.sin(g) * t, px * (.5 + rnd() * .6), al * (.4 + rnd() * .9), GOLD);
         }
         continue;
       }
@@ -174,13 +174,13 @@
       const w = b.el.width, h = b.el.height, K = Math.min(w, h) / 2, B = b.data.base, d = b.dpr, P = sphere.flat.map(([x, y]) => [w / 2 + x * K, h / 2 + y * K]), D = [];
       for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) if (!sphere.E.some(e => e[0] === i && e[1] === j)) D.push([i, j, Math.hypot(sphere.flat[i][0] + sphere.flat[j][0], sphere.flat[i][1] + sphere.flat[j][1]) < .01]);
       D.sort((a, z) => a[2] - z[2]); b.diagonals = D.length; b.p = b.p || 0;
-      const dim = strip(K * 1.9, B * .6, .62, YELLOW, d), big = strip(K * 1.9, B * 1.5, 1, YELLOW, d);
-      return (c, now, dt) => { b.p = b.open ? Math.min(1, b.p + dt / 3.4) : Math.max(0, b.p - dt / .7); const q = b.p * D.length; D.forEach(([i, j, z], n) => { const k = Math.min(1, q - n); if (k > 0) edge(c, z ? big : dim, P[i][0], P[i][1], P[i][0] + (P[j][0] - P[i][0]) * k, P[i][1] + (P[j][1] - P[i][1]) * k, 0); }); if (b.p > 0) P.forEach(p => dot(c, p[0], p[1], B * 1.9, WHITE)); };
+      const dim = strip(K * 1.9, B * .6, .62, GOLD, d), big = strip(K * 1.9, B * 1.5, 1, GOLD, d);
+      return (c, now, dt) => { b.p = b.open ? Math.min(1, b.p + dt / 3.4) : Math.max(0, b.p - dt / .7); const q = b.p * D.length; D.forEach(([i, j, z], n) => { const k = Math.min(1, q - n); if (k > 0) edge(c, z ? big : dim, P[i][0], P[i][1], P[i][0] + (P[j][0] - P[i][0]) * k, P[i][1] + (P[j][1] - P[i][1]) * k, 0); }); if (b.p > 0) P.forEach(p => dot(c, p[0], p[1], B * 1.9, LINE)); };
     },
     sphere(b) {
       const { V, E, R, diag } = sphere, w = b.el.width, h = b.el.height, K = Math.min(w, h) / 2 * R, B = b.data.base, d = b.dpr;
       const F = []; for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++) { const q = (a, z) => E.some(e => e[0] === a && e[1] === z); if (q(i, j) && q(j, k) && q(i, k)) F.push([i, j, k]); }
-      const fr = strip(K * 2.6, B, 1, WHITE, d), bk = strip(K * 2.6, B * .45, .38, WHITE, d, 1), ye = strip(K * 2.1, B * 1.35, 1, YELLOW, d);
+      const fr = strip(K * 2.6, B, 1, LINE, d), bk = strip(K * 2.6, B * .45, .38, THIN, d, 1), ye = strip(K * 2.1, B * 1.35, 1, GOLD, d);
       b.a = b.a || 0; b.v = b.v || .2; b.push = b.push || 0;
       return (c, now, dt) => {
         if (!b.held) { b.v += (.26 - b.v) * Math.min(1, dt * .9); b.a += b.v * dt; }
@@ -189,27 +189,27 @@
         E.forEach(([i, j], n) => { if (!on.has(i * 12 + j)) edge(c, bk, P[i][0], P[i][1], P[j][0], P[j][1], n * 9); });
         edge(c, ye, P[diag][0], P[diag][1], w - P[diag][0], h - P[diag][1]);
         E.forEach(([i, j], n) => { if (on.has(i * 12 + j)) edge(c, fr, P[i][0], P[i][1], P[j][0], P[j][1], n * 11); });
-        P.forEach(p => { if (p[2] > -.25) dot(c, p[0], p[1], B * 1.25, WHITE); });
+        P.forEach(p => { if (p[2] > -.25) dot(c, p[0], p[1], B * 1.25, LINE); });
       };
     },
     lattice(b) {
       const w = b.el.width, h = b.el.height, K = Math.min(w, h) / 2, B = b.data.base, d = b.dpr, u = [-.5, 0, .5], S = [], N = [];
       for (const p of u) for (const q of u) { S.push([[p, q, -.5], [p, q, .5]], [[p, -.5, q], [p, .5, q]], [[-.5, p, q], [.5, p, q]]); for (const r of u) N.push([p, q, r]); }
-      const fr = strip(K * 2.4, B * .8, .9, WHITE, d), bk = strip(K * 2.4, B * .5, .4, WHITE, d, 1); let a = 0, v = 0;
+      const fr = strip(K * 2.4, B * .8, .9, LINE, d), bk = strip(K * 2.4, B * .5, .4, THIN, d, 1); let a = 0, v = 0;
       return (c, now, dt) => {
         v += (.3 - v) * Math.min(1, dt); a += v * dt; const s = Math.sin(a), q = Math.cos(a);
         const M = ([x, y, z]) => { const X = x * q - y * s, Y = x * s + y * q; return [w / 2 + (X - Y) * .76 * K, h / 2 + ((X + Y) * .44 - z * .9 + .02) * K]; };
         const sx = q + s > 0 ? .5 : -.5, sy = q - s > 0 ? .5 : -.5, vis = (...p) => p.every(t => t[2] === .5) || p.every(t => t[0] === sx) || p.every(t => t[1] === sy);
         for (const f of [0, 1]) S.forEach(([m, n], i) => { if (+vis(m, n) === f) { const x = M(m), y = M(n); edge(c, f ? fr : bk, x[0], x[1], y[0], y[1], i * 7); } });
-        N.forEach(p => { if (!vis(p)) return; const [x, y] = M(p), g = p[0] === .5 && p[1] === .5 && p[2] === .5; dot(c, x, y, K * .036, g ? YELLOW : WHITE); dot(c, x, y, K * .036 - B * .8, g ? [90, 78, 30] : [12, 30, 24]); });
+        N.forEach(p => { if (!vis(p)) return; const [x, y] = M(p), g = p[0] === .5 && p[1] === .5 && p[2] === .5; dot(c, x, y, K * .036, g ? GOLD : LINE); dot(c, x, y, K * .036 - B * .8, g ? [255, 236, 170] : [255, 253, 248]); });
       };
     },
     tesla(b) {
-      const w = b.el.width, h = b.el.height, K = Math.min(w, h) / 2, B = b.data.base, ye = strip(K, B * .75, 1, YELLOW, b.dpr), X = -.3, A = [-2.75, -2.1, -1.45, -.85, -.25]; let next = 0, Z = [];
+      const w = b.el.width, h = b.el.height, K = Math.min(w, h) / 2, B = b.data.base, ye = strip(K, B * .75, 1, GOLD, b.dpr), X = -.3, A = [-2.75, -2.1, -1.45, -.85, -.25]; let next = 0, Z = [];
       return (c, now) => {
         if (now > next) { next = now + 70 + Math.random() * 90; Z = A.filter(() => Math.random() < .78).map(a => { a += (Math.random() - .5) * .35; const l = .26 + Math.random() * .3, p = []; for (let i = 0; i <= 7; i++) { const d = .22 + l * i / 7, j = i && i < 7 ? (Math.random() - .5) * .15 : 0; p.push([w / 2 + (X + Math.cos(a) * d - Math.sin(a) * j) * K, h / 2 + (-.46 + Math.sin(a) * d * .95 + Math.cos(a) * j) * K]); } return p; }); }
         Z.forEach(p => { for (let i = 1; i < p.length; i++) edge(c, ye, p[i - 1][0], p[i - 1][1], p[i][0], p[i][1], i * 13); });
-        [Math.PI / 2, Math.PI / 6, -Math.PI / 6].forEach((t, i) => { const q = now / 620 + i * 2.1, u = .36 * Math.cos(q), v = .13 * Math.sin(q); dot(c, w / 2 + (.55 + u * Math.cos(t) - v * Math.sin(t)) * K, h / 2 + (.22 + u * Math.sin(t) + v * Math.cos(t)) * K, B * 1.7, YELLOW); });
+        [Math.PI / 2, Math.PI / 6, -Math.PI / 6].forEach((t, i) => { const q = now / 620 + i * 2.1, u = .36 * Math.cos(q), v = .13 * Math.sin(q); dot(c, w / 2 + (.55 + u * Math.cos(t) - v * Math.sin(t)) * K, h / 2 + (.22 + u * Math.sin(t) + v * Math.cos(t)) * K, B * 1.7, GOLD); });
       };
     }
   };
@@ -318,7 +318,7 @@
     addEventListener('resize', () => { if (word && innerWidth !== word.w) { if (word.w) release(); } });
     /* имя: каждая буква открывается толстым следом, который идёт по её штрихам */
     const write = T => {
-      c.font = word.font; c.fillStyle = '#f1efe6'; word.w = word.w || innerWidth; const z = word.size, p = z * .3;
+      c.font = word.font; c.fillStyle = '#d42f23'; word.w = word.w || innerWidth; const z = word.size, p = z * .3;
       for (const l of word.L) {
         if (T >= l.end + 60) { c.fillText(l.ch, l.x, l.y); continue; }
         if (T < l.S[0][0][0]) break;
@@ -326,7 +326,7 @@
         const ox = l.x - p, oy = l.y - z * .8 - p; oc.setTransform(d, 0, 0, d, 0, 0); oc.globalCompositeOperation = 'source-over'; oc.clearRect(0, 0, W2, H2); oc.lineCap = oc.lineJoin = 'round'; oc.strokeStyle = '#000';
         for (const s of l.S) { if (s[0][0] > T) break; oc.beginPath(); oc.moveTo(s[0][1] - ox, s[0][2] - oy); for (let i = 1; i < s.length; i++) { const A = s[i - 1], B = s[i]; if (B[0] <= T) oc.lineTo(B[1] - ox, B[2] - oy); else { const k = (T - A[0]) / (B[0] - A[0]); oc.lineTo(A[1] + (B[1] - A[1]) * k - ox, A[2] + (B[2] - A[2]) * k - oy); break; } } oc.lineWidth = z * .17; oc.stroke(); }
         if (T > l.end) { oc.globalAlpha = (T - l.end) / 60; oc.fillRect(0, 0, W2, H2); oc.globalAlpha = 1; }
-        oc.globalCompositeOperation = 'source-in'; oc.font = word.font; oc.fillStyle = '#f1efe6'; oc.fillText(l.ch, l.x - ox, l.y - oy);
+        oc.globalCompositeOperation = 'source-in'; oc.font = word.font; oc.fillStyle = '#d42f23'; oc.fillText(l.ch, l.x - ox, l.y - oy);
         c.drawImage(off, 0, 0, W2, H2, ox, oy, W2 / d, H2 / d);
       }
     };
@@ -336,7 +336,7 @@
       live.forEach(b => { if (b.near) b.frame(now, dt); });
       if (!near) return;
       c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
-      motes.forEach(m => { const x = m.x * W * .62 + Math.sin(now / 3800 * m.s + m.p) * 26, y = ((m.y - now / 90000 * (.4 + m.s)) % 1 + 1) % 1 * H, a = (.5 + .5 * Math.sin(now / 1700 * m.s + m.p)) * .42 * (1 - m.x * .8); c.fillStyle = `rgba(255,226,170,${a.toFixed(3)})`; c.beginPath(); c.arc(x, y, m.r, 0, TAU); c.fill(); });
+      motes.forEach(m => { const x = m.x * W * .62 + Math.sin(now / 3800 * m.s + m.p) * 26, y = ((m.y - now / 90000 * (.4 + m.s)) % 1 + 1) % 1 * H, a = (.5 + .5 * Math.sin(now / 1700 * m.s + m.p)) * .42 * (1 - m.x * .8); c.fillStyle = `rgba(232,170,20,${a.toFixed(3)})`; c.beginPath(); c.arc(x, y, m.r, 0, TAU); c.fill(); });
       let g = null; const floor = at(ledge)[1] + 12;
       if (word && now < w0) { const s = word.path[0], h = seat(), k = Math.max(0, 1 - (w0 - now) / 750), e = k * k * (3 - 2 * k); if (k > 0) { rest.classList.add('away'); g = [h.x + (s[1] - h.x) * e, h.y + (s[2] - h.y) * e - Math.sin(e * Math.PI) * 26, true]; pose = e; len = h.l; } }
       if (word && now >= w0) { const T = (now - w0) / NAME * word.end; write(Math.min(T, word.end + 60)); if (T <= word.end) g = along(word.path, T); else { g = null; const e = word.path[word.path.length - 1]; fly = { from: [e[1], e[2]], t: now }; release(); } }
@@ -345,8 +345,8 @@
       if (!g && !word && tip && hero.done && show > 0) { const h = seat(); home = home || { from: [...tip], t: now }; const k = Math.min(1, (now - home.t) / 900), e = k * k * (3 - 2 * k); pose = 1 - e; len = h.l; if (k < 1) g = [home.from[0] + (h.x - home.from[0]) * e, home.from[1] + (h.y - home.from[1]) * e - Math.sin(e * Math.PI) * 30, true]; else { rest.classList.remove('away'); show = 0; tip = null; } }
       if (g) { const mv = tip ? Math.hypot(g[0] - tip[0], g[1] - tip[1]) : 0; lift += ((g[2] ? 1 : 0) - lift) * Math.min(1, dt * 22); tip = g; if (!g[2]) for (let i = 0; i < Math.min(3, mv / 5); i++) if (dust.length < 260) dust.push({ x: g[0], y: g[1], u: (Math.random() - .5) * 34, v: Math.random() * 24, r: .5 + Math.random() * 1.1, l: 1 }); }
       if (g) show = 1;
-      dust = dust.filter(p => p.l > 0); dust.forEach(p => { if (p.y < floor || p.y > floor + 30) { p.v += 190 * dt; p.y += p.v * dt; p.x += p.u * dt; p.l -= dt * .55; } else p.l -= dt * .5; c.fillStyle = `rgba(241,239,230,${(Math.max(0, p.l) * .75).toFixed(2)})`; c.fillRect(p.x, p.y, p.r, p.r); });
-      if (tip && show > .02 && img.complete) { const l = len + (Math.min(96, Math.max(66, W * .07)) - len) * pose; c.save(); c.translate(tip[0] + lift * 3 * pose, tip[1] - lift * 5 * pose); c.rotate(.096 + .724 * pose); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 10 * d; c.shadowOffsetY = (8 + lift * 6) * d; c.drawImage(img, -1, -l * img.height / img.width / 2, l, l * img.height / img.width); c.restore(); }
+      dust = dust.filter(p => p.l > 0); dust.forEach(p => { if (p.y < floor || p.y > floor + 30) { p.v += 190 * dt; p.y += p.v * dt; p.x += p.u * dt; p.l -= dt * .55; } else p.l -= dt * .5; c.fillStyle = `rgba(212,47,35,${(Math.max(0, p.l) * .75).toFixed(2)})`; c.fillRect(p.x, p.y, p.r, p.r); });
+      if (tip && show > .02 && img.complete) { const l = len + (Math.min(96, Math.max(66, W * .07)) - len) * pose; c.save(); c.translate(tip[0] + lift * 3 * pose, tip[1] - lift * 5 * pose); c.rotate(.096 + .724 * pose); c.shadowColor = 'rgba(110,60,20,.3)'; c.shadowBlur = 10 * d; c.shadowOffsetY = (8 + lift * 6) * d; c.drawImage(img, -1, -l * img.height / img.width / 2, l, l * img.height / img.width); c.restore(); }
     };
     requestAnimationFrame(loop);
     // фигуру можно крутить пальцем или мышью
