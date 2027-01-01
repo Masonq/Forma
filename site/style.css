@@ -140,6 +140,7 @@ button.btn{border:0;font-family:inherit;cursor:pointer;position:relative}
 .bio dl div{padding:15px 0;border-bottom:1px dashed var(--line)}
 .bio dt{font-size:15px;color:var(--red)}
 .bio dd{margin-top:3px;line-height:1.45;text-wrap:pretty}
+.bio dd br+a,.bio dd a:has(+br){display:inline-block;padding:5px 0}
 .bio dd a{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1px;text-underline-offset:4px}
 
 /* отзывы */

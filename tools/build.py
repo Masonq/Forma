@@ -15,7 +15,8 @@ alt = '\n'.join(f'<link rel="alternate" hreflang="{h}" href="https://{DOMAIN}/{p
 B = f'https://{DOMAIN}/'
 plain = lambda s: html.unescape(re.sub('<[^>]+>', '', s)).replace('\xa0', ' ')
 # неразрывные пробелы после коротких предлогов и внутри имён
-nb = lambda s: re.sub(r'(?<![\w&])([вВиИсСкКуУaiuUI]) (?=\w)', r'\1&nbsp;', s).replace('Vladimir V. Patokov', 'Vladimir&nbsp;V.&nbsp;Patokov').replace('UX ', 'UX&nbsp;').replace('London Gates', 'London&nbsp;Gates')
+_nb = lambda s: re.sub(r'(?<![\w&])([вВиИсСкКуУaiuUI]) (?=\w)', r'\1&nbsp;', s).replace('Vladimir V. Patokov', 'Vladimir&nbsp;V.&nbsp;Patokov').replace('UX ', 'UX&nbsp;').replace('London Gates', 'London&nbsp;Gates')
+nb = lambda s: ''.join(x if x.startswith('<') else _nb(x) for x in re.split(r'(<[^>]+>)', s))  # теги не трогаем, иначе ломаются ссылки
 SAME = ['https://www.linkedin.com/in/vladimirpatokov/', 'https://cyberlogiq.tech/founders', 'https://habr.com/en/users/VladimirPatokov']
 def graph(n, lang):
     """Те же факты, что видны на странице, в разметке schema.org."""
@@ -44,6 +45,7 @@ for n, lang in enumerate(LANGS):
     if up: s = re.sub(r'(href|src)="(img/|fonts/|style\.css|chalk\.js)', r'\1="../\2', s)
     else: s = s.replace('<script>', '<script>try{var l=localStorage.lang;if(l==="ru"||l==="en")location.replace(l+"/")}catch(e){}</script>\n<script>', 1)
     if lang != 'ru': assert not (c := [x for x in re.findall(r'[^<>\n"]*[А-Яа-яЁё][^<>\n"]*', s) if x != 'Русский']), c
+    assert '<a&nbsp;' not in s and s.count('linkedin.com/in/vladimirpatokov/" target') == 1, 'ссылки в биографии'
     o = R / (path(lang) or '.'); o.mkdir(exist_ok=True); (o / 'index.html').write_text(s)
 (R / 'sr').mkdir(exist_ok=True)
 (R / 'sr' / 'index.html').write_text('<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Vladimir Patokov</title><script>try{localStorage.lang="sr"}catch(e){}location.replace("../")</script><meta http-equiv="refresh" content="0;url=../">\n')
@@ -52,6 +54,6 @@ links = ''.join(f'<xhtml:link rel="alternate" hreflang="{CODE[l]}" href="{B}{pat
 (R / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + ''.join(f'<url><loc>{B}{path(l)}</loc><lastmod>{UPDATED}</lastmod>{links}</url>\n' for l in LANGS) + '</urlset>\n')
 md = lambda s: html.unescape(re.sub(r'<a href="([^"]+)"[^>]*>(.*?)</a>', r'[\2](\1)', s)).replace('\xa0', ' ')
 E = lambda k: plain(T[k][2])
-(R / 'llms.txt').write_text(f'# Vladimir Patokov\n\n> {E("bio_p")}\n\nOfficial personal website. {E("upd")}.\n\n## Facts\n\n' + ''.join(f'- {k[2]}: {md(v[2]).replace('I understand', 'understands')}\n' for k, v in BIO)
+(R / 'llms.txt').write_text(f'# Vladimir Patokov\n\n> {E("bio_p")}\n\nOfficial personal website. {E("upd")}.\n\n## Facts\n\n' + ''.join(f'- {k[2]}: {md(v[2].replace('<br>', ', ')).replace('I understand', 'understands')}\n' for k, v in BIO)
     + f'- Name in Russian: Владимир Патоков\n- Students: 13 of 13 reached the final of the 7th International STEM Olympiad (mathematics), Lisbon, 24-30 June 2027; 7 of 13 scored between 80 and 95 out of 100\n\n## Lessons\n\n' + ''.join(f'- {E(k)}: {E(k + "d")}\n' for k in ('l1', 'l2', 'l3')) + f'- {E("lm1")}. {E("lm2")}. {E("lm3")}.\n- Price: 30 EUR for 60 minutes; 10 lessons 270 EUR; 12 lessons 306 EUR. {E("free")}.\n\n## Contact\n\n- WhatsApp: +381 61 133 0267\n- Email: logiqcyber@gmail.com\n- Telegram: https://t.me/cyberlogiq\n\n## Pages\n\n' + ''.join(f'- [{NAMES[l]}]({B}{path(l)})\n' for l in LANGS), encoding='utf-8-sig')  # метка UTF-8, чтобы кириллица читалась при любых настройках сервера
 print('ok', V, DOMAIN)
