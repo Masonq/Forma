@@ -2,7 +2,7 @@
 # Личный сайт В. Патокова: установка одной командой, повторный запуск безопасен.
 # Сайт статический. Дальше обновляется сам из ветки patokov раз в минуту.
 set -uo pipefail
-APP=/opt/patokov; NAME=patokov; DOMAIN=patokov.89-208-113-147.sslip.io; WEB=/var/www/patokov
+APP=/opt/patokov; NAME=patokov; DOMAIN=${DOMAIN:-patokov.89-208-113-147.sslip.io}; WEB=/var/www/patokov
 CERT=/etc/letsencrypt/live/$DOMAIN/fullchain.pem
 fail() { echo "ОШИБКА: $*"; exit 1; }
 for t in git nginx certbot curl; do command -v $t >/dev/null || fail "нет программы $t"; done
@@ -66,6 +66,8 @@ server {
   root $WEB;
   gzip on; gzip_types text/css application/javascript image/svg+xml;
   $ACME
+  error_page 404 /404.html; location = /404.html { internal; }
+  server_tokens off;
   location /fonts/ { add_header Cache-Control "public, max-age=31536000, immutable"; }
   location / {
     add_header Cache-Control "no-cache, must-revalidate";

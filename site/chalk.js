@@ -277,14 +277,16 @@
   /* ---- мелок, крошка и пыль в луче света ---- */
   if (!still) {
     const fx = document.querySelector('.fx'), c = fx.getContext('2d'), sec = fx.parentNode, img = new Image(); img.src = ROOT + 'img/chalk.webp';
-    const d = Math.min(2, devicePixelRatio || 1); let W = 0, H = 0, near = true, tip = null, show = 0, last = 0, lift = 0, dust = [];
+    const d = Math.min(2, devicePixelRatio || 1); let W = 0, H = 0, near = true, tip = null, show = 0, last = 0, lift = 0, pose = 0, len = 100, dust = [];
     const size = () => { const w = sec.clientWidth, h = sec.clientHeight; if (w === W && h === H) return; W = w; H = h; fx.width = w * d; fx.height = h * d; }; size(); new ResizeObserver(size).observe(sec);
     new IntersectionObserver(e => near = e[0].isIntersecting).observe(sec);
     const motes = Array.from({ length: 34 }, () => ({ x: Math.pow(Math.random(), 1.7), y: Math.random(), r: .5 + Math.random() * 1.3, s: .2 + Math.random() * .8, p: Math.random() * TAU }));
     const at = el => { const a = el.getBoundingClientRect(), b = sec.getBoundingClientRect(); return [a.left - b.left, a.top - b.top, a.width, a.height]; };
-    const ledge = document.querySelector('.ledge-hero'), NAME = 3300; let word = null, w0 = 0, fly = null, off = document.createElement('canvas'), oc = off.getContext('2d');
+    const ledge = document.querySelector('.ledge-hero'), NAME = 3300; let word = null, w0 = 0, fly = null, home = null, off = document.createElement('canvas'), oc = off.getContext('2d');
+    /* мелок снимается с полки и в конце ложится на то же место */
+    const rest = document.querySelector('.rest'), seat = () => { const [x, y, w, h] = at(rest); return { x: x + w * .15, y: y + h * .31, l: w * .665 }; };
     const release = () => { word = null; all('.ln').forEach(e => e.classList.add('ok')); hero.free = true; if (hero.want) hero.play(); };
-    const begin = () => { try { word = script(sec); w0 = performance.now() + 420; } catch (e) { release(); } };
+    const begin = () => { try { word = script(sec); w0 = performance.now() + 1000; } catch (e) { release(); } };
     const who = document.querySelector('h1').textContent;
     Promise.race([document.fonts.load('76px Playfair', who), new Promise(r => setTimeout(r, 2500))]).then(() => document.fonts.check('76px Playfair', who) ? begin() : release());
     addEventListener('resize', () => { if (word && innerWidth !== word.w) { if (word.w) release(); } });
@@ -310,14 +312,15 @@
       c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
       motes.forEach(m => { const x = m.x * W * .62 + Math.sin(now / 3800 * m.s + m.p) * 26, y = ((m.y - now / 90000 * (.4 + m.s)) % 1 + 1) % 1 * H, a = (.5 + .5 * Math.sin(now / 1700 * m.s + m.p)) * .42 * (1 - m.x * .8); c.fillStyle = `rgba(255,226,170,${a.toFixed(3)})`; c.beginPath(); c.arc(x, y, m.r, 0, TAU); c.fill(); });
       let g = null; const floor = at(ledge)[1] + 12;
-      if (word && now < w0) { const s = word.path[0]; g = [s[1], s[2], true]; }
+      if (word && now < w0) { const s = word.path[0], h = seat(), k = Math.max(0, 1 - (w0 - now) / 750), e = k * k * (3 - 2 * k); if (k > 0) { rest.classList.add('away'); g = [h.x + (s[1] - h.x) * e, h.y + (s[2] - h.y) * e - Math.sin(e * Math.PI) * 26, true]; pose = e; len = h.l; } }
       if (word && now >= w0) { const T = (now - w0) / NAME * word.end; write(Math.min(T, word.end + 60)); if (T <= word.end) g = along(word.path, T); else { g = null; const e = word.path[word.path.length - 1]; fly = { from: [e[1], e[2]], t: now }; release(); } }
       if (!word && hero.seen && !hero.done) { const q = hero.tip(); if (q) { const [x, y] = at(hero.el); g = [x + q[0], y + q[1], q[2]]; } }
       if (g && fly) { const k = (now - fly.t) / 420; if (k < 1) { const e = k * k * (3 - 2 * k); g = [fly.from[0] + (g[0] - fly.from[0]) * e, fly.from[1] + (g[1] - fly.from[1]) * e, true]; } else fly = null; }
+      if (!g && !word && tip && hero.done && show > 0) { const h = seat(); home = home || { from: [...tip], t: now }; const k = Math.min(1, (now - home.t) / 900), e = k * k * (3 - 2 * k); pose = 1 - e; len = h.l; if (k < 1) g = [home.from[0] + (h.x - home.from[0]) * e, home.from[1] + (h.y - home.from[1]) * e - Math.sin(e * Math.PI) * 30, true]; else { rest.classList.remove('away'); show = 0; tip = null; } }
       if (g) { const mv = tip ? Math.hypot(g[0] - tip[0], g[1] - tip[1]) : 0; lift += ((g[2] ? 1 : 0) - lift) * Math.min(1, dt * 22); tip = g; if (!g[2]) for (let i = 0; i < Math.min(3, mv / 5); i++) if (dust.length < 260) dust.push({ x: g[0], y: g[1], u: (Math.random() - .5) * 34, v: Math.random() * 24, r: .5 + Math.random() * 1.1, l: 1 }); }
-      show += ((g ? 1 : 0) - show) * Math.min(1, dt * 9);
+      if (g) show = 1;
       dust = dust.filter(p => p.l > 0); dust.forEach(p => { if (p.y < floor || p.y > floor + 30) { p.v += 190 * dt; p.y += p.v * dt; p.x += p.u * dt; p.l -= dt * .55; } else p.l -= dt * .5; c.fillStyle = `rgba(241,239,230,${(Math.max(0, p.l) * .75).toFixed(2)})`; c.fillRect(p.x, p.y, p.r, p.r); });
-      if (tip && show > .02 && img.complete) { const l = Math.min(96, Math.max(66, W * .07)); c.save(); c.globalAlpha = show; c.translate(tip[0] + (1 - show) * 26 + lift * 3, tip[1] + (1 - show) * 30 - lift * 5); c.rotate(.82); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 10 * d; c.shadowOffsetY = (8 + lift * 6) * d; c.drawImage(img, -1, -l * img.height / img.width / 2, l, l * img.height / img.width); c.restore(); }
+      if (tip && show > .02 && img.complete) { const l = len + (Math.min(96, Math.max(66, W * .07)) - len) * pose; c.save(); c.translate(tip[0] + lift * 3 * pose, tip[1] - lift * 5 * pose); c.rotate(.096 + .724 * pose); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 10 * d; c.shadowOffsetY = (8 + lift * 6) * d; c.drawImage(img, -1, -l * img.height / img.width / 2, l, l * img.height / img.width); c.restore(); }
     };
     requestAnimationFrame(loop);
     // фигуру можно крутить пальцем или мышью
