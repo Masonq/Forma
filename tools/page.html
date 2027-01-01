@@ -5,17 +5,19 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>{{title}}</title>
 <meta name="description" content="{{desc}}">
-<meta name="robots" content="noindex, nofollow">
+{{robots}}
+<link rel="canonical" href="{{canonical}}">
 {{alternates}}
 <meta name="theme-color" content="#0d2019">
 <meta property="og:type" content="profile">
+<meta property="og:url" content="{{canonical}}">
 <meta property="og:title" content="{{name}}">
 <meta property="og:description" content="{{og_desc}}">
 <meta property="og:image" content="https://patokov.89-208-113-147.sslip.io/img/{{og_img}}">
 <meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="img/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="img/icon-180.png">
-<script type="application/ld+json">{"@context":"https://schema.org","@type":"Person","name":"{{name}}","alternateName":"Vladimir V. Patokov","jobTitle":"{{role}}","homeLocation":{"@type":"City","name":"Belgrade"},"worksFor":{"@type":"EducationalOrganization","name":"CyberLogiQ","url":"https://cyberlogiq.tech/"},"knowsLanguage":["ru","en","fr","sr"],"sameAs":["https://cyberlogiq.tech/founders","https://t.me/cyberlogiq","https://www.instagram.com/cyberlogiqmath/"]}</script>
+<script type="application/ld+json">{{ld}}</script>
 <link rel="preload" href="fonts/playfair-display-{{font}}-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <script>try{history.scrollRestoration="manual";var n=performance.getEntriesByType("navigation")[0];if(location.hash){window.goTo=n&&n.type==="reload"?"":location.hash;history.replaceState(null,"",location.pathname+location.search)}}catch(e){}</script>
 <script>document.documentElement.classList.add("js");addEventListener("error",function(){document.documentElement.classList.remove("js")},true)</script>
@@ -36,6 +38,7 @@
     <a href="#lessons">{{lessons}}</a>
     <a href="#results">{{results}}</a>
     <a href="#problem">{{problem}}</a>
+    <a class="m" href="#bio">{{bio}}</a>
     <a class="m" href="#projects">{{projects}}</a>
     <a class="m" href="#press">{{press}}</a>
     <a href="#contacts">{{contacts}}</a>
@@ -91,14 +94,12 @@
         <li class="y"><canvas class="fig" data-fig="i-solve" aria-hidden="true"></canvas><span>{{w3}}</span></li>
       </ul>
     </div>
-    <div class="photo"><canvas class="fig" data-fig="frame" aria-hidden="true"></canvas><span>{{photo}}</span></div>
+    <div class="photo"><img src="img/vladimir-patokov.webp" width="646" height="840" alt="{{photo}}" decoding="async"><canvas class="fig" data-fig="frame" aria-hidden="true"></canvas></div>
     <div class="about-text">
       <p class="lead">{{lead}}</p>
       <ul class="facts">
         <li>{{f1}}</li>
         <li>{{f2}}</li>
-        <li>{{f3}}</li>
-        <li>{{f4}}</li>
         <li>{{f5}}</li>
       </ul>
     </div>
@@ -152,12 +153,21 @@
     <figure><canvas class="fig" data-fig="rose" aria-hidden="true"></canvas><figcaption>{{q_cap}}</figcaption></figure>
   </section>
 
-  <section class="wrap reviews" id="reviews">
+  <section class="wrap bio" id="bio">
+    <div>
+      <h2>{{bio}}</h2><hr class="tick">
+      <p class="lead">{{bio_p}}</p>
+      <p class="upd"><time datetime="{{upd_iso}}">{{upd}}</time></p>
+    </div>
+    <dl>{{bio_rows}}</dl>
+  </section>
+
+{{#rev}}  <section class="wrap reviews" id="reviews">
     <h2>{{reviews}}</h2><hr class="tick">
     <div class="revs">{{rev_cards}}</div>
   </section>
 
-  <div class="wrap"><canvas class="fig rule" data-fig="rule" aria-hidden="true"></canvas></div>
+{{/rev}}  <div class="wrap"><canvas class="fig rule" data-fig="rule" aria-hidden="true"></canvas></div>
 
   <section class="wrap duo">
     <div id="press">

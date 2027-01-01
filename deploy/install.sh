@@ -4,6 +4,7 @@
 set -uo pipefail
 APP=/opt/patokov; NAME=patokov; DOMAIN=${DOMAIN:-patokov.89-208-113-147.sslip.io}; WEB=/var/www/patokov
 CERT=/etc/letsencrypt/live/$DOMAIN/fullchain.pem
+case $DOMAIN in *sslip.io) ROBOTS='add_header X-Robots-Tag "noindex, nofollow";'; WWW=;; *) ROBOTS=; WWW=www.$DOMAIN;; esac  # тестовый адрес закрыт от поиска, свой домен открыт
 fail() { echo "ОШИБКА: $*"; exit 1; }
 for t in git nginx certbot curl; do command -v $t >/dev/null || fail "нет программы $t"; done
 
@@ -51,19 +52,19 @@ U
 systemctl daemon-reload; systemctl enable --now $NAME-update.timer >/dev/null 2>&1
 
 # 2. Nginx. Если проверка конфига не прошла, возвращаем как было: другие сайты не страдают
-CONF=/etc/nginx/conf.d/$NAME.conf
+CONF=/etc/nginx/conf.d/$NAME${WWW:+-live}.conf
 write() {
   [ -f $CONF ] && cp $CONF /tmp/$NAME.conf.bak || rm -f /tmp/$NAME.conf.bak
   local ACME="location /.well-known/acme-challenge/ { root /var/www/$NAME-acme; }"
   if [ -f "$CERT" ]; then
-    echo "server { listen 80; listen [::]:80; server_name $DOMAIN; $ACME location / { return 301 https://\$host\$request_uri; } }" > $CONF
+    echo "server { listen 80; listen [::]:80; server_name $DOMAIN $WWW; $ACME location / { return 301 https://\$host\$request_uri; } }" > $CONF
     L="listen 443 ssl; listen [::]:443 ssl; ssl_certificate $CERT; ssl_certificate_key /etc/letsencrypt/live/$DOMAIN/privkey.pem;"
   else : > $CONF; L="listen 80; listen [::]:80;"; fi
   cat >> $CONF <<N
 server {
   $L
-  server_name $DOMAIN;
-  root $WEB;
+  server_name $DOMAIN $WWW;
+  root $WEB; charset utf-8;
   gzip on; gzip_types text/css application/javascript image/svg+xml;
   $ACME
   error_page 404 /404.html; location = /404.html { internal; }
@@ -71,7 +72,7 @@ server {
   location /fonts/ { add_header Cache-Control "public, max-age=31536000, immutable"; }
   location / {
     add_header Cache-Control "no-cache, must-revalidate";
-    add_header X-Robots-Tag "noindex, nofollow";
+    $ROBOTS
     add_header X-Content-Type-Options nosniff;
     try_files \$uri \$uri/ =404;
   }
@@ -82,7 +83,7 @@ N
 }
 write
 if [ ! -f "$CERT" ]; then
-  certbot certonly --webroot -w /var/www/$NAME-acme -d $DOMAIN --non-interactive --agree-tos --register-unsafely-without-email --deploy-hook "systemctl reload nginx" >/tmp/$NAME.cert 2>&1 || { tail -5 /tmp/$NAME.cert; fail "сертификат не выдан"; }
+  certbot certonly --webroot -w /var/www/$NAME-acme -d $DOMAIN ${WWW:+-d $WWW} --non-interactive --agree-tos --register-unsafely-without-email --deploy-hook "systemctl reload nginx" >/tmp/$NAME.cert 2>&1 || { tail -5 /tmp/$NAME.cert; fail "сертификат не выдан"; }
   write
 fi
 sleep 1

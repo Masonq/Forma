@@ -70,7 +70,7 @@ h2{font-size:clamp(40px,10.6vw,54px);line-height:1.1}
 .words .y{color:var(--yellow)}
 .photo{position:relative;height:41vw;margin-top:-30px;margin-right:-4px}
 .photo .fig{position:absolute;inset:-14%;width:128%;height:128%}
-.photo span{position:absolute;inset:0;display:grid;place-items:center;font-weight:300;font-size:20px;color:#dfe4da}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 12%;filter:saturate(.86) brightness(.94)}
 .about-text{grid-column:1/-1;padding-top:36px}
 .nb{white-space:nowrap}
 .lead{font-size:20px;line-height:1.5;text-wrap:pretty}
@@ -131,6 +131,16 @@ button.btn{border:0;font-family:inherit;cursor:pointer;position:relative}
 .problem figure{margin-top:34px}
 .problem figure .fig{width:100%;aspect-ratio:1;max-width:520px;margin:0 auto}
 .problem figcaption{margin-top:6px;text-align:center;font-size:14px;color:var(--soft)}
+
+/* биография */
+.bio{padding-top:96px;scroll-margin-top:-32px}
+.bio .lead{margin-top:24px}
+.upd{margin-top:16px;font-size:15px;color:var(--soft)}
+.bio dl{margin-top:26px}
+.bio dl div{padding:15px 0;border-bottom:1px dashed var(--line)}
+.bio dt{font-size:15px;color:var(--yellow)}
+.bio dd{margin-top:3px;line-height:1.45;text-wrap:pretty}
+.bio dd a{text-decoration:underline;text-decoration-color:var(--yellow);text-decoration-thickness:1px;text-underline-offset:4px}
 
 /* отзывы */
 .reviews{padding-top:96px;scroll-margin-top:-32px}
@@ -262,6 +272,9 @@ html.end,html.end body{background-color:#0a0504}
   .problem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:72px;padding-top:150px;scroll-margin-top:-90px;align-items:start}
   .problem figure{margin:0;position:sticky;top:60px}
   .q{font-size:24px;margin:34px 0 32px}
+  .bio{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.35fr);column-gap:88px;padding-top:150px;scroll-margin-top:-90px;align-items:start}
+  .bio .lead{margin-top:34px}.bio dl{margin-top:4px}
+  .bio dl div{display:grid;grid-template-columns:190px minmax(0,1fr);gap:20px;padding:17px 0}.bio dt{font-size:17px}.bio dd{margin:0}
   .reviews{padding-top:140px;scroll-margin-top:-80px}
   .revs{grid-template-columns:1fr 1fr;gap:28px;margin-top:38px}
   .rev{padding:34px 36px;border-radius:26px}.rev.ph{min-height:190px}
@@ -277,7 +290,7 @@ html.end,html.end body{background-color:#0a0504}
   .about{grid-template-columns:auto 240px;row-gap:20px}
   .photo{height:320px}.about-text{grid-column:1/-1;padding-top:40px}
   .rows em{font-size:14px}
-  .lessons{grid-template-columns:minmax(0,1fr) 340px;column-gap:48px}.results,.problem{column-gap:48px}.sum b{font-size:78px}h2{font-size:56px}.subj h3{font-size:32px}.score b{font-size:60px}
+  .lessons{grid-template-columns:minmax(0,1fr) 340px;column-gap:48px}.results,.problem,.bio{column-gap:48px}.bio dl div{grid-template-columns:140px minmax(0,1fr)}.sum b{font-size:78px}h2{font-size:56px}.subj h3{font-size:32px}.score b{font-size:60px}
   .card{padding:28px 20px 24px 28px;grid-template-columns:1fr 42%}.card h3{font-size:25px}
 }
 @media(min-width:2048px){.ledge-hero{--iw:100vw;--h:calc(100vw*.09131);height:var(--h)}.ledge-hero,.ledge-foot{background-size:100% auto}.ledge-hero{background-position:100% 0}}

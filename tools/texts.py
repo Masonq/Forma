@@ -2,7 +2,7 @@
 LANGS = ('sr', 'ru', 'en')
 T = {
  'html_lang': ('sr-Latn', 'ru', 'en'),
- 'title': ('Vladimir Patokov, nastavnik matematike', 'Владимир Патоков, учитель математики', 'Vladimir Patokov, mathematics teacher'),
+ 'title': ('Vladimir Patokov: nastavnik matematike, osnivač škole CyberLogiQ', 'Владимир Патоков: учитель математики, основатель школы CyberLogiQ', 'Vladimir Patokov: mathematics teacher, founder of CyberLogiQ'),
  'desc': ('Vladimir Patokov: nastavnik matematike, osnivač škole CyberLogiQ i olimpijade „Tesla–Azimov“. Časovi onlajn i u Beogradu.', 'Владимир Патоков: учитель математики, основатель школы CyberLogiQ и олимпиады «Тесла–Азимов». Уроки онлайн и в Белграде.', 'Vladimir Patokov: mathematics teacher, founder of CyberLogiQ and the Tesla–Asimov Olympiad. Lessons online and in Belgrade.'),
  'name': ('Vladimir Patokov', 'Владимир Патоков', 'Vladimir Patokov'),
  'first': ('Vladimir', 'Владимир', 'Vladimir'), 'last': ('Patokov', 'Патоков', 'Patokov'), 'logo': ('V. Patokov', 'В. Патоков', 'V. Patokov'),
@@ -18,13 +18,15 @@ T = {
  'p1': ('Međunarodna škola matematike', 'Международная школа математики', 'International Math School'),
  'p2name': ('Tesla–Azimov', 'Тесла–Азимов', 'Tesla–Asimov'),
  'p2': ('Međunarodna olimpijada <span class="nb">od 3. do 11. razreda</span>', 'Международная олимпиада <span class="nb">для 3–11 классов</span>', 'International Olympiad <span class="nb">for grades 3–11</span>'),
- 'w1': ('Misliti', 'Думать', 'Think'), 'w2': ('Rasuđivati', 'Рассуждать', 'Reason'), 'w3': ('Rešavati', 'Решать', 'Solve'), 'photo': ('Foto', 'Фото', 'Photo'),
+ 'w1': ('Misliti', 'Думать', 'Think'), 'w2': ('Rasuđivati', 'Рассуждать', 'Reason'), 'w3': ('Rešavati', 'Решать', 'Solve'), 'photo': ('Vladimir Patokov u Beogradu', 'Владимир Патоков в Белграде', 'Vladimir Patokov in Belgrade'),
  'lead': ('Živim u Beogradu. Osnovao sam školu CyberLogiQ i međunarodnu olimpijadu <span class="nb">„Tesla–Azimov“</span>.', 'Живу в Белграде. Основал школу CyberLogiQ и международную олимпиаду <span class="nb">«Тесла–Азимов»</span>.', 'I live in Belgrade. I founded CyberLogiQ and the international <span class="nb">Tesla–Asimov</span> Olympiad.'),
- 'f1': ('Doktor ekonomskih nauka, diplomac MGIMO', 'PhD по экономике, выпускник МГИМО', 'PhD in Economics, graduate of MGIMO'),
+ 'f1': ('Doktor nauka (PhD) iz ekonomije, diplomac MGIMO', 'Кандидат экономических наук (PhD), выпускник МГИМО', 'PhD in Economics, graduate of MGIMO'),
  'f2': ('Predajem više od 10 godina', 'Больше 10 лет преподаю', 'Teaching for more than 10 years'),
- 'f3': ('Predstavljam u Srbiji Univerzitet Ca’&nbsp;Foscari iz Venecije', 'Представляю в Сербии университет Ca’&nbsp;Foscari в Венеции', 'I represent Ca’&nbsp;Foscari University of Venice in Serbia'),
- 'f4': ('Predstavljam u Beogradu Institut Peterson', 'Представляю в Белграде Институт Петерсона', 'I represent the Peterson Institute in Belgrade'),
  'f5': ('Govorim ruski, engleski, francuski i srpski', 'Говорю на русском, английском, французском и сербском', 'I speak Russian, English, French and Serbian'),
+ # биография: точные сведения от третьего лица, главный источник для поиска и нейросетей
+ 'bio': ('Biografija', 'Биография', 'Biography'),
+ 'bio_p': ('Vladimir Patokov je nastavnik matematike i preduzetnik u obrazovanju iz Beograda. Osnivač je međunarodne škole matematike CyberLogiQ i međunarodne olimpijade „Tesla–Azimov“.', 'Владимир Патоков — учитель математики и предприниматель в сфере образования, живёт в Белграде. Основатель международной школы математики CyberLogiQ и международной олимпиады «Тесла–Азимов».', 'Vladimir Patokov is a mathematics teacher and education entrepreneur based in Belgrade, Serbia. He is the founder of CyberLogiQ International Math School and the Tesla–Asimov International Olympiad.'),
+ 'upd': ('Podaci su ažurirani 1. januara 2027.', 'Сведения обновлены 1 января 2027 года', 'Last updated 1 January 2027'),
  # уроки
  'l1': ('Matematika za takmičenja', 'Олимпиадная математика', 'Olympiad mathematics'), 'l1d': ('Priprema za međunarodne olimpijade: SASMO, AMC&nbsp;8, STEM', 'Подготовка к международным олимпиадам: SASMO, AMC&nbsp;8, STEM', 'Preparation for international contests: SASMO, AMC&nbsp;8, STEM'),
  'l2': ('Matematika na engleskom', 'Математика на английском', 'Mathematics in English'), 'l2d': ('Školske teme i termini na engleskom', 'Школьные темы и термины на английском', 'School topics and terms in English'),
@@ -54,3 +56,20 @@ T = {
 # Отзывы: только настоящие и с согласия автора. Пока список пуст, на сайте стоят пустые места.
 # Пример: {'text': ('...sr', '...ru', '...en'), 'who': ('...', '...', '...')}
 REVIEWS = []
+
+L = lambda u, t: f'<a href="{u}" target="_blank" rel="noopener">{t}</a>'
+SCHOOL, OLYMP = 'https://cyberlogiq.tech/', 'https://teslaazimov.rs/'
+# строки биографии: (название, значение), порядок языков тот же
+BIO = [
+ (('Ime', 'Имя', 'Name'), ('Vladimir Patokov (Vladimir V. Patokov)', 'Владимир Патоков, латиницей Vladimir V. Patokov', 'Vladimir Patokov, also Vladimir V. Patokov')),
+ (('Zanimanje', 'Занятие', 'Occupation'), ('Nastavnik matematike, preduzetnik u obrazovanju', 'Учитель математики, предприниматель в сфере образования', 'Mathematics teacher, education entrepreneur')),
+ (('Živi', 'Живёт', 'Based in'), ('Beograd, Srbija', 'Белград, Сербия', 'Belgrade, Serbia')),
+ (('Osnivač', 'Основал', 'Founder of'), (L(SCHOOL, 'CyberLogiQ') + ', međunarodna škola matematike: matematika, programiranje, robotika, priprema za olimpijade', L(SCHOOL, 'CyberLogiQ') + ', международная школа математики: математика, программирование, робототехника, подготовка к олимпиадам', L(SCHOOL, 'CyberLogiQ') + ' International Math School: mathematics, programming, robotics and competition preparation')),
+ (('Osnivač i organizator', 'Основал и проводит', 'Founder and organizer of'), (L(OLYMP, '„Tesla–Azimov“') + ', međunarodna olimpijada iz matematike, logike i nauka budućnosti', L(OLYMP, '«Тесла–Азимов»') + ', международная олимпиада по математике, логике и наукам будущего', L(OLYMP, 'Tesla–Asimov') + ' International Olympiad in mathematics, logic and sciences of the future')),
+ (('Obrazovanje', 'Образование', 'Education'), ('Doktor nauka (PhD) iz ekonomije, diplomac MGIMO (Moskva)', 'Кандидат экономических наук (PhD), выпускник МГИМО', 'PhD in Economics, graduate of MGIMO (Moscow State Institute of International Relations)')),
+ (('Sertifikati', 'Сертификаты', 'Certificates'), ('Python, Univerzitet u Mičigenu; UX dizajn, Google', 'Python, Мичиганский университет; UX-дизайн, Google', 'Python, University of Michigan; UX design, Google')),
+ (('Iskustvo', 'Опыт', 'Experience'), ('Predaje više od 10 godina, radio je kao nastavnik matematike u školi London Gates', 'Преподаёт больше 10 лет, работал учителем математики в школе London Gates', 'More than 10 years of teaching, formerly a mathematics teacher at London Gates Primary School')),
+ (('Predstavlja', 'Представляет', 'Represents'), ('Univerzitet Ca’&nbsp;Foscari iz Venecije u Srbiji; Institut Peterson (L.G.&nbsp;Peterson) u Beogradu', 'Университет Ca’&nbsp;Foscari (Венеция) в Сербии; Институт Петерсона (L.G.&nbsp;Peterson) в Белграде', 'Ca’&nbsp;Foscari University of Venice in Serbia; the L.G.&nbsp;Peterson Institute in Belgrade')),
+ (('Jezici', 'Языки', 'Languages'), ('Ruski, engleski, francuski i srpski; razume beloruski', 'Русский, английский, французский и сербский; понимает белорусский', 'Russian, English, French and Serbian; understands Belarusian')),
+ (('Profili', 'Профили', 'Profiles'), (' · '.join((L('https://www.linkedin.com/in/vladimirpatokov/', 'LinkedIn'), L('https://cyberlogiq.tech/founders', 'CyberLogiQ'), L('https://habr.com/en/users/VladimirPatokov', 'Habr'))),) * 3),
+]
