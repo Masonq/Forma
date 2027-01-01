@@ -4,7 +4,7 @@
 import os, re, json, pathlib, hashlib, html, urllib.parse
 from texts import T, LANGS, BIO
 LIVE = os.environ.get('LIVE') == '1'  # боевая сборка для своего домена: открыта поиску и нейросетям
-DOMAIN = 'www.vladimirpatokov.ru' if LIVE else 'patokov.89-208-113-147.sslip.io'
+DOMAIN = 'vladimirpatokov.ru' if LIVE else 'patokov.89-208-113-147.sslip.io'
 UPDATED = '2027-01-01'  # менять вместе с текстом 'upd'
 R = pathlib.Path(__file__).resolve().parent.parent / 'site'
 V = hashlib.sha1(b''.join((R / f).read_bytes() for f in ('style.css', 'chalk.js'))).hexdigest()[:8]
