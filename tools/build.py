@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Собирает сайт на трёх языках: tools/page.html + tools/texts.py -> site/index.html (сербский), site/ru/, site/en/.
 Запускать после любых правок страницы, текстов, стилей или скрипта: обновляет и номер версии от кэша."""
-import re, json, pathlib, hashlib, html, urllib.parse
+import os, re, json, pathlib, hashlib, html, urllib.parse
 from texts import T, LANGS, BIO
-LIVE = False  # True при запуске на своём домене: открывает сайт поиску и нейросетям
+LIVE = os.environ.get('LIVE') == '1'  # боевая сборка для своего домена: открыта поиску и нейросетям
 DOMAIN = 'www.vladimirpatokov.ru' if LIVE else 'patokov.89-208-113-147.sslip.io'
 UPDATED = '2027-01-01'  # менять вместе с текстом 'upd'
 R = pathlib.Path(__file__).resolve().parent.parent / 'site'
