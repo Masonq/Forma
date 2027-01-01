@@ -1,9 +1,24 @@
 /* Мел: каждая линия это россыпь крошек, которая ложится на холст по ходу движения руки. */
 (() => {
+  const ROOT = new URL('.', document.currentScript.src).href, SR = document.documentElement.lang.startsWith('sr');
   const WHITE = [241, 239, 230], YELLOW = [251, 211, 74], HATCH = [241, 239, 230], TAU = Math.PI * 2;
   const rng = s => () => { s |= 0; s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
   const line = (a, b) => [a, b];
   const arc = (cx, cy, rx, ry = rx, a0 = 0, a1 = TAU, n = 90) => Array.from({ length: n + 1 }, (_, i) => { const t = a0 + (a1 - a0) * i / n; return [cx + Math.cos(t) * rx, cy + Math.sin(t) * ry]; });
+
+  /* все рёбра одним маршрутом: лишние переходы только между вершинами нечётной степени */
+  function route(edges, P, from) {
+    const deg = {}, G = {}, D = (a, b) => Math.hypot(P[a][0] - P[b][0], P[a][1] - P[b][1]); let id = 0;
+    const add = (a, b, air) => { const e = { a, b, air, id: id++ }; (G[a] = G[a] || []).push(e); (G[b] = G[b] || []).push(e); };
+    edges.forEach(([a, b]) => { deg[a] = (deg[a] || 0) + 1; deg[b] = (deg[b] || 0) + 1; add(a, b, 0); });
+    const odd = Object.keys(deg).filter(k => deg[k] % 2).map(Number);
+    while (odd.length) { const a = odd.shift(); odd.sort((x, y) => D(a, x) - D(a, y)); add(a, odd.shift(), 1); }
+    const start = Object.keys(deg).map(Number).sort((x, y) => Math.hypot(P[x][0] - from[0], P[x][1] - from[1]) - Math.hypot(P[y][0] - from[0], P[y][1] - from[1]))[0];
+    const used = new Set(), st = [[start, null]], out = [];
+    while (st.length) { const [v] = st[st.length - 1], e = G[v].find(e => !used.has(e.id)); if (e) { used.add(e.id); st.push([e.a === v ? e.b : e.a, e]); } else out.push(st.pop()); }
+    const res = []; for (let i = 0; i < out.length - 1; i++) { const e = out[i][1]; if (e && !e.air) res.push([out[i][0], out[i + 1][0]]); }
+    return res;
+  }
 
   /* ---- фигуры: координаты в долях квадрата [-1..1] ---- */
   function sphere() {
@@ -23,24 +38,21 @@
     sphere.V = V; sphere.E = E; sphere.R = R;
     const has = (i, j) => E.some(e => e[0] === Math.min(i, j) && e[1] === Math.max(i, j));
     const vis = ([i, j]) => { for (let m = 0; m < 12; m++) if (m !== i && m !== j && has(i, m) && has(j, m) && V[i][2] + V[j][2] + V[m][2] > 0) return true; return false; };
-    S.push({ p: line([-.98, 0], [.98, 0]), w: .5, a: .5, dash: 1, v: 2.4 }, { p: line([0, -.98], [0, .98]), w: .5, a: .5, dash: 1, v: 2.4 });
-    S.push({ p: arc(0, 0, R, R, -2, TAU - 1.9, 160), w: 1, a: .9, v: 1.5 });
-    S.push({ shade: R, v: 1 });
+    /* pen: чертит мелок; fade: вспомогательные линии проступают сами между отметками времени */
+    const F0 = [0, .12], FB = ['ring', 'faces'], FL = ['end', .1];
+    S.push({ p: line([-.98, 0], [.98, 0]), w: .5, a: .5, dash: 1, fade: F0 }, { p: line([0, -.98], [0, .98]), w: .5, a: .5, dash: 1, fade: F0 });
+    S.push({ p: arc(0, 0, R, R, -2, TAU - 1.95, 160), w: 1, a: .9, v: 1.25, pen: 1, mark: 'ring' });
+    S.push({ shade: R });
     const front = E.filter(vis), back = E.filter(e => !vis(e));
-    back.forEach(([i, j]) => S.push({ p: line(P[i], P[j]), w: .45, a: .38, dash: 1, v: 2.6, live: 1 }));
-    front.forEach(([i, j]) => S.push({ p: line(P[i], P[j]), w: 1, a: 1, v: 1.25, live: 1 }));
-    P.forEach((p, i) => { if (V[i][2] > -.25) S.push({ dot: p, a: 1, live: 1 }); });
+    back.forEach(([i, j]) => S.push({ p: line(P[i], P[j]), w: .45, a: .38, dash: 1, live: 1, fade: FB }));
+    route(front, P, [Math.cos(-1.95) * R, Math.sin(-1.95) * R]).forEach(([i, j], n, all) => { S.push({ p: line(P[i], P[j]), w: 1, a: 1, v: 1, live: 1, pen: 1, mark: n === all.length - 1 ? 'faces' : '' }); S.push({ dot: P[j], a: 1, live: 1 }); });
     let best = 0, sc = -9; V.forEach((v, i) => { const q = -v[0] + v[1] * .6 + (Math.abs(v[2]) < .5 ? .5 : 0); if (q > sc) { sc = q; best = i; } });
-    const o = P[best];
-    S.push({ p: line(o, [-o[0], -o[1]]), w: 1.35, a: 1, c: YELLOW, v: 1, live: 1 });
-    sphere.diag = best;
-    S.push({ dot: [0, 0], a: 1 });
-    S.push({ p: arc(-.055, .085, .024, .034, 0, TAU, 20), w: .6, a: .8, v: 1 });
-    const t = -.82, e = [Math.cos(t) * R, Math.sin(t) * R];
-    S.push({ p: line([0, 0], [e[0] * 1.24, e[1] * 1.24]), w: .5, a: .5, dash: 1, v: 2 });
-    const r = [e[0] * 1.13 + .05, e[1] * 1.13 - .02];
-    S.push({ p: [[r[0], r[1] + .08], [r[0] + .012, r[1]], [r[0] + .045, r[1] + .006], [r[0] + .05, r[1] + .03], [r[0] + .008, r[1] + .042], [r[0] + .055, r[1] + .082]], w: .6, a: .8, v: 1 });
-    S.push({ p: line([-.72, R + .06], [.5, R + .06]), w: .5, a: .45, dash: 1, v: 2.4 }, { p: [[0, R + .005], [.055, R + .005], [.055, R + .06]], w: .5, a: .6, v: 1 });
+    const o = P[best]; sphere.diag = best;
+    S.push({ p: line(o, [-o[0], -o[1]]), w: 1.35, a: 1, c: YELLOW, v: .7, live: 1, pen: 1, mark: 'end' });
+    const t = -.82, e = [Math.cos(t) * R, Math.sin(t) * R], r = [e[0] * 1.13 + .05, e[1] * 1.13 - .02];
+    S.push({ dot: [0, 0], a: 1 }, { p: arc(-.055, .085, .024, .034, 0, TAU, 20), w: .6, a: .8, fade: FL }, { p: line([0, 0], [e[0] * 1.24, e[1] * 1.24]), w: .5, a: .5, dash: 1, fade: FL });
+    S.push({ p: [[r[0], r[1] + .08], [r[0] + .012, r[1]], [r[0] + .045, r[1] + .006], [r[0] + .05, r[1] + .03], [r[0] + .008, r[1] + .042], [r[0] + .055, r[1] + .082]], w: .6, a: .8, fade: FL });
+    S.push({ p: line([-.72, R + .06], [.5, R + .06]), w: .5, a: .45, dash: 1, fade: FL }, { p: [[0, R + .005], [.055, R + .005], [.055, R + .06]], w: .5, a: .6, fade: FL });
     return S;
   }
   function lattice() {
@@ -84,46 +96,52 @@
 
   /* ---- раскладываем линии в крошки ---- */
   function grind(name, w, h, dpr, calm) {
-    let rnd = rng(1), n0 = 0; const half = Math.min(w, h) / 2 * (/^i-/.test(name) ? .9 : 1), out = [];
+    let rnd = rng(1); const half = Math.min(w, h) / 2 * (/^i-/.test(name) ? .9 : 1), out = [];
     const big = name === 'sphere', base = (big ? Math.max(1.02, w / dpr / 400) : /^i-/.test(name) ? 1.35 : 1.35) * dpr, px = dpr;
-    let time = 0;
-    for (const s of FIG[name](w, h)) {
-      rnd = rng(name.length * 977 + 5 + n0++ * 131); if (calm && s.live) continue;
+    let time = 0; const pen = [], mark = { 0: 0 }, later = [];
+    const list = FIG[name](w, h), first = list.filter(s => !s.fade), rest = list.filter(s => s.fade);
+    for (const s of first.concat(rest)) {
+      rnd = rng(name.length * 977 + 5 + list.indexOf(s) * 131); if (calm && s.live) continue;
       const map = s.raw ? ([x, y]) => [w / 2 + x * w / 2, h / 2 + y * h / 2] : ([x, y]) => [w / 2 + x * half, h / 2 + y * half];
       const col = s.c || WHITE;
-      if (s.dot) { const [x, y] = map(s.dot), r = base * (s.r || 1.35); for (let i = 0; i < 40 * (s.r || 1); i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * r; out.push(time + i * .2, x + Math.cos(a) * d, y + Math.sin(a) * d, px * (.6 + rnd() * .6), .9, col); } time += 10; continue; }
+      if (s.dot) { const [x, y] = map(s.dot), r = base * (s.r || 1.35); for (let i = 0; i < 40 * (s.r || 1); i++) { const a = rnd() * TAU, d = Math.sqrt(rnd()) * r; out.push(time + i * .2, x + Math.cos(a) * d, y + Math.sin(a) * d, px * (.6 + rnd() * .6), .9, col); } if (!big) time += 10; continue; }
       if (s.shade) {
         // штриховка внутри сферы, гуще к краю
         const R = s.shade * half, n = Math.round(R / dpr * 17);
         for (let i = 0; i < n; i++) {
           const a = rnd() * TAU, lit = .35 + .65 * Math.max(0, Math.cos(a - 2.6) * .5 + .5), d = 1 - Math.pow(rnd(), 2.1) * .36;
           if (rnd() > lit) continue;
-          const x = w / 2 + Math.cos(a) * R * d, y = h / 2 + Math.sin(a) * R * d, g = a + Math.PI / 2 + .35, l = (3 + rnd() * 11) * dpr, al = .07 + .34 * Math.pow((d - .64) / .36, 1.6);
-          for (let t = 0; t < l; t += 1.5 * dpr) out.push(time * .2 + i / n * 1500, x + Math.cos(g) * t, y + Math.sin(g) * t, px * (.5 + rnd() * .6), al * (.4 + rnd() * .9), HATCH);
+          const x = w / 2 + Math.cos(a) * R * d, y = h / 2 + Math.sin(a) * R * d, g = a + Math.PI / 2 + .35, l = (3 + rnd() * 11) * dpr, rag = 20 + rnd() * 90, al = .07 + .34 * Math.pow((d - .64) / .36, 1.6);
+          for (let t = 0; t < l; t += 1.5 * dpr) out.push(((a + 2) % TAU) / TAU * mark.ring + rag, x + Math.cos(g) * t, y + Math.sin(g) * t, px * (.5 + rnd() * .6), al * (.4 + rnd() * .9), HATCH);
         }
         continue;
       }
-      const P = s.p.map(map), W = base * s.w; let run = 0, press = .8;
+      const P = s.p.map(map), W = base * s.w, v = s.v || 1;
+      let when = null;
+      if (s.fade) { const A = s.fade.map((m, i) => typeof m === 'string' ? mark[m] : i ? (mark[s.fade[0]] || 0) + m * mark.end : m); when = () => A[0] + rnd() * (A[1] - A[0]); }
+      else if (s.pen) { const q = pen[pen.length - 1], air = q ? Math.hypot(P[0][0] - q[1], P[0][1] - q[2]) / dpr : 0; if (air > 1.5) time += 14 + air / 2.4; pen.push([time, P[0][0], P[0][1], air > 1.5]); }
+      let run = 0, press = .8;
       const jx = (rnd() - .5) * px, jy = (rnd() - .5) * px, dl = 7 * dpr, gap = 5.5 * dpr;
       for (let i = 1; i < P.length; i++) {
         const [x0, y0] = P[i - 1], [x1, y1] = P[i], len = Math.hypot(x1 - x0, y1 - y0) || 1e-6, nx = -(y1 - y0) / len, ny = (x1 - x0) / len;
         for (let t = 0; t < len; t += .8 * dpr) {
-          run += .8 * dpr; time += .8 / s.v;
+          run += .8 * dpr; if (!when) time += .8 / v; const at = when ? when() : time;
           if (s.dash && run % (dl + gap) > dl) continue;
           press += (.55 + rnd() * .6 - press) * .12;
           const k = t / len, n = Math.max(1, Math.round(W / dpr * 1.7));
-          for (let q = 0; q < n; q++) { if (rnd() > press + .12) continue; const o = (rnd() + rnd() - 1) * W * .9; out.push(time, x0 + (x1 - x0) * k + nx * o + jx, y0 + (y1 - y0) * k + ny * o + jy, px * (.55 + rnd() * .7), s.a * (.45 + rnd() * .6), col); }
-          if (rnd() < .05) { const o = (rnd() - .5) * W * 7; out.push(time, x0 + (x1 - x0) * k + nx * o, y0 + (y1 - y0) * k + ny * o, px * .6, .22 * s.a, col); }
+          for (let q = 0; q < n; q++) { if (rnd() > press + .12) continue; const o = (rnd() + rnd() - 1) * W * .9; out.push(at, x0 + (x1 - x0) * k + nx * o + jx, y0 + (y1 - y0) * k + ny * o + jy, px * (.55 + rnd() * .7), s.a * (.45 + rnd() * .6), col); }
+          if (rnd() < .05) { const o = (rnd() - .5) * W * 7; out.push(at, x0 + (x1 - x0) * k + nx * o, y0 + (y1 - y0) * k + ny * o, px * .6, .22 * s.a, col); }
         }
+        if (s.pen) pen.push([time, x1, y1, false]);
       }
-      time += 6;
+      if (!when && !s.pen) time += 6; if (s.mark) mark[s.mark] = time;
     }
     const N = out.length / 6, idx = Array.from({ length: N }, (_, i) => i).sort((a, b) => out[a * 6] - out[b * 6]);
-    return { base, idx, out, N, end: N ? out[idx[N - 1] * 6] : 0 };
+    return { base, pen, idx, out, N, end: N ? out[idx[N - 1] * 6] : 0 };
   }
 
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const MS = { sphere: 3900, lattice: 2400, tesla: 2600, frame: 1500, rule: 900 };
+  const MS = { sphere: 5600, lattice: 2400, tesla: 2600, frame: 1500, rule: 900 };
   const live = new Set();
   /* полоска с готовой меловой линией: из неё вырезаем рёбра нужной длины, это дёшево на каждом кадре */
   function strip(len, W, a, col, dpr, dash) {
@@ -192,56 +210,114 @@
       this.still = c; this.tick = L(this); live.add(this);
     }
     frame(now, dt) { const c = this.ctx; c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, this.el.width, this.el.height); c.drawImage(this.still, 0, 0); this.tick(c, now, dt); c.setTransform(1, 0, 0, 1, 0, 0); }
-    /* где сейчас кончик мела, в точках экрана относительно холста */
-    tip() { const { out, idx } = this.data; for (let i = this.at - 1; i > Math.max(0, this.at - 4000); i--) { const o = idx[i] * 6; if (out[o + 5] !== HATCH && out[o + 4] > .2) return [out[o + 1] / this.dpr, out[o + 2] / this.dpr]; } return null; }
+    /* где сейчас кончик мела: точно на линии, в точках экрана относительно холста */
+    tip() { const { pen } = this.data, t = this.now; if (!pen.length || t > pen[pen.length - 1][0]) return null; let i = 1; while (i < pen.length - 1 && pen[i][0] < t) i++; const A = pen[i - 1], B = pen[i], k = B[0] > A[0] ? Math.min(1, Math.max(0, (t - A[0]) / (B[0] - A[0]))) : 1; return [(A[1] + (B[1] - A[1]) * k) / this.dpr, (A[2] + (B[2] - A[2]) * k) / this.dpr, B[3]]; }
     play() {
       if (this.seen) return; this.seen = true;
       if (still) { this.done = true; return this.to(Infinity); }
       this.t0 = performance.now(); const ms = MS[this.name] || 900;
-      const step = now => { const k = Math.min(1, Math.max(0, (now - this.t0) / ms)), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; this.to(k === 1 ? Infinity : e * this.data.end); if (k < 1) requestAnimationFrame(step); else { this.done = true; this.wake(); } };
+      const step = now => { const k = Math.min(1, Math.max(0, (now - this.t0) / ms)), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; this.now = (this.name === 'sphere' ? k : e) * this.data.end; this.to(k === 1 ? Infinity : this.now); if (k < 1) requestAnimationFrame(step); else { this.done = true; this.wake(); } };
       requestAnimationFrame(step);
     }
   }
   const boards = [...document.querySelectorAll('canvas.fig')].map(el => new Board(el)), hero = boards[0];
-  const io = new IntersectionObserver(es => es.forEach(e => { const b = boards.find(b => b.el === e.target); b.near = e.isIntersecting; if (e.intersectionRatio >= .3 || (e.isIntersecting && b.name === 'rule')) b === hero && !still ? setTimeout(() => b.play(), 1350) : b.play(); }), { threshold: [0, .3] });
+  const io = new IntersectionObserver(es => es.forEach(e => { const b = boards.find(b => b.el === e.target); b.near = e.isIntersecting; if (e.intersectionRatio >= .3 || (e.isIntersecting && b.name === 'rule')) b === hero && !still ? (b.want = true, b.free && b.play()) : b.play(); }), { threshold: [0, .3] });
   boards.forEach(b => io.observe(b.el));
   new ResizeObserver(() => boards.forEach(b => b.fit())).observe(document.body);
 
   /* ---- появление текста ---- */
   const all = s => [...document.querySelectorAll(s)], mark = (els, c, d = 0, step = 0) => els.forEach((e, i) => { e.classList.add(c); e.style.setProperty('--d', (d + i * step).toFixed(2) + 's'); });
-  mark(all('.ln'), 'w', .15, .68); all('.ln').forEach(e => e.style.setProperty('--t', '.72s'));
   mark(all('h2'), 'w'); mark(all('.words span'), 'w', .3, .28); mark(all('.tick'), 'k', .3);
-  mark([document.querySelector('.hero .tick')], 'k', 1.3); mark([document.querySelector('.role')], 'u', 1.45); mark([document.querySelector('.hero .btn')], 'u', 1.6);
+  mark([document.querySelector('.hero .tick')], 'k', .7); mark([document.querySelector('.role')], 'u', .8); mark([document.querySelector('.hero .btn')], 'u', .95);
   mark(all('.card'), 'u', 0, .14); mark(all('.lead'), 'u'); mark(all('.facts li'), 'u', .1, .09); all('.rows').forEach(r => mark([...r.children], 'u', .05, .09)); mark(all('.duo .btn'), 'u', .3); mark(all('.photo span'), 'u', .9); const late = innerWidth >= 900 ? 1.5 : .1; mark(all('.stat'), 'u', late);
   const count = () => { const el = document.querySelector('.count'), t0 = performance.now(); const f = n => { const k = Math.min(1, (n - t0) / 1300); el.textContent = Math.round(13 * (1 - Math.pow(1 - k, 3))); if (k < 1) requestAnimationFrame(f); }; requestAnimationFrame(f); };
   const ro = new IntersectionObserver(es => es.forEach(e => { if (!e.isIntersecting) return; const t = e.target; ro.unobserve(t); t.classList.add('on'); if (t.matches('.stat') && !still) { document.querySelector('.count').textContent = 0; setTimeout(count, late * 1000); } }), { rootMargin: '0px 0px -7% 0px' });
   all('.w,.u,.k').forEach(e => { ro.observe(e); if (e.matches('.w')) e.addEventListener('animationend', () => e.classList.add('ok')); });
 
+  /* Штрихи букв: осевые линии в сетке шрифта (1000 на кегль, ось Y вверх). Мелок идёт по ним и открывает букву. */
+  const GLYPH = {
+    'В': [[168,700,168,10],[168,697,310,697,440,650,478,545,430,425,300,370,215,370],[300,368,450,330,530,195,460,60,320,12,168,12]],
+    'л': [[240,500,235,400,215,250,180,110,130,20,80,-5,60,50],[155,503,530,503],[413,500,413,10]],
+    'а': [[118,410,90,450,140,500,250,518,340,480,365,400,365,60,400,5,460,15,490,35],[340,330,250,270,120,210,85,120,110,40,180,5,260,25,320,90]],
+    'д': [[180,500,178,420,155,250,115,90,60,20],[90,503,490,503],[370,500,370,10],[20,-150,30,-30,70,12,430,12,480,-30,488,-150]],
+    'и': [[150,505,150,10],[150,50,475,460],[475,505,475,10]],
+    'м': [[120,10,120,500],[150,500,320,10],[320,10,510,490],[555,500,555,10]],
+    'р': [[145,505,145,-170],[165,400,220,490,330,518,440,450,488,270,440,80,320,5,220,20,165,70]],
+    'П': [[168,695,168,10],[60,698,700,698],[588,695,588,10]],
+    'т': [[40,340,60,450,110,503,440,503,500,450,510,340],[275,500,275,10]],
+    'о': [[275,515,150,460,95,260,150,60,275,-3,400,60,452,260,400,460,275,515]],
+    'к': [[150,505,150,10],[480,470,440,510,400,470,360,360,310,280,195,265],[300,268,390,210,430,90,480,15,545,8]],
+    'в': [[150,505,150,10],[150,503,300,503,405,470,428,395,390,300,290,262,200,262],[290,260,410,225,455,140,410,40,300,12,150,10]],
+    'V': [[40,700,310,5],[310,5,560,600,580,690]],
+    'l': [[145,775,145,10]],
+    'a': [[118,410,90,450,140,500,250,518,340,480,365,400,365,60,400,5,460,15,490,35],[340,330,250,270,120,210,85,120,110,40,180,5,260,25,320,90]],
+    'd': [[400,440,340,505,270,518,150,460,95,260,140,70,250,0,340,30,400,110],[440,775,440,10]],
+    'i': [[150,515,150,10],[143,725,143,680]],
+    'm': [[150,515,150,10],[190,380,240,480,350,518,430,480,452,390,452,10],[495,390,550,480,650,518,730,480,752,390,752,10]],
+    'r': [[150,515,150,10],[190,370,240,470,330,518,400,500,410,440,370,420]],
+    'P': [[168,700,168,10],[168,697,330,697,460,640,505,500,450,350,310,295,215,295]],
+    't': [[145,675,145,120,175,25,240,0,310,30,350,125],[10,503,335,503]],
+    'o': [[275,515,150,460,95,260,150,60,275,-3,400,60,452,260,400,460,275,515]],
+    'k': [[142,775,142,10],[490,500,410,450,290,310,190,275],[235,265,460,15]],
+    'v': [[30,505,250,5],[250,5,430,440,460,500]]
+  };
+  const smooth = f => { const p = []; for (let i = 0; i < f.length; i += 2) p.push([f[i], f[i + 1]]); if (p.length < 3) return p; const o = [p[0]]; for (let i = 0; i < p.length - 1; i++) { const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], d = p[i + 2] || c; for (let t = 1; t <= 10; t++) { const k = t / 10, q = n => .5 * (2 * b[n] + (c[n] - a[n]) * k + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * k * k + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * k * k * k); o.push([q(0), q(1)]); } } return o; };
+  function script(sec) {
+    const o = sec.getBoundingClientRect(), L = [], path = []; let t = 0, last = null;
+    const m = document.createElement('canvas').getContext('2d'), size = parseFloat(getComputedStyle(document.querySelector('.ln')).fontSize), font = `400 ${size}px Playfair`; m.font = font;
+    const asc = m.measureText('В').fontBoundingBoxAscent;
+    all('.ln').forEach(el => { const n = el.firstChild; [...n.data].forEach((ch, i) => {
+      const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 1); const q = r.getBoundingClientRect(), x = q.left - o.left, y = q.top - o.top + asc, S = [];
+      for (const f of GLYPH[ch] || []) { const p = smooth(f).map(([u, v]) => [x + u * size / 1000, y - v * size / 1000]); if (last) { const d = Math.hypot(p[0][0] - last[0], p[0][1] - last[1]); t += 6 + d / 2.3; } path.push([t, p[0][0], p[0][1], true]); const s = [[t, ...p[0]]]; for (let k = 1; k < p.length; k++) { t += Math.hypot(p[k][0] - p[k - 1][0], p[k][1] - p[k - 1][1]); path.push([t, p[k][0], p[k][1], false]); s.push([t, ...p[k]]); } last = p[p.length - 1]; S.push(s); }
+      L.push({ ch, x, y, S, end: t });
+    }); });
+    return { L, path, end: t, font, size };
+  }
+
   /* ---- мелок, крошка и пыль в луче света ---- */
   if (!still) {
-    const fx = document.querySelector('.fx'), c = fx.getContext('2d'), sec = fx.parentNode, img = new Image(); img.src = 'img/chalk.webp';
-    const d = Math.min(2, devicePixelRatio || 1); let W = 0, H = 0, near = true, tip = null, show = 0, last = 0, birth = performance.now(), dust = [];
+    const fx = document.querySelector('.fx'), c = fx.getContext('2d'), sec = fx.parentNode, img = new Image(); img.src = ROOT + 'img/chalk.webp';
+    const d = Math.min(2, devicePixelRatio || 1); let W = 0, H = 0, near = true, tip = null, show = 0, last = 0, lift = 0, dust = [];
     const size = () => { const w = sec.clientWidth, h = sec.clientHeight; if (w === W && h === H) return; W = w; H = h; fx.width = w * d; fx.height = h * d; }; size(); new ResizeObserver(size).observe(sec);
     new IntersectionObserver(e => near = e[0].isIntersecting).observe(sec);
     const motes = Array.from({ length: 34 }, () => ({ x: Math.pow(Math.random(), 1.7), y: Math.random(), r: .5 + Math.random() * 1.3, s: .2 + Math.random() * .8, p: Math.random() * TAU }));
     const at = el => { const a = el.getBoundingClientRect(), b = sec.getBoundingClientRect(); return [a.left - b.left, a.top - b.top, a.width, a.height]; };
-    const lines = all('.ln'), ledge = document.querySelector('.ledge-hero');
-    const target = t => {
-      for (const [i, s] of [[0, 180], [1, 860]]) { const k = (t - s) / 660; if (k >= 0 && k < 1) { const [x, y, w, h] = at(lines[i]), e = k * k * (3 - 2 * k); return [x + w * .9 * e, y + h * (.46 + .2 * Math.sin(k * 34))]; } }
-      if (hero.seen && !hero.done) { const q = hero.tip(); if (q) { const [x, y] = at(hero.el); return [x + q[0], y + q[1]]; } }
-      return null;
+    const ledge = document.querySelector('.ledge-hero'), NAME = 3300; let word = null, w0 = 0, fly = null, off = document.createElement('canvas'), oc = off.getContext('2d');
+    const release = () => { word = null; all('.ln').forEach(e => e.classList.add('ok')); hero.free = true; if (hero.want) hero.play(); };
+    const begin = () => { try { word = script(sec); w0 = performance.now() + 420; } catch (e) { release(); } };
+    const who = document.querySelector('h1').textContent;
+    Promise.race([document.fonts.load('76px Playfair', who), new Promise(r => setTimeout(r, 2500))]).then(() => document.fonts.check('76px Playfair', who) ? begin() : release());
+    addEventListener('resize', () => { if (word && innerWidth !== word.w) { if (word.w) release(); } });
+    /* имя: каждая буква открывается толстым следом, который идёт по её штрихам */
+    const write = T => {
+      c.font = word.font; c.fillStyle = '#f1efe6'; word.w = word.w || innerWidth; const z = word.size, p = z * .3;
+      for (const l of word.L) {
+        if (T >= l.end + 60) { c.fillText(l.ch, l.x, l.y); continue; }
+        if (T < l.S[0][0][0]) break;
+        const W2 = Math.ceil((z * .8 + p * 2) * d), H2 = Math.ceil((z * 1.1 + p * 2) * d); if (off.width !== W2 || off.height !== H2) { off.width = W2; off.height = H2; }
+        const ox = l.x - p, oy = l.y - z * .8 - p; oc.setTransform(d, 0, 0, d, 0, 0); oc.globalCompositeOperation = 'source-over'; oc.clearRect(0, 0, W2, H2); oc.lineCap = oc.lineJoin = 'round'; oc.strokeStyle = '#000';
+        for (const s of l.S) { if (s[0][0] > T) break; oc.beginPath(); oc.moveTo(s[0][1] - ox, s[0][2] - oy); for (let i = 1; i < s.length; i++) { const A = s[i - 1], B = s[i]; if (B[0] <= T) oc.lineTo(B[1] - ox, B[2] - oy); else { const k = (T - A[0]) / (B[0] - A[0]); oc.lineTo(A[1] + (B[1] - A[1]) * k - ox, A[2] + (B[2] - A[2]) * k - oy); break; } } oc.lineWidth = z * .17; oc.stroke(); }
+        if (T > l.end) { oc.globalAlpha = (T - l.end) / 60; oc.fillRect(0, 0, W2, H2); oc.globalAlpha = 1; }
+        oc.globalCompositeOperation = 'source-in'; oc.font = word.font; oc.fillStyle = '#f1efe6'; oc.fillText(l.ch, l.x - ox, l.y - oy);
+        c.drawImage(off, 0, 0, W2, H2, ox, oy, W2 / d, H2 / d);
+      }
     };
+    const along = (P, T) => { let i = 1; while (i < P.length - 1 && P[i][0] < T) i++; const A = P[i - 1], B = P[i], k = B[0] > A[0] ? Math.min(1, Math.max(0, (T - A[0]) / (B[0] - A[0]))) : 1; return [A[1] + (B[1] - A[1]) * k, A[2] + (B[2] - A[2]) * k, B[3]]; };
     const loop = now => {
       requestAnimationFrame(loop); const dt = Math.min(.05, (now - last) / 1000 || 0); last = now;
       live.forEach(b => { if (b.near) b.frame(now, dt); });
       if (!near) return;
       c.setTransform(d, 0, 0, d, 0, 0); c.clearRect(0, 0, W, H);
       motes.forEach(m => { const x = m.x * W * .62 + Math.sin(now / 3800 * m.s + m.p) * 26, y = ((m.y - now / 90000 * (.4 + m.s)) % 1 + 1) % 1 * H, a = (.5 + .5 * Math.sin(now / 1700 * m.s + m.p)) * .42 * (1 - m.x * .8); c.fillStyle = `rgba(255,226,170,${a.toFixed(3)})`; c.beginPath(); c.arc(x, y, m.r, 0, TAU); c.fill(); });
-      const g = target(now - birth), floor = at(ledge)[1] + 12;
-      if (g) { if (!tip) tip = [...g]; const k = 1 - Math.pow(.0000008, dt), px = tip[0], py = tip[1]; tip[0] += (g[0] - px) * k; tip[1] += (g[1] - py) * k; const mv = Math.hypot(tip[0] - px, tip[1] - py); for (let i = 0; i < Math.min(3, mv / 5); i++) if (dust.length < 260) dust.push({ x: tip[0], y: tip[1], u: (Math.random() - .5) * 34, v: Math.random() * 24, r: .5 + Math.random() * 1.1, l: 1 }); }
+      let g = null; const floor = at(ledge)[1] + 12;
+      if (word && now < w0) { const s = word.path[0]; g = [s[1], s[2], true]; }
+      if (word && now >= w0) { const T = (now - w0) / NAME * word.end; write(Math.min(T, word.end + 60)); if (T <= word.end) g = along(word.path, T); else { g = null; const e = word.path[word.path.length - 1]; fly = { from: [e[1], e[2]], t: now }; release(); } }
+      if (!word && hero.seen && !hero.done) { const q = hero.tip(); if (q) { const [x, y] = at(hero.el); g = [x + q[0], y + q[1], q[2]]; } }
+      if (g && fly) { const k = (now - fly.t) / 420; if (k < 1) { const e = k * k * (3 - 2 * k); g = [fly.from[0] + (g[0] - fly.from[0]) * e, fly.from[1] + (g[1] - fly.from[1]) * e, true]; } else fly = null; }
+      if (g) { const mv = tip ? Math.hypot(g[0] - tip[0], g[1] - tip[1]) : 0; lift += ((g[2] ? 1 : 0) - lift) * Math.min(1, dt * 22); tip = g; if (!g[2]) for (let i = 0; i < Math.min(3, mv / 5); i++) if (dust.length < 260) dust.push({ x: g[0], y: g[1], u: (Math.random() - .5) * 34, v: Math.random() * 24, r: .5 + Math.random() * 1.1, l: 1 }); }
       show += ((g ? 1 : 0) - show) * Math.min(1, dt * 9);
       dust = dust.filter(p => p.l > 0); dust.forEach(p => { if (p.y < floor || p.y > floor + 30) { p.v += 190 * dt; p.y += p.v * dt; p.x += p.u * dt; p.l -= dt * .55; } else p.l -= dt * .5; c.fillStyle = `rgba(241,239,230,${(Math.max(0, p.l) * .75).toFixed(2)})`; c.fillRect(p.x, p.y, p.r, p.r); });
-      if (tip && show > .02 && img.complete) { const l = Math.min(96, Math.max(66, W * .07)); c.save(); c.globalAlpha = show; c.translate(tip[0] + (1 - show) * 26, tip[1] + (1 - show) * 30); c.rotate(.82 + Math.sin(now / 60) * .03); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 10 * d; c.shadowOffsetY = 8 * d; c.drawImage(img, -2, -l * img.height / img.width / 2, l, l * img.height / img.width); c.restore(); }
+      if (tip && show > .02 && img.complete) { const l = Math.min(96, Math.max(66, W * .07)); c.save(); c.globalAlpha = show; c.translate(tip[0] + (1 - show) * 26 + lift * 3, tip[1] + (1 - show) * 30 - lift * 5); c.rotate(.82); c.shadowColor = 'rgba(0,0,0,.45)'; c.shadowBlur = 10 * d; c.shadowOffsetY = (8 + lift * 6) * d; c.drawImage(img, -1, -l * img.height / img.width / 2, l, l * img.height / img.width); c.restore(); }
     };
     requestAnimationFrame(loop);
     // фигуру можно крутить пальцем или мышью
@@ -251,11 +327,13 @@
     ['pointerup', 'pointercancel'].forEach(n => el.addEventListener(n, () => { if (hero.held) { hero.held = false; if (performance.now() - t0 > 90) hero.v = 0; hero.v = Math.max(-7, Math.min(7, hero.v)); } }));
   }
 
+  document.querySelector('.lang a').addEventListener('click', () => { try { localStorage.lang = SR ? 'ru' : 'sr'; } catch (e) {} });
+
   const foot = document.querySelector('.ledge-foot');
   new IntersectionObserver(e => document.documentElement.classList.toggle('end', e[0].isIntersecting)).observe(foot);
 
   const root = document.documentElement, btn = document.querySelector('.burger');
-  const menu = on => { root.classList.toggle('menu', on); btn.setAttribute('aria-expanded', on); btn.setAttribute('aria-label', on ? 'Закрыть меню' : 'Меню'); };
+  const menu = on => { root.classList.toggle('menu', on); btn.setAttribute('aria-expanded', on); btn.setAttribute('aria-label', SR ? (on ? 'Zatvori meni' : 'Meni') : on ? 'Закрыть меню' : 'Меню'); };
   btn.addEventListener('click', () => menu(!root.classList.contains('menu')));
   document.querySelector('.nav').addEventListener('click', e => { if (e.target.closest('a')) menu(false); });
   addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });

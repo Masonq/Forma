@@ -25,6 +25,9 @@ h2{font-size:clamp(40px,10.6vw,54px);line-height:1.1}
 /* шапка */
 .bar{position:absolute;z-index:20;left:0;right:0;top:0;display:flex;align-items:center;justify-content:space-between;height:72px}
 .logo{font-size:18px;letter-spacing:.01em;line-height:44px;position:relative;z-index:2}
+.lang{display:flex;align-items:center;gap:2px;margin:0 14px 0 auto;position:relative;z-index:2;font-size:15px;letter-spacing:.04em}
+.lang>*{min-width:36px;height:44px;display:grid;place-items:center;font-weight:400;color:var(--soft)}
+.lang b{color:var(--yellow)}
 .burger{position:relative;z-index:2;width:44px;height:44px;margin-right:-10px;border:0;background:none;cursor:pointer}
 .burger i{position:absolute;left:10px;height:1.5px;width:24px;background:var(--chalk);transition:transform .3s,opacity .2s,width .3s;transform-origin:center}
 .burger i:nth-child(1){top:15px}.burger i:nth-child(2){top:21.5px;width:18px}.burger i:nth-child(3){top:28px}
@@ -91,14 +94,15 @@ html.end,html.end body{background-color:#0a0504}
 .ln,h2,.words span{padding:.1em .12em .24em 0;margin:-.1em -.12em -.24em 0}
 @keyframes write{from{-webkit-mask-position:100% 0;mask-position:100% 0}to{-webkit-mask-position:0 0;mask-position:0 0}}
 @keyframes up{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
-@keyframes draw{from{transform:scaleX(0)}to{transform:none}}
+@keyframes draw{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0)}}
 @media(prefers-reduced-motion:no-preference){
-  .js .w{opacity:0}
+  .js .w,.js .ln{opacity:0}
+  .js .ln.ok{opacity:1}
   .js .w.on{opacity:1;-webkit-mask:linear-gradient(100deg,#000 45%,rgba(0,0,0,.35) 50%,transparent 55%) 0 0/230% 100%;mask:linear-gradient(100deg,#000 45%,rgba(0,0,0,.35) 50%,transparent 55%) 0 0/230% 100%;animation:write var(--t,.9s) cubic-bezier(.45,.1,.5,1) var(--d,0s) both}
   .js .w.ok{-webkit-mask:none;mask:none;animation:none}
   .js .u{opacity:0}
   .js .u.on{animation:up .75s cubic-bezier(.2,.75,.25,1) var(--d,0s) both}
-  .js .k{transform:scaleX(0);transform-origin:0 50%}
+  .js .k{clip-path:inset(0 100% 0 0)}
   .js .k.on{animation:draw .8s cubic-bezier(.3,.7,.2,1) var(--d,.25s) both}
   .hero .btn{position:relative;overflow:hidden}
   .hero .btn:after{content:"";position:absolute;inset:0;background:linear-gradient(105deg,transparent 40%,rgba(255,255,255,.6) 50%,transparent 60%);transform:translateX(-110%);animation:glint 6s 5s infinite}
@@ -122,6 +126,7 @@ html.end,html.end body{background-color:#0a0504}
   .menu,.menu body{overflow:hidden}
   .menu .bar{position:fixed}
 }
+@media(max-width:379px){.card{padding:14px 11px}.card h3{font-size:16px}.card p .nb{white-space:normal}}
 @media(max-width:359px){.fig-sphere{margin-top:-10px}h2{font-size:32px;white-space:nowrap}.card{padding:14px 10px}.card p{font-size:13px}.words{font-size:28px}.rows em{display:none}.card h3{font-size:15.5px}}
 @media(min-width:600px) and (max-width:899px){
   :root{--pad:40px}
@@ -137,7 +142,9 @@ html.end,html.end body{background-color:#0a0504}
   .bar{height:96px}
   .logo{font-size:20px}
   .burger{display:none}
-  .nav{display:flex;gap:40px;font-size:17px;line-height:44px}
+  .lang{margin:0 -10px 0 30px;font-size:16px}
+  .lang a:hover{color:var(--chalk)}
+  .nav{margin-left:auto;display:flex;gap:40px;font-size:17px;line-height:44px}
   .nav a{transition:color .2s}
   h1{font-size:clamp(76px,7.5vw,106px)}
   h2{font-size:64px}
