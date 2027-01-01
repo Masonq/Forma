@@ -125,11 +125,12 @@ html.end,html.end body{background-color:#0a0504}
 @media(max-width:359px){.fig-sphere{margin-top:-10px}h2{font-size:32px;white-space:nowrap}.card{padding:14px 10px}.card p{font-size:13px}.words{font-size:28px}.rows em{display:none}.card h3{font-size:15.5px}}
 @media(min-width:600px) and (max-width:899px){
   :root{--pad:40px}
-  .fig-sphere{margin-top:-180px;right:-10px}
+  .fig-sphere{margin-top:-60px;right:-10px}
   .ledge-foot{background-position:calc(100% + 90px) 100%}
   .photo{height:330px}.about{grid-template-columns:1fr 240px}
   .words{font-size:52px}
 }
+@media(min-width:740px) and (max-width:899px){.fig-sphere{margin-top:-180px}}
 @media(min-width:900px){
   :root{--pad:56px}
   body{font-size:18px;background:linear-gradient(var(--slate),rgba(13,32,25,0)) 0 0/100% 190px no-repeat,radial-gradient(44vw 900px at -10vw 420px,rgba(168,112,44,.55),rgba(120,84,36,.2) 50%,transparent 76%) no-repeat,url(img/board.webp) 0 0/1300px auto,var(--slate)}
