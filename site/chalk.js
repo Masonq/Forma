@@ -239,7 +239,7 @@
     tip() { const { pen } = this.data, t = this.now; if (!pen.length || t > pen[pen.length - 1][0]) return null; let i = 1; while (i < pen.length - 1 && pen[i][0] < t) i++; const A = pen[i - 1], B = pen[i], k = B[0] > A[0] ? Math.min(1, Math.max(0, (t - A[0]) / (B[0] - A[0]))) : 1; return [(A[1] + (B[1] - A[1]) * k) / this.dpr, (A[2] + (B[2] - A[2]) * k) / this.dpr, B[3]]; }
     play() {
       if (this.seen) return; this.seen = true;
-      if (still) { this.done = true; return this.to(Infinity); }
+      if (still) { this.done = true; this.to(Infinity); return this.wake(); }
       this.t0 = performance.now(); const ms = MS[this.name] || 900;
       const step = now => { const k = Math.min(1, Math.max(0, (now - this.t0) / ms)), e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; this.now = (this.name === 'sphere' ? k : e) * this.data.end; this.to(k === 1 ? Infinity : this.now); if (k < 1) requestAnimationFrame(step); else { this.done = true; this.wake(); } };
       requestAnimationFrame(step);
