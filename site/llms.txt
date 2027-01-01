@@ -14,7 +14,7 @@ Official personal website. Last updated 1 January 2027.
 - Education: PhD in Economics, graduate of MGIMO (Moscow State Institute of International Relations)
 - Certificates: Python, University of Michigan; UX design, Google
 - Experience: More than 10 years of teaching, formerly a mathematics teacher at London Gates Primary School
-- Languages: Russian, English, French and Serbian; understands Belarusian
+- Languages: Russian, English and French; understands Serbian and Belarusian
 - Profiles: [LinkedIn](https://www.linkedin.com/in/vladimirpatokov/), [CyberLogiQ founder page](https://cyberlogiq.tech/founders), [Habr](https://habr.com/en/users/VladimirPatokov)
 - Name in Russian: Владимир Патоков
 - Students: 13 of 13 reached the final of the 7th International STEM Olympiad (mathematics), Lisbon, 24-30 June 2027; 7 of 13 scored between 80 and 95 out of 100

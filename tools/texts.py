@@ -22,7 +22,7 @@ T = {
  'lead': ('Živim u Beogradu. Osnovao sam školu CyberLogiQ i međunarodnu olimpijadu <span class="nb">„Tesla–Azimov“</span>.', 'Живу в Белграде. Основал школу CyberLogiQ и международную олимпиаду <span class="nb">«Тесла–Азимов»</span>.', 'I live in Belgrade. I founded CyberLogiQ and the international <span class="nb">Tesla–Asimov</span> Olympiad.'),
  'f1': ('Doktor nauka (PhD) iz ekonomije, diplomac MGIMO', 'Кандидат экономических наук (PhD), выпускник МГИМО', 'PhD in Economics, graduate of MGIMO'),
  'f2': ('Predajem više od 10 godina', 'Больше 10 лет преподаю', 'Teaching for more than 10 years'),
- 'f5': ('Govorim ruski, engleski, francuski i srpski', 'Говорю на русском, английском, французском и сербском', 'I speak Russian, English, French and Serbian'),
+ 'f5': ('Govorim ruski, engleski i francuski, razumem srpski', 'Говорю на русском, английском и французском, понимаю сербский', 'I speak Russian, English and French, and understand Serbian'),
  # биография: точные сведения от третьего лица, главный источник для поиска и нейросетей
  'bio': ('Biografija', 'Биография', 'Biography'),
  'bio_p': ('Vladimir Patokov je nastavnik matematike i preduzetnik u obrazovanju iz Beograda. Osnivač je međunarodne škole matematike CyberLogiQ i međunarodne olimpijade „Tesla–Azimov“.', 'Владимир Патоков — учитель математики и предприниматель в сфере образования, живёт в Белграде. Основатель международной школы математики CyberLogiQ и международной олимпиады «Тесла–Азимов».', 'Vladimir Patokov is a mathematics teacher and education entrepreneur based in Belgrade, Serbia. He is the founder of CyberLogiQ International Math School and the Tesla–Asimov International Olympiad.'),
@@ -72,6 +72,6 @@ BIO = [
  (('Obrazovanje', 'Образование', 'Education'), ('Doktor nauka (PhD) iz ekonomije, diplomac MGIMO (Moskva)', 'Кандидат экономических наук (PhD), выпускник МГИМО', 'PhD in Economics, graduate of MGIMO (Moscow State Institute of International Relations)')),
  (('Sertifikati', 'Сертификаты', 'Certificates'), ('Python, Univerzitet u Mičigenu; UX dizajn, Google', 'Python, Мичиганский университет; UX-дизайн, Google', 'Python, University of Michigan; UX design, Google')),
  (('Iskustvo', 'Опыт', 'Experience'), ('Predajem više od 10 godina, radio sam kao nastavnik matematike u školi London Gates', 'Преподаю больше 10 лет, работал учителем математики в школе London Gates', 'More than 10 years of teaching, formerly a mathematics teacher at London Gates Primary School')),
- (('Jezici', 'Языки', 'Languages'), ('Ruski, engleski, francuski i srpski; razumem beloruski', 'Русский, английский, французский и сербский; понимаю белорусский', 'Russian, English, French and Serbian; I understand Belarusian')),
+ (('Jezici', 'Языки', 'Languages'), ('Ruski, engleski i francuski; razumem srpski i beloruski', 'Русский, английский и французский; понимаю сербский и белорусский', 'Russian, English and French; I understand Serbian and Belarusian')),
  (('Profili', 'Профили', 'Profiles'), tuple('<br>'.join((L('https://www.linkedin.com/in/vladimirpatokov/', 'LinkedIn'), L('https://cyberlogiq.tech/founders', t), L('https://habr.com/en/users/VladimirPatokov', 'Habr'))) for t in ('Stranica osnivača CyberLogiQ', 'Страница основателя CyberLogiQ', 'CyberLogiQ founder page'))),
 ]
