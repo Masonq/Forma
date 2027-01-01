@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
-"""Сербская версия собирается из русской: site/index.html -> site/sr/index.html. Запускать после правок русской страницы."""
-import re, pathlib
+"""Обе версии собираются из tools/page.ru.html: сербская (главная) -> site/index.html, русская -> site/ru/index.html.
+Запускать после любых правок страницы, стилей или скрипта: обновляет и номер версии от кэша."""
+import re, pathlib, hashlib
 R = pathlib.Path(__file__).resolve().parent.parent / 'site'
 T = [
  ('<html lang="ru">', '<html lang="sr-Latn">'),
@@ -12,7 +13,7 @@ T = [
  ('playfair-display-cyrillic-400', 'playfair-display-latin-400'),
  ('>В. Патоков<', '>V. Patokov<'), ('aria-label="Разделы"', 'aria-label="Sekcije"'),
  ('>Обо мне</a>', '>O meni</a>'), ('>Проекты</a>', '>Projekti</a>'), ('>Пресса</a>', '>Mediji</a>'), ('>Контакты</a>', '>Kontakt</a>'),
- ('<div class="lang" aria-label="Язык"><b aria-current="true">RU</b><a href="sr/" hreflang="sr-Latn" lang="sr-Latn" title="Srpski">SR</a></div>', '<div class="lang" aria-label="Jezik"><a href="../" hreflang="ru" lang="ru" title="Русский">RU</a><b aria-current="true">SR</b></div>'),
+ ('<div class="lang" aria-label="Язык"><a href="../" hreflang="sr-Latn" lang="sr-Latn" title="Srpski">SR</a><b aria-current="true">RU</b></div>', '<div class="lang" aria-label="Jezik"><b aria-current="true">SR</b><a href="ru/" hreflang="ru" lang="ru" title="Русский">RU</a></div>'),
  ('aria-label="Меню"', 'aria-label="Meni"'),
  ('>Владимир<', '>Vladimir<'), ('>Патоков<', '>Patokov<'), ('>Учитель математики<', '>Nastavnik matematike<'),
  ('Чертёж мелом: икосаэдр, вписанный в сферу', 'Crtež kredom: ikosaedar upisan u sferu'),
@@ -32,13 +33,18 @@ T = [
  ('https://budva.life/shkolniki-it-serbiya-stem-lissabon/', 'https://budva.life/srbija-it-beograd-stem-finale-me/'),
  ('<h2>Контакты</h2>', '<h2>Kontakt</h2>'), ('<span>Почта</span>', '<span>E-pošta</span>'),
 ]
-s = (R / 'index.html').read_text()
+V = hashlib.sha1(b''.join((R / f).read_bytes() for f in ('style.css', 'chalk.js'))).hexdigest()[:8]
+ru = (R.parent / 'tools' / 'page.ru.html').read_text().replace('__V__', V)
+s = ru
 for a, b in T:
     assert a in s, 'нет в русской странице: ' + a
     s = s.replace(a, b)
 s = s.replace('>Написать</a>', '>Pišite mi</a>').replace('<em>Сербия</em>', '<em>Srbija</em>')
-s = re.sub(r'<script>try\{var l=.*?</script>\n', '', s)
-s = re.sub(r'(href|src)="(img/|fonts/|style\.css|chalk\.js)', r'\1="../\2', s)
 left = [l.strip() for l in re.findall(r'[^<>\n]*[А-Яа-яЁё][^<>\n]*', s) if 'Русский' not in l]
 assert not left, left
-(R / 'sr').mkdir(exist_ok=True); (R / 'sr' / 'index.html').write_text(s); print('ok', len(s))
+# кто раньше сам выбрал русский, с главной сразу попадает на него
+s = s.replace('<script>', '<script>try{if(localStorage.lang==="ru")location.replace("ru/")}catch(e){}</script>\n<script>', 1)
+ru = re.sub(r'(href|src)="(img/|fonts/|style\.css|chalk\.js)', r'\1="../\2', ru)
+for d, t in (('.', s), ('ru', ru), ('sr', '<!doctype html><meta charset="utf-8"><meta name="robots" content="noindex"><title>Vladimir Patokov</title><script>try{localStorage.lang="sr"}catch(e){}location.replace("../")</script><meta http-equiv="refresh" content="0;url=../">\n')):
+    (R / d).mkdir(exist_ok=True); (R / d / 'index.html').write_text(t)
+print('ok', V)

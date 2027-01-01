@@ -156,7 +156,7 @@
       const { V, E, R, diag } = sphere, w = b.el.width, h = b.el.height, K = Math.min(w, h) / 2 * R, B = b.data.base, d = b.dpr;
       const F = []; for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++) { const q = (a, z) => E.some(e => e[0] === a && e[1] === z); if (q(i, j) && q(j, k) && q(i, k)) F.push([i, j, k]); }
       const fr = strip(K * 2.6, B, 1, WHITE, d), bk = strip(K * 2.6, B * .45, .38, WHITE, d, 1), ye = strip(K * 2.1, B * 1.35, 1, YELLOW, d);
-      b.a = b.a || 0; b.v = b.v || 0; b.push = b.push || 0;
+      b.a = b.a || 0; b.v = b.v || .2; b.push = b.push || 0;
       return (c, now, dt) => {
         if (!b.held) { b.v += (.26 - b.v) * Math.min(1, dt * .9); b.a += b.v * dt; }
         const s = Math.sin(b.a), q = Math.cos(b.a), P = V.map(([x, y, z]) => [w / 2 + (x * q + z * s) * K, h / 2 - y * K, -x * s + z * q]), on = new Set();
@@ -335,6 +335,10 @@
   const root = document.documentElement, btn = document.querySelector('.burger');
   const menu = on => { root.classList.toggle('menu', on); btn.setAttribute('aria-expanded', on); btn.setAttribute('aria-label', SR ? (on ? 'Zatvori meni' : 'Meni') : on ? 'Закрыть меню' : 'Меню'); };
   btn.addEventListener('click', () => menu(!root.classList.contains('menu')));
-  document.querySelector('.nav').addEventListener('click', e => { if (e.target.closest('a')) menu(false); });
+  /* разделы листаем сами и адрес не трогаем */
+  const go = (id, calm) => { const el = id && id.length > 1 && document.getElementById(id.slice(1)); if (!el) return; const gap = parseFloat(getComputedStyle(el).scrollMarginTop) || 0, max = root.scrollHeight - innerHeight; scrollTo({ top: id === '#top' ? 0 : Math.max(0, Math.min(max, el.getBoundingClientRect().top + scrollY - gap)), behavior: calm || still ? 'auto' : 'smooth' }); };
+  document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (!a || e.metaKey || e.ctrlKey) return; e.preventDefault(); menu(false); go(a.getAttribute('href')); });
+  if (window.goTo) addEventListener('load', () => go(window.goTo, true)); else if (scrollY) scrollTo(0, 0);
+  addEventListener('pageshow', e => { if (!e.persisted && !window.goTo) scrollTo(0, 0); });
   addEventListener('keydown', e => { if (e.key === 'Escape') menu(false); });
 })();
