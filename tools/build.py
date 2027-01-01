@@ -38,7 +38,7 @@ for n, lang in enumerate(LANGS):
     d['switch'] = ''.join(f'<b aria-current="true">{l.upper()}</b>' if l == lang else f'<a href="{up}{path(l) or "./"}" data-lang="{l}" hreflang="{CODE[l]}" lang="{CODE[l]}" title="{NAMES[l]}">{l.upper()}</a>' for l in LANGS)
     d['rev_cards'] = ''.join(f'<blockquote class="rev"><p>{html.escape(r["text"][n])}</p><cite>{html.escape(r["who"][n])}</cite></blockquote>' for r in REVIEWS) or f'<div class="rev ph">{d["rev_ph"]}</div>' * 2
     d.update(ld=graph(n, lang), canonical=B + path(lang), upd_iso=UPDATED, robots='<meta name="robots" content="%s">' % ('index, follow, max-snippet:-1, max-image-preview:large' if LIVE else 'noindex, nofollow'))
-    d['bio_rows'] = ''.join(f'<div><dt>{k[n]}</dt><dd>{nb(v[n])}</dd></div>' for k, v in BIO); d['bio_p'] = nb(d['bio_p'])
+    d['bio_rows'] = ''.join(f'<div><dt>{k[n]}</dt><dd>{nb(v[n])}</dd></div>' for k, v in BIO); d['bio_me'] = nb(d['bio_me'])
     src = re.sub(r'\{\{#rev\}\}(.*?)\{\{/rev\}\}', r'\1' if REVIEWS or not LIVE else '', SRC, flags=re.S)
     s = re.sub(r'\{\{(\w+)\}\}', lambda m: d[m[1]], src)
     if up: s = re.sub(r'(href|src)="(img/|fonts/|style\.css|chalk\.js)', r'\1="../\2', s)
@@ -52,6 +52,6 @@ links = ''.join(f'<xhtml:link rel="alternate" hreflang="{CODE[l]}" href="{B}{pat
 (R / 'sitemap.xml').write_text('<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9" xmlns:xhtml="http://www.w3.org/1999/xhtml">\n' + ''.join(f'<url><loc>{B}{path(l)}</loc><lastmod>{UPDATED}</lastmod>{links}</url>\n' for l in LANGS) + '</urlset>\n')
 md = lambda s: html.unescape(re.sub(r'<a href="([^"]+)"[^>]*>(.*?)</a>', r'[\2](\1)', s)).replace('\xa0', ' ')
 E = lambda k: plain(T[k][2])
-(R / 'llms.txt').write_text(f'# Vladimir Patokov\n\n> {E("bio_p")}\n\nOfficial personal website. {E("upd")}.\n\n## Facts\n\n' + ''.join(f'- {k[2]}: {md(v[2])}\n' for k, v in BIO)
+(R / 'llms.txt').write_text(f'# Vladimir Patokov\n\n> {E("bio_p")}\n\nOfficial personal website. {E("upd")}.\n\n## Facts\n\n' + ''.join(f'- {k[2]}: {md(v[2]).replace('I understand', 'understands')}\n' for k, v in BIO)
     + f'- Name in Russian: Владимир Патоков\n- Students: 13 of 13 reached the final of the 7th International STEM Olympiad (mathematics), Lisbon, 24-30 June 2027; 7 of 13 scored between 80 and 95 out of 100\n\n## Lessons\n\n' + ''.join(f'- {E(k)}: {E(k + "d")}\n' for k in ('l1', 'l2', 'l3')) + f'- {E("lm1")}. {E("lm2")}. {E("lm3")}.\n- Price: 30 EUR for 60 minutes; 10 lessons 270 EUR; 12 lessons 306 EUR. {E("free")}.\n\n## Contact\n\n- WhatsApp: +381 61 133 0267\n- Email: logiqcyber@gmail.com\n- Telegram: https://t.me/cyberlogiq\n\n## Pages\n\n' + ''.join(f'- [{NAMES[l]}]({B}{path(l)})\n' for l in LANGS), encoding='utf-8-sig')  # метка UTF-8, чтобы кириллица читалась при любых настройках сервера
 print('ok', V, DOMAIN)
