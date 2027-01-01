@@ -12,7 +12,7 @@ T = {
  'a_lang': ('Jezik', 'Язык', 'Language'), 'a_nav': ('Sekcije', 'Разделы', 'Sections'), 'menu_open': ('Meni', 'Меню', 'Menu'), 'menu_close': ('Zatvori meni', 'Закрыть меню', 'Close menu'),
  'a_sphere': ('Crtež kredom: kuboktaedar upisan u sferu', 'Чертёж мелом: кубооктаэдр, вписанный в сферу', 'Chalk drawing: a cuboctahedron inscribed in a sphere'),
  'about': ('O meni', 'Обо мне', 'About'), 'lessons': ('Časovi', 'Уроки', 'Lessons'), 'results': ('Rezultati', 'Результаты', 'Results'), 'problem': ('Zadatak', 'Задача', 'Problem'),
- 'projects': ('Projekti', 'Проекты', 'Projects'), 'press': ('Mediji', 'Пресса', 'Press'), 'contacts': ('Kontakt', 'Контакты', 'Contact'), 'reviews': ('Utisci roditelja', 'Отзывы родителей', 'Parents say'),
+ 'projects': ('Projekti', 'Проекты', 'Projects'), 'press': ('Mediji', 'Пресса', 'Press'), 'contacts': ('Kontakt', 'Контакты', 'Contact'),
  'write': ('Pišite mi', 'Написать', 'Message me'),
  'of': ('od', 'из', 'of'), 'stat': ('učenika u finalu<br>STEM olimpijade', 'учеников в финале<br>STEM-олимпиады', 'students in the final<br>of the STEM Olympiad'),
  'p1': ('Međunarodna škola matematike', 'Международная школа математики', 'International Math School'),
@@ -52,13 +52,9 @@ T = {
  's2': ('Ivice brojimo isto tako.', 'Рёбра считаем так же.', 'Count the edges the same way.'), 's3': ('Ostalo su dijagonale.', 'Остальное и есть диагонали.', 'The rest are diagonals.'),
  's4': ('Samo 6 od njih prolazi kroz centar, kao žuta duž na početku strane.', 'И только 6 из них проходят через центр, как жёлтый отрезок в начале страницы.', 'Only 6 of them pass through the centre, like the yellow line at the top of this page.'),
  'q_cap': ('Šema: temena su raspoređena u krug', 'Схема: вершины расставлены по кругу', 'Diagram: the vertices are placed on a circle'),
- 'rev_ph': ('Ovde će biti utisak roditelja', 'Здесь будет отзыв родителя', 'A parent’s review will go here'),
  'rs': ('Srbija', 'Сербия', 'Serbia'), 'me': ('Crna Gora', 'Черногория', 'Montenegro'), 'all_press': ('Sve objave', 'Все публикации', 'All coverage'), 'mail': ('E-pošta', 'Почта', 'Email'),
  'budva': ('https://budva.life/srbija-it-beograd-stem-finale-me/', 'https://budva.life/shkolniki-it-serbiya-stem-lissabon/', 'https://budva.life/serbia-it-belgrade-stem-final-en/'),
 }
-# Отзывы: только настоящие и с согласия автора. Пока список пуст, на сайте стоят пустые места.
-# Пример: {'text': ('...sr', '...ru', '...en'), 'who': ('...', '...', '...')}
-REVIEWS = []
 
 L = lambda u, t: f'<a href="{u}" target="_blank" rel="noopener">{t}</a>'
 SCHOOL, OLYMP = 'https://cyberlogiq.tech/', 'https://teslaazimov.rs/'

@@ -2,9 +2,9 @@
 """Собирает сайт на трёх языках: tools/page.html + tools/texts.py -> site/index.html (сербский), site/ru/, site/en/.
 Запускать после любых правок страницы, текстов, стилей или скрипта: обновляет и номер версии от кэша."""
 import re, json, pathlib, hashlib, html, urllib.parse
-from texts import T, LANGS, REVIEWS, BIO
-LIVE = False  # True при запуске на своём домене: открывает сайт поиску и нейросетям, прячет пустые отзывы
-DOMAIN = 'vladimirpatokov.ru' if LIVE else 'patokov.89-208-113-147.sslip.io'
+from texts import T, LANGS, BIO
+LIVE = False  # True при запуске на своём домене: открывает сайт поиску и нейросетям
+DOMAIN = 'www.vladimirpatokov.ru' if LIVE else 'patokov.89-208-113-147.sslip.io'
 UPDATED = '2027-01-01'  # менять вместе с текстом 'upd'
 R = pathlib.Path(__file__).resolve().parent.parent / 'site'
 V = hashlib.sha1(b''.join((R / f).read_bytes() for f in ('style.css', 'chalk.js'))).hexdigest()[:8]
@@ -36,11 +36,9 @@ for n, lang in enumerate(LANGS):
     assert all(d.values()), lang
     d['wa_book'] = urllib.parse.quote(d['wa_book']); d['alternates'] = alt
     d['switch'] = ''.join(f'<b aria-current="true">{l.upper()}</b>' if l == lang else f'<a href="{up}{path(l) or "./"}" data-lang="{l}" hreflang="{CODE[l]}" lang="{CODE[l]}" title="{NAMES[l]}">{l.upper()}</a>' for l in LANGS)
-    d['rev_cards'] = ''.join(f'<blockquote class="rev"><p>{html.escape(r["text"][n])}</p><cite>{html.escape(r["who"][n])}</cite></blockquote>' for r in REVIEWS) or f'<div class="rev ph">{d["rev_ph"]}</div>' * 2
     d.update(ld=graph(n, lang), canonical=B + path(lang), upd_iso=UPDATED, robots='<meta name="robots" content="%s">' % ('index, follow, max-snippet:-1, max-image-preview:large' if LIVE else 'noindex, nofollow'))
     d['bio_rows'] = ''.join(f'<div><dt>{k[n]}</dt><dd>{nb(v[n])}</dd></div>' for k, v in BIO); d['bio_me'] = nb(d['bio_me'])
-    src = re.sub(r'\{\{#rev\}\}(.*?)\{\{/rev\}\}', r'\1' if REVIEWS or not LIVE else '', SRC, flags=re.S)
-    s = re.sub(r'\{\{(\w+)\}\}', lambda m: d[m[1]], src)
+    s = re.sub(r'\{\{(\w+)\}\}', lambda m: d[m[1]], SRC)
     if up: s = re.sub(r'(href|src)="(img/|fonts/|style\.css|chalk\.js)', r'\1="../\2', s)
     else: s = s.replace('<script>', '<script>try{var l=localStorage.lang;if(l==="ru"||l==="en")location.replace(l+"/")}catch(e){}</script>\n<script>', 1)
     if lang != 'ru': assert not (c := [x for x in re.findall(r'[^<>\n"]*[А-Яа-яЁё][^<>\n"]*', s) if x != 'Русский']), c

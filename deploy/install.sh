@@ -4,7 +4,8 @@
 set -uo pipefail
 APP=/opt/patokov; NAME=patokov; DOMAIN=${DOMAIN:-patokov.89-208-113-147.sslip.io}; WEB=/var/www/patokov
 CERT=/etc/letsencrypt/live/$DOMAIN/fullchain.pem
-case $DOMAIN in *sslip.io) ROBOTS='add_header X-Robots-Tag "noindex, nofollow";'; WWW=;; *) ROBOTS=; WWW=www.$DOMAIN;; esac  # тестовый адрес закрыт от поиска, свой домен открыт
+ROBOTS=; WWW=; LIVE=-live  # свой домен открыт для поиска
+case $DOMAIN in *sslip.io) ROBOTS='add_header X-Robots-Tag "noindex, nofollow";'; LIVE=;; www.*) ;; *) WWW=www.$DOMAIN;; esac
 fail() { echo "ОШИБКА: $*"; exit 1; }
 for t in git nginx certbot curl; do command -v $t >/dev/null || fail "нет программы $t"; done
 
@@ -52,7 +53,7 @@ U
 systemctl daemon-reload; systemctl enable --now $NAME-update.timer >/dev/null 2>&1
 
 # 2. Nginx. Если проверка конфига не прошла, возвращаем как было: другие сайты не страдают
-CONF=/etc/nginx/conf.d/$NAME${WWW:+-live}.conf
+CONF=/etc/nginx/conf.d/$NAME$LIVE.conf
 write() {
   [ -f $CONF ] && cp $CONF /tmp/$NAME.conf.bak || rm -f /tmp/$NAME.conf.bak
   local ACME="location /.well-known/acme-challenge/ { root /var/www/$NAME-acme; }"
