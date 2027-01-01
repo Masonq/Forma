@@ -44,6 +44,9 @@ T = {
  'r1k': ('Učenici', 'Ученики', 'Students'), 'r1': ('Srbija, Estonija, Španija', 'Сербия, Эстония, Испания', 'Serbia, Estonia, Spain'),
  'r2k': ('Finale', 'Финал', 'Final'), 'r2': ('Lisabon, 24–30. jun 2027.', 'Лиссабон, 24–30 июня 2027', 'Lisbon, 24–30 June 2027'),
  'r3k': ('Do finala', 'До финала', 'Time left'), 'days': ('dan|dana|dana', 'день|дня|дней', 'day|days|days'), 'more': ('Više na sajtu škole', 'Подробнее на сайте школы', 'More on the school website'),
+ 'team_alt': ('Vladimir Patokov sa pet učenika koji drže sertifikate STEM olimpijade', 'Владимир Патоков и пятеро учеников с сертификатами STEM-олимпиады', 'Vladimir Patokov with five students holding STEM Olympiad certificates'),
+ 'team': ('Sa učenicima CyberLogiQ i njihovim sertifikatima', 'С учениками CyberLogiQ и их сертификатами', 'With CyberLogiQ students and their certificates'),
+ 'photo2': ('Vladimir Patokov, portret', 'Владимир Патоков, портрет', 'Vladimir Patokov, portrait'),
  # задача
  'q': ('Ikosaedar ima 12 temena i iz svakog polazi 5 ivica. Koliko ima dijagonala, to jest duži koje spajaju dva temena, a nisu ivice?', 'У икосаэдра 12 вершин, из каждой выходит 5 рёбер. Сколько у него диагоналей, то есть отрезков, которые соединяют две вершины, но не являются рёбрами?', 'An icosahedron has 12 vertices, and 5 edges meet at each one. How many diagonals does it have: segments that join two vertices but are not edges?'),
  'q_show': ('Prikaži rešenje', 'Показать решение', 'Show solution'), 'q_hide': ('Sakrij rešenje', 'Скрыть решение', 'Hide solution'),

@@ -113,6 +113,14 @@ h2{font-size:clamp(40px,10.6vw,54px);line-height:1.1}
 .more{display:inline-flex;align-items:center;gap:10px;min-height:44px;margin-top:20px;color:var(--red)}
 .more svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round;transition:transform .25s}
 
+/* фото в меловой рамке: линия рамки ложится на край снимка */
+.shot{position:relative}
+.shot img{display:block;width:100%;height:auto}
+.shot .fig{position:absolute;inset:-10px;width:calc(100% + 20px);height:calc(100% + 20px);pointer-events:none}
+.team{margin-top:44px}
+.team figcaption{margin-top:18px;font-size:15px;color:var(--soft);text-wrap:pretty}
+.me{max-width:280px;margin-top:34px}
+
 /* задача */
 .problem{padding-top:96px;scroll-margin-top:-32px}
 .q{margin:24px 0 26px;font-size:21px;line-height:1.5;text-wrap:pretty}
@@ -141,6 +149,7 @@ button.btn{border:0;font-family:inherit;cursor:pointer;position:relative}
 .bio dt{font-size:15px;color:var(--red)}
 .bio dd{margin-top:3px;line-height:1.45;text-wrap:pretty}
 .bio dd br+a,.bio dd a:has(+br){display:inline-block;padding:5px 0}
+.bio dd a:has(+br):first-child{margin-top:-5px}
 .bio dd a{text-decoration:underline;text-decoration-color:var(--red);text-decoration-thickness:1px;text-underline-offset:4px}
 
 /* отзывы */
@@ -270,6 +279,7 @@ html.end,html.end body{background-color:#bc8446}
   .trip{margin-top:34px;gap:22px}
   .trip dd{font-size:30px}
   .more{grid-column:1}
+  .team{grid-column:1/-1;margin-top:80px}.team figcaption{font-size:17px;margin-top:22px}.me{max-width:320px;margin-top:48px}
   .problem{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);column-gap:72px;padding-top:150px;scroll-margin-top:-90px;align-items:start}
   .problem figure{margin:0;position:sticky;top:60px}
   .q{font-size:24px;margin:34px 0 32px}
