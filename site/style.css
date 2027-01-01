@@ -143,7 +143,6 @@ button.btn{border:0;font-family:inherit;cursor:pointer;position:relative}
 /* биография */
 .bio{padding-top:96px;scroll-margin-top:-32px}
 .bio .lead{margin-top:24px}
-.upd{margin-top:16px;font-size:15px;color:var(--soft)}
 .bio dl{margin-top:26px}
 .bio dl div{padding:15px 0;border-bottom:1px dashed var(--line)}
 .bio dt{font-size:15px;color:var(--red)}

@@ -27,7 +27,6 @@ def graph(n, lang):
           'jobTitle': t('role'), 'honorificSuffix': 'PhD', 'homeLocation': {'@type': 'City', 'name': plain(BIO[2][1][n])}, 'worksFor': {'@id': B + '#cyberlogiq'},
           'alumniOf': {'@type': 'CollegeOrUniversity', 'name': 'MGIMO University', 'sameAs': 'https://english.mgimo.ru/'},
           'hasCredential': [{'@type': 'EducationalOccupationalCredential', 'name': 'PhD in Economics', 'credentialCategory': 'degree'}, {'@type': 'EducationalOccupationalCredential', 'name': 'Python', 'credentialCategory': 'certificate', 'recognizedBy': {'@type': 'CollegeOrUniversity', 'name': 'University of Michigan'}}, {'@type': 'EducationalOccupationalCredential', 'name': 'UX Design', 'credentialCategory': 'certificate', 'recognizedBy': {'@type': 'Organization', 'name': 'Google'}}],
-          'affiliation': [{'@type': 'CollegeOrUniversity', 'name': 'Ca’ Foscari University of Venice'}, {'@type': 'Organization', 'name': 'L.G. Peterson Institute'}],
           'knowsAbout': [t('l1'), t('l2'), 'Python'], 'knowsLanguage': ['ru', 'en', 'fr', 'sr'], 'telephone': '+381611330267', 'email': 'logiqcyber@gmail.com', 'sameAs': SAME}
     page = {'@type': 'ProfilePage', '@id': B + path(lang) + '#page', 'url': B + path(lang), 'name': t('title'), 'inLanguage': CODE[lang], 'dateModified': UPDATED, 'mainEntity': {'@id': B + '#person'}}
     return json.dumps({'@context': 'https://schema.org', '@graph': [page, me, org, oly]}, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')
