@@ -32,9 +32,7 @@ T = {
  # уроки
  'l1': ('Matematika za takmičenja', 'Олимпиадная математика', 'Olympiad mathematics'), 'l1d': ('Priprema za međunarodne olimpijade: SASMO, AMC&nbsp;8, STEM', 'Подготовка к международным олимпиадам: SASMO, AMC&nbsp;8, STEM', 'Preparation for international contests: SASMO, AMC&nbsp;8, STEM'),
  'l2': ('Matematika na engleskom', 'Математика на английском', 'Mathematics in English'), 'l2d': ('Školske teme i termini na engleskom', 'Школьные темы и термины на английском', 'School topics and terms in English'),
- 'l3': ('Python', 'Python', 'Python'), 'l3d': ('Algoritmi i prvi sopstveni programi', 'Алгоритмы и первые собственные программы', 'Algorithms and first programs of your own'),
  'lm1': ('Uzrast od 6 do 19 godina', 'Ученики от 6 до 19 лет', 'Ages 6 to 19'), 'lm2': ('Individualno, onlajn preko Zooma', 'Индивидуально, онлайн в Zoom', 'One-to-one, online via Zoom'), 'lm3': ('Grupe za takmičenja subotom u Beogradu', 'Олимпиадные группы по субботам в Белграде', 'Olympiad groups on Saturdays in Belgrade'),
- 'price_for': ('za 60 minuta', 'за 60 минут', 'for 60 minutes'), 'pk1': ('10 časova', '10 уроков', '10 lessons'), 'pk2': ('12 časova', '12 уроков', '12 lessons'),
  'free': ('Prvi čas je besplatan', 'Первый урок бесплатно', 'The first lesson is free'), 'book': ('Zakažite probni čas', 'Записаться на пробный', 'Book a trial lesson'),
  'wa_book': ('Dobar dan! Želim da zakažem probni čas.', 'Здравствуйте! Хочу записаться на пробный урок.', 'Hello! I would like to book a trial lesson.'),
  # результаты

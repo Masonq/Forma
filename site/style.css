@@ -83,21 +83,14 @@ h2{font-size:clamp(40px,10.6vw,54px);line-height:1.1}
 .lessons{padding-top:88px;scroll-margin-top:-24px}
 .subj{list-style:none;margin-top:22px;counter-reset:n}
 .subj li{padding:20px 0;border-bottom:1px dashed var(--line)}
-.subj h3,.price b,.score b,.trip dd,.sol b{font-family:var(--serif);font-weight:400;font-feature-settings:"lnum"}
+.subj h3,.price .free,.score b,.trip dd,.sol b{font-family:var(--serif);font-weight:400;font-feature-settings:"lnum"}
 .subj h3{font-size:clamp(27px,7.4vw,32px);line-height:1.2}
 .subj p{margin-top:6px;color:var(--soft);line-height:1.45;text-wrap:pretty}
 .price{position:relative;margin:44px 6px 0;padding:30px 26px 30px}
 .price .fig{position:absolute;inset:-14px;width:calc(100% + 28px);height:calc(100% + 28px);pointer-events:none}
-.sum{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 14px}
-.sum b{font-size:72px;line-height:1;color:var(--red);white-space:nowrap}
-.sum span{color:var(--soft);white-space:nowrap}
-.price dl{margin:22px 0 20px;display:grid;gap:10px;font-size:19px}
-.price dl div{display:flex;align-items:baseline;gap:10px}
-.price dl div:before{content:"";order:1;flex:1;border-bottom:2px dotted var(--line)}
-.price dd{order:2}
-.price .free{color:var(--red);margin-bottom:16px}
+.price .free{font-size:clamp(34px,9.4vw,42px);line-height:1.15;color:var(--red);text-wrap:balance}
+.price .facts{margin:20px 0 28px}
 .price .btn{width:100%;padding:0 16px;position:relative}
-.ls-facts{margin-top:36px}
 
 /* результаты */
 .results{padding-top:96px;scroll-margin-top:-32px}
@@ -212,7 +205,7 @@ html.end,html.end body{background-color:#bc8446}
   .menu .bar{position:fixed}
 }
 @media(max-width:379px){.card{padding:14px 11px}.card h3{font-size:16px}.card p .nb{white-space:normal}}
-@media(max-width:359px){.lang>*{min-width:36px}.sum b{font-size:58px}.fig-sphere{margin-top:-10px}h2{font-size:32px}.about h2{white-space:nowrap}.card{padding:14px 10px}.card p{font-size:13px}.words{font-size:28px}.rows em{display:none}.card h3{font-size:15.5px}}
+@media(max-width:359px){.lang>*{min-width:36px}.fig-sphere{margin-top:-10px}h2{font-size:32px}.about h2{white-space:nowrap}.card{padding:14px 10px}.card p{font-size:13px}.words{font-size:28px}.rows em{display:none}.card h3{font-size:15.5px}}
 @media(min-width:600px) and (max-width:899px){
   :root{--pad:40px}
   .fig-sphere{margin-top:-60px;right:-10px}
@@ -266,10 +259,8 @@ html.end,html.end body{background-color:#bc8446}
   .subj{grid-column:1;margin-top:26px}
   .subj li{padding:26px 0;display:grid;grid-template-columns:minmax(0,1fr)}
   .subj h3{font-size:38px}
-  .price{grid-column:2;grid-row:1/4;align-self:center;margin:0 14px;padding:42px 36px 40px}
-  .sum b{font-size:84px}
-  .price dl{font-size:21px}
-  .ls-facts{grid-column:1;margin-top:30px}
+  .price .free{font-size:46px}.price .facts{margin:24px 0 32px}
+  .price{grid-column:2;grid-row:1/3;align-self:center;margin:0 14px;padding:42px 36px 40px}
   .results{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);column-gap:88px;padding-top:150px;scroll-margin-top:-90px}
   .score{grid-column:2;grid-row:1/3;margin:0}
   .score p{display:flex;align-items:center;gap:24px;margin-top:22px}
@@ -300,7 +291,7 @@ html.end,html.end body{background-color:#bc8446}
   .about{grid-template-columns:auto 240px;row-gap:20px}
   .photo{height:320px}.about-text{grid-column:1/-1;padding-top:40px}
   .rows em{font-size:14px}
-  .lessons{grid-template-columns:minmax(0,1fr) 340px;column-gap:48px}.results,.problem,.bio{column-gap:48px}.bio dl div{grid-template-columns:140px minmax(0,1fr)}.sum b{font-size:78px}h2{font-size:56px}.subj h3{font-size:32px}.score b{font-size:60px}
+  .lessons{grid-template-columns:minmax(0,1fr) 340px;column-gap:48px}.results,.problem,.bio{column-gap:48px}.bio dl div{grid-template-columns:140px minmax(0,1fr)}h2{font-size:56px}.subj h3{font-size:32px}.score b{font-size:60px}
   .card{padding:28px 20px 24px 28px;grid-template-columns:1fr 42%}.card h3{font-size:25px}
 }
 @media(min-width:2048px){.ledge-hero{--iw:100vw;--h:calc(100vw*.09131);height:var(--h)}.ledge-hero,.ledge-foot{background-size:100% auto}.ledge-hero{background-position:100% 0}}
