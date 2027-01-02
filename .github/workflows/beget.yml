@@ -1,7 +1,5 @@
 name: Выкладка на Beget
 on:
-  push:
-    branches: [patokov]
   workflow_dispatch:
 permissions:
   contents: read
